@@ -37,7 +37,16 @@ const DEMO_STAFF = [
   { email: "reception@dentra.demo", full_name: "Mona Adel", role: "reception" as const },
 ];
 
-const DEMO_PASSWORD = "IdsTanta!Demo123";
+// Never hard-code this: the repository is public, so a committed password
+// is a working login for anyone who reads it. Pass it per run instead.
+const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "";
+
+if (DEMO_PASSWORD.length < 12) {
+  console.error(
+    "Set SEED_DEMO_PASSWORD (at least 12 characters) in .env.local or the environment before seeding.",
+  );
+  process.exit(1);
+}
 
 async function main() {
   const { data: clinic, error: clinicError } = await supabase
@@ -85,10 +94,10 @@ async function main() {
       throw new Error(`Failed to upsert staff_profiles for ${staff.email}: ${profileError.message}`);
     }
 
-    console.log(`  - ${staff.role.padEnd(10)} ${staff.email} / ${DEMO_PASSWORD}`);
+    console.log(`  - ${staff.role.padEnd(10)} ${staff.email}`);
   }
 
-  console.log("\nSeeding complete. Sign in at /login with any of the accounts above.");
+  console.log("\nSeeding complete. Sign in at /login with any of the accounts above and SEED_DEMO_PASSWORD.");
 }
 
 main().catch((error) => {

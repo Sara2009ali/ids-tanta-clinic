@@ -55,13 +55,15 @@ their own phases.
    cp .env.local.example .env.local
    ```
 
-5. **Seed demo staff accounts** (creates a demo clinic + one admin/doctor/reception login):
+5. **Seed demo staff accounts** (creates a demo clinic + one admin/doctor/reception login).
+   Choose a demo password (12+ characters) and put it in `.env.local` as `SEED_DEMO_PASSWORD` —
+   it is never stored in the repository:
 
    ```bash
    npm run seed
    ```
 
-   Prints the demo email/password combinations to sign in with.
+   Prints the demo emails; sign in with `SEED_DEMO_PASSWORD`. Never seed a production project.
 
 6. **Run the app**:
 
