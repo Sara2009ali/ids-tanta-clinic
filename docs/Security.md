@@ -125,6 +125,29 @@ What it asserts:
 It runs as part of `npm test` (`migrations.db.test.ts` also guarantees every migration still
 applies cleanly from scratch). A deliberately leaky policy makes it fail and name the table.
 
+## SECURITY DEFINER functions
+
+Every `SECURITY DEFINER` function runs as its owner and bypasses RLS, and anything in `public` is
+callable over PostgREST as `/rest/v1/rpc/<name>` — Supabase grants `EXECUTE` on it to `anon`,
+`authenticated` and `service_role` by default. Audit (migration `0043_lock_down_definer_functions.sql`):
+
+| Function | Caller check in body | Who may execute now |
+| --- | --- | --- |
+| `claim_scheduler_run`, `finish_scheduler_run` | none | `service_role` only (scheduler route) |
+| `recalculate_invoice_totals` | none | `service_role` only (the invoice trigger calls it as owner) |
+| `create_notification` | clinic match + recipients in clinic | signed-in staff |
+| `run_doctor_settlement`, `resolve_compensation_entry` | `compensation.manage` + clinic match | signed-in staff |
+| `current_permissions`, `private.*` helpers | scoped to `auth.uid()` | signed-in staff |
+| trigger functions | n/a — can't be called directly | unchanged |
+
+All of them pin `search_path = ''`. `src/test/db/definer-functions.db.test.ts` enforces this:
+no definer function without a pinned `search_path`, none executable by `anon`, the three above
+service-role only, the invoice trigger still works, and the guarded functions refuse another
+clinic's data. Any new definer function must keep these tests green.
+
+> Migration `0043` must be applied to the live Supabase project (`npm run db:push`) before it
+> protects production.
+
 ## Out of scope for this phase
 
 To be direct about what Phase 2.1 does *not* cover, so it isn't mistaken for a comprehensive
