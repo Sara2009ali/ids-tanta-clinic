@@ -37,6 +37,12 @@ export const en: Dictionary = {
     english: "English",
     arabic: "العربية",
   },
+  common: {
+    errorTitle: "Couldn't load this page.",
+    errorBody: "Something went wrong. Please try again.",
+    tryAgain: "Try again",
+    back: "Back",
+  },
   patientProfile: {
     breadcrumbPatients: "Patients",
     tabs: {

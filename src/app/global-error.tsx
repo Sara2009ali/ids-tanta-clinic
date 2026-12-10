@@ -31,9 +31,16 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             backgroundColor: "#fafaf8",
           }}
         >
+          {/* Bilingual: no locale provider (or cookie read) is safe to rely on here. */}
           <p style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>Something went wrong.</p>
+          <p dir="rtl" lang="ar" style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>
+            حدث خطأ ما.
+          </p>
           <p style={{ fontSize: "0.875rem", color: "#79726b", margin: 0 }}>
             The application couldn&apos;t load. Please try again.
+          </p>
+          <p dir="rtl" lang="ar" style={{ fontSize: "0.875rem", color: "#79726b", margin: 0 }}>
+            تعذّر تحميل التطبيق. حاول مرة أخرى.
           </p>
           <button
             onClick={reset}
@@ -49,7 +56,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
               cursor: "pointer",
             }}
           >
-            Try again
+            Try again · حاول مرة أخرى
           </button>
         </div>
       </body>

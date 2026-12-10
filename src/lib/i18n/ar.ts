@@ -37,6 +37,12 @@ export const ar: Dictionary = {
     english: "English",
     arabic: "العربية",
   },
+  common: {
+    errorTitle: "تعذّر تحميل هذه الصفحة.",
+    errorBody: "حدث خطأ ما. حاول مرة أخرى.",
+    tryAgain: "حاول مرة أخرى",
+    back: "رجوع",
+  },
   patientProfile: {
     breadcrumbPatients: "المرضى",
     tabs: {

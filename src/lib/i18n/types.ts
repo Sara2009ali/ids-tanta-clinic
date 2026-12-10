@@ -46,6 +46,12 @@ export interface Dictionary {
     english: string;
     arabic: string;
   };
+  common: {
+    errorTitle: string;
+    errorBody: string;
+    tryAgain: string;
+    back: string;
+  };
   patientProfile: {
     breadcrumbPatients: string;
     tabs: {
