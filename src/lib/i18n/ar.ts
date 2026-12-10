@@ -601,6 +601,8 @@ export const ar: Dictionary = {
       submit: "تسجيل الدخول",
       missingFields: "أدخل بريدك الإلكتروني وكلمة المرور.",
       invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      serviceUnavailable: "تعذّر الاتصال بخادم Dentra حاليًا، لذلك لم نتمكن من التحقق من بياناتك. حاول مرة أخرى بعد دقائق.",
+      tooManyAttempts: "محاولات دخول كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.",
     },
     forgotPasswordLink: "نسيت كلمة المرور؟",
     forgotPassword: {

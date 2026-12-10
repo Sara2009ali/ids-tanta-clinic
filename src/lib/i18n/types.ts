@@ -619,6 +619,8 @@ export interface Dictionary {
       submit: string;
       missingFields: string;
       invalidCredentials: string;
+      serviceUnavailable: string;
+      tooManyAttempts: string;
     };
     forgotPasswordLink: string;
     forgotPassword: {

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAppOrigin } from "@/lib/http/origin";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
+import { classifySignInError } from "@/lib/auth/errors";
 
 export interface LoginFormState {
   error?: string;
@@ -21,11 +22,22 @@ export async function login(
     return { error: dict.missingFields };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  let error: Parameters<typeof classifySignInError>[0];
+  try {
+    const supabase = await createClient();
+    ({ error } = await supabase.auth.signInWithPassword({ email, password }));
+  } catch (thrown) {
+    console.error("[login] sign-in request failed", thrown);
+    return { error: dict.serviceUnavailable };
+  }
 
   if (error) {
-    return { error: dict.invalidCredentials };
+    const failure = classifySignInError(error);
+    if (failure === "unavailable") {
+      console.error("[login] auth service unavailable", error);
+      return { error: dict.serviceUnavailable };
+    }
+    return { error: failure === "rate_limited" ? dict.tooManyAttempts : dict.invalidCredentials };
   }
 
   redirect("/dashboard");

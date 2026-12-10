@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isDuplicateAuthError } from "@/lib/auth/errors";
+import { classifySignInError, isDuplicateAuthError } from "@/lib/auth/errors";
 
 describe("isDuplicateAuthError", () => {
   it("returns false for null/undefined", () => {
@@ -21,5 +21,24 @@ describe("isDuplicateAuthError", () => {
 
   it("returns false for an unrelated error", () => {
     expect(isDuplicateAuthError({ code: "weak_password", message: "Password is too weak" })).toBe(false);
+  });
+});
+
+describe("classifySignInError", () => {
+  it("reports wrong credentials only for the invalid_credentials code or other 4xx", () => {
+    expect(classifySignInError({ code: "invalid_credentials", status: 400 })).toBe("invalid_credentials");
+    expect(classifySignInError({ code: "email_not_confirmed", status: 400 })).toBe("invalid_credentials");
+  });
+
+  it("reports rate limiting separately", () => {
+    expect(classifySignInError({ status: 429 })).toBe("rate_limited");
+    expect(classifySignInError({ code: "over_request_rate_limit", status: 429 })).toBe("rate_limited");
+  });
+
+  it("reports an unreachable or failing auth service as unavailable", () => {
+    expect(classifySignInError({ name: "AuthRetryableFetchError", status: 0 })).toBe("unavailable");
+    expect(classifySignInError({ status: 503 })).toBe("unavailable");
+    expect(classifySignInError({ name: "AuthUnknownError" })).toBe("unavailable");
+    expect(classifySignInError(null)).toBe("unavailable");
   });
 });

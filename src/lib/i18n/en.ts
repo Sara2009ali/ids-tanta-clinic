@@ -603,6 +603,8 @@ export const en: Dictionary = {
       submit: "Sign in",
       missingFields: "Enter your email and password.",
       invalidCredentials: "Incorrect email or password.",
+      serviceUnavailable: "Dentra can't reach its server right now, so your details couldn't be checked. Please try again in a few minutes.",
+      tooManyAttempts: "Too many sign-in attempts. Please wait a few minutes and try again.",
     },
     forgotPasswordLink: "Forgot password?",
     forgotPassword: {
