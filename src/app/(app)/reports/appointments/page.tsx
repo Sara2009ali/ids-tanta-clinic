@@ -13,6 +13,9 @@ import { APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from "@/types/domai
 import { EmptyState } from "@/components/ui/empty-state";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { EnumLabel } from "@/components/enum-label";
+import { enumLabels } from "@/lib/i18n/enum-labels";
+import { getLocale } from "@/lib/i18n/server";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -28,6 +31,7 @@ export default async function AppointmentsReportPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requirePermission([PERMISSIONS.REPORTS_VIEW, PERMISSIONS.APPOINTMENTS_VIEW]);
+  const statusLabels = enumLabels(await getLocale()).appointmentStatus;
 
   const sp = await searchParams;
   const defaults = defaultReportRange();
@@ -79,7 +83,7 @@ export default async function AppointmentsReportPage({
             <CategoryBarChart
               data={(Object.keys(APPOINTMENT_STATUS_LABELS) as AppointmentStatus[])
                 .filter((status) => (countsByStatus.get(status) ?? 0) > 0)
-                .map((status) => ({ label: APPOINTMENT_STATUS_LABELS[status], value: countsByStatus.get(status) ?? 0 }))}
+                .map((status) => ({ label: statusLabels[status], value: countsByStatus.get(status) ?? 0 }))}
             />
             <div className="overflow-hidden rounded-xl border border-border">
               <Table>
@@ -94,7 +98,7 @@ export default async function AppointmentsReportPage({
                     .filter((status) => (countsByStatus.get(status) ?? 0) > 0)
                     .map((status) => (
                       <TableRow key={status}>
-                        <TableCell>{APPOINTMENT_STATUS_LABELS[status]}</TableCell>
+                        <TableCell><EnumLabel kind="appointmentStatus" value={status} /></TableCell>
                         <TableCell className="text-right tabular-nums">{countsByStatus.get(status) ?? 0}</TableCell>
                       </TableRow>
                     ))}

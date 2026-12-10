@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RECALL_STATUS_LABELS, type RecallStatus } from "@/types/domain";
@@ -11,20 +12,21 @@ import type { DoctorOption } from "@/lib/patients/queries";
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
 
-const STATUS_OPTIONS: { value: RecallStatus; label: string }[] = (
-  Object.keys(RECALL_STATUS_LABELS) as RecallStatus[]
-).map((value) => ({ value, label: RECALL_STATUS_LABELS[value] }));
-
-const STATUS_ITEMS: Record<string, string> = {
-  [ALL_VALUE]: "All statuses",
-  ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])),
-};
-
 /** Same shape as InvoicesFilters: debounced text search (reason), status Select, plus a doctor Select — no overdue filter (see recalls-query-params.ts). */
 export function RecallsFilters({ value, doctors }: { value: RecallsQueryParams; doctors: DoctorOption[] }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const enumLabelMaps = useEnumLabels();
+
+  const STATUS_OPTIONS: { value: RecallStatus; label: string }[] = (
+    Object.keys(RECALL_STATUS_LABELS) as RecallStatus[]
+  ).map((value) => ({ value, label: enumLabelMaps.recallStatus[value] }));
+
+  const STATUS_ITEMS: Record<string, string> = {
+    [ALL_VALUE]: "All statuses",
+    ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])),
+  };
 
   const [priorQuery, setPriorQuery] = useState(value.query ?? "");
   const [searchText, setSearchText] = useState(value.query ?? "");

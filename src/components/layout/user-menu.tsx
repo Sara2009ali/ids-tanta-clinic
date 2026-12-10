@@ -10,9 +10,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { STAFF_ROLE_LABELS, type StaffRole } from "@/types/domain";
+import { type StaffRole } from "@/types/domain";
 import { initials } from "@/lib/utils";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
+import { EnumLabel } from "@/components/enum-label";
 
 /**
  * Theme and language each have exactly one control now: Settings →
@@ -33,7 +34,7 @@ export async function UserMenu({ fullName, role }: { fullName: string; role: Sta
         </Avatar>
         <span className="hidden flex-col items-start leading-tight sm:flex">
           <span className="max-w-32 truncate text-sm font-medium">{fullName}</span>
-          <span className="text-xs text-muted-foreground">{STAFF_ROLE_LABELS[role]}</span>
+          <span className="text-xs text-muted-foreground"><EnumLabel kind="staffRole" value={role} /></span>
         </span>
         <ChevronDown className="hidden size-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded/profile:rotate-180 sm:block" />
       </DropdownMenuTrigger>
@@ -41,7 +42,7 @@ export async function UserMenu({ fullName, role }: { fullName: string; role: Sta
         <DropdownMenuLabel className="flex flex-col sm:hidden">
           <span className="font-medium">{fullName}</span>
           <span className="text-xs font-normal text-muted-foreground">
-            {STAFF_ROLE_LABELS[role]}
+            <EnumLabel kind="staffRole" value={role} />
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="sm:hidden" />

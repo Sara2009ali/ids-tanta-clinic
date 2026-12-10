@@ -17,6 +17,7 @@ import {
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 import { ClipboardList, ClockArrowUp, ListChecks, ListTodo } from "lucide-react";
+import { EnumLabel } from "@/components/enum-label";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -100,7 +101,7 @@ export default async function TreatmentPlansReportPage({
                   <TableBody>
                     {planStatuses.map((status) => (
                       <TableRow key={status}>
-                        <TableCell>{TREATMENT_PLAN_STATUS_LABELS[status]}</TableCell>
+                        <TableCell><EnumLabel kind="treatmentPlanStatus" value={status} /></TableCell>
                         <TableCell className="text-right tabular-nums">{conversion.plansByStatus[status] ?? 0}</TableCell>
                       </TableRow>
                     ))}
@@ -126,7 +127,7 @@ export default async function TreatmentPlansReportPage({
                   <TableBody>
                     {itemStatuses.map((status) => (
                       <TableRow key={status}>
-                        <TableCell>{TREATMENT_PLAN_ITEM_STATUS_LABELS[status]}</TableCell>
+                        <TableCell><EnumLabel kind="treatmentPlanItemStatus" value={status} /></TableCell>
                         <TableCell className="text-right tabular-nums">{conversion.itemsByStatus[status] ?? 0}</TableCell>
                       </TableRow>
                     ))}

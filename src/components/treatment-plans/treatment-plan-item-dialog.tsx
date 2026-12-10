@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSepa
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createTreatmentPlanItem, updateTreatmentPlanItem } from "@/lib/treatment-plans/actions";
 import { ToothSelect } from "@/components/dental-chart/tooth-select";
-import { TREATMENT_PLAN_ITEM_PRIORITY_LABELS, type TreatmentPlanItemPriority, type VisitType } from "@/types/domain";
+import { type TreatmentPlanItemPriority, type VisitType } from "@/types/domain";
 import type { TreatmentPlanItemWithContext } from "@/lib/treatment-plans/queries";
 import type { ScheduleRow } from "@/lib/appointments/queries";
 
@@ -147,6 +148,7 @@ export function TreatmentPlanItemDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const enumLabelMaps = useEnumLabels();
   const isEdit = !!item;
   const [pending, startTransition] = useTransition();
   // Lazy initializers only — the caller mounts this component fresh each
@@ -265,7 +267,7 @@ export function TreatmentPlanItemDialog({
 
           <FormField label="Priority" htmlFor="item_priority">
             <Select
-              items={TREATMENT_PLAN_ITEM_PRIORITY_LABELS}
+              items={enumLabelMaps.treatmentPlanItemPriority}
               value={form.priority}
               onValueChange={(v) => v && setForm((prev) => ({ ...prev, priority: v as TreatmentPlanItemPriority }))}
             >
@@ -273,7 +275,7 @@ export function TreatmentPlanItemDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(Object.entries(TREATMENT_PLAN_ITEM_PRIORITY_LABELS) as [TreatmentPlanItemPriority, string][]).map(
+                {(Object.entries(enumLabelMaps.treatmentPlanItemPriority) as [TreatmentPlanItemPriority, string][]).map(
                   ([value, label]) => (
                     <SelectItem key={value} value={value}>
                       {label}

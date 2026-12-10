@@ -7,10 +7,10 @@ import { defaultReportRange } from "@/lib/reports/date-range";
 import { listVisitTypes } from "@/lib/appointments/queries";
 import { requirePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/types/domain";
 import { EmptyState } from "@/components/ui/empty-state";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { EnumLabel } from "@/components/enum-label";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -100,7 +100,7 @@ export default async function ProceduresReportPage({
                   .sort((a, b) => b.total - a.total)
                   .map((row) => (
                     <TableRow key={row.method}>
-                      <TableCell>{PAYMENT_METHOD_LABELS[row.method as PaymentMethod] ?? row.method}</TableCell>
+                      <TableCell><EnumLabel kind="paymentMethod" value={row.method} /></TableCell>
                       <TableCell className="text-right tabular-nums">{row.count}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatCurrency(row.total)}</TableCell>
                     </TableRow>

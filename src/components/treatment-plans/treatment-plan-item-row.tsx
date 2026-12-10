@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, CalendarClock, CircleCheck, Loader2, MapPin, Pencil, Stethoscope, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +12,7 @@ import { formatCurrency } from "@/lib/billing/format";
 import { changeTreatmentPlanItemStatus } from "@/lib/treatment-plans/actions";
 import { isAppointmentTreatmentEligible } from "@/lib/treatment-plans/calculations";
 import { TreatmentPlanItemPriorityBadge, TreatmentPlanItemStatusBadge } from "@/components/treatment-plans/treatment-plan-item-badges";
-import { APPOINTMENT_STATUS_LABELS, TREATMENT_PLAN_ITEM_STATUS_LABELS, type TreatmentPlanItemStatus } from "@/types/domain";
+import { APPOINTMENT_STATUS_LABELS, type TreatmentPlanItemStatus } from "@/types/domain";
 import { cn } from "@/lib/utils";
 import type { TreatmentPlanItemWithContext } from "@/lib/treatment-plans/queries";
 
@@ -64,6 +65,7 @@ export function TreatmentPlanItemRow({
   canMoveDown: boolean;
 }) {
   const router = useRouter();
+  const enumLabelMaps = useEnumLabels();
   const [pending, startTransition] = useTransition();
 
   const isPerformed = item.performed.length > 0;
@@ -114,12 +116,12 @@ export function TreatmentPlanItemRow({
 
       <div className="flex flex-wrap items-center gap-1.5">
         {canChangeStatus ? (
-          <Select items={TREATMENT_PLAN_ITEM_STATUS_LABELS} value={item.status} onValueChange={handleStatusChange}>
+          <Select items={enumLabelMaps.treatmentPlanItemStatus} value={item.status} onValueChange={handleStatusChange}>
             <SelectTrigger size="sm" disabled={pending} aria-label={`Status for ${item.procedure_name}`}>
               {pending ? <Loader2 className="size-3.5 animate-spin" /> : <SelectValue />}
             </SelectTrigger>
             <SelectContent>
-              {(Object.entries(TREATMENT_PLAN_ITEM_STATUS_LABELS) as [TreatmentPlanItemStatus, string][]).map(
+              {(Object.entries(enumLabelMaps.treatmentPlanItemStatus) as [TreatmentPlanItemStatus, string][]).map(
                 ([value, label]) => (
                   <SelectItem key={value} value={value}>
                     {label}

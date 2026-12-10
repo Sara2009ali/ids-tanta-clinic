@@ -1,5 +1,6 @@
 import { formatCurrency } from "@/lib/billing/format";
-import { COMPENSATION_RULE_TYPE_LABELS, type CompensationEntryType, type CompensationRuleType } from "@/types/domain";
+import { type CompensationEntryType, type CompensationRuleType } from "@/types/domain";
+import { EnumLabel } from "@/components/enum-label";
 
 interface RateSnapshot {
   rule_type: CompensationRuleType;
@@ -45,7 +46,7 @@ export function RateSnapshotDisclosure({
   return (
     <div className="space-y-1 text-sm text-muted-foreground">
       <p>
-        <span className="font-medium text-foreground">{COMPENSATION_RULE_TYPE_LABELS[rule_type]}</span> —{" "}
+        <span className="font-medium text-foreground"><EnumLabel kind="compensationRuleType" value={rule_type} /></span> —{" "}
         {describeRule(rule_type, rule_config)}.
       </p>
       <p>

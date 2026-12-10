@@ -29,7 +29,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 import {
-  APPOINTMENT_STATUS_LABELS,
   TOOTH_CONDITION_LABELS,
   TOOTH_STATUS_LABELS,
   type AppointmentStatus,
@@ -41,6 +40,7 @@ import {
   type TreatmentRecord,
   type VisitType,
 } from "@/types/domain";
+import { EnumLabel } from "@/components/enum-label";
 
 /** Dental Chart's two v1 event types (0029_dental_chart.sql), in plain language for the whole-patient feed — the Tooth Sheet shows the same events scoped to one tooth; this is the cross-tooth view. */
 function dentalChartEventTitle(event: PatientToothEvent): string {
@@ -228,7 +228,7 @@ export function PatientTimeline({
       tone: "default" as const,
       badge: (
         <Badge variant={STATUS_BADGE_VARIANT[appointment.status as AppointmentStatus]}>
-          {APPOINTMENT_STATUS_LABELS[appointment.status as AppointmentStatus]}
+          <EnumLabel kind="appointmentStatus" value={appointment.status} />
         </Badge>
       ),
     })),

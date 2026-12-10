@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { SearchInput } from "@/components/ui/search-input";
 import {
   Select,
@@ -24,20 +25,6 @@ const GENDER_OPTIONS: { value: string; label: string }[] = [
   { value: "unspecified", label: "Unspecified" },
 ];
 
-const STATUS_OPTIONS: { value: PatientStatus; label: string }[] = (
-  Object.keys(PATIENT_STATUS_LABELS) as PatientStatus[]
-).map((value) => ({ value, label: PATIENT_STATUS_LABELS[value] }));
-
-const GENDER_ITEMS: Record<string, string> = {
-  [ALL_VALUE]: "All genders",
-  ...Object.fromEntries(GENDER_OPTIONS.map((o) => [o.value, o.label])),
-};
-
-const STATUS_ITEMS: Record<string, string> = {
-  [ALL_VALUE]: "All statuses",
-  ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])),
-};
-
 export function PatientsFilters({
   value,
   doctors,
@@ -48,6 +35,21 @@ export function PatientsFilters({
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const enumLabelMaps = useEnumLabels();
+
+  const STATUS_OPTIONS: { value: PatientStatus; label: string }[] = (
+    Object.keys(PATIENT_STATUS_LABELS) as PatientStatus[]
+  ).map((value) => ({ value, label: enumLabelMaps.patientStatus[value] }));
+
+  const GENDER_ITEMS: Record<string, string> = {
+    [ALL_VALUE]: "All genders",
+    ...Object.fromEntries(GENDER_OPTIONS.map((o) => [o.value, o.label])),
+  };
+
+  const STATUS_ITEMS: Record<string, string> = {
+    [ALL_VALUE]: "All statuses",
+    ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])),
+  };
 
   // Keep the search box's local text in sync when the query changes for a reason
   // other than our own debounced navigation (e.g. "Clear filters" or browser back/forward).

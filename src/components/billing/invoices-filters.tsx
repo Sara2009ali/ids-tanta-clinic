@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { INVOICE_STATUS_LABELS, type InvoiceStatus } from "@/types/domain";
@@ -10,19 +11,20 @@ import { buildInvoicesHref, type InvoicesQueryParams } from "@/components/billin
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
 
-const STATUS_OPTIONS: { value: InvoiceStatus; label: string }[] = (
-  Object.keys(INVOICE_STATUS_LABELS) as InvoiceStatus[]
-).map((value) => ({ value, label: INVOICE_STATUS_LABELS[value] }));
-
-const STATUS_ITEMS: Record<string, string> = {
-  [ALL_VALUE]: "All statuses",
-  ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])),
-};
-
 export function InvoicesFilters({ value }: { value: InvoicesQueryParams }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const enumLabelMaps = useEnumLabels();
+
+  const STATUS_OPTIONS: { value: InvoiceStatus; label: string }[] = (
+    Object.keys(INVOICE_STATUS_LABELS) as InvoiceStatus[]
+  ).map((value) => ({ value, label: enumLabelMaps.invoiceStatus[value] }));
+
+  const STATUS_ITEMS: Record<string, string> = {
+    [ALL_VALUE]: "All statuses",
+    ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])),
+  };
 
   // Same pattern as PatientsFilters: keep the search box's local text in
   // sync when the query changes for a reason other than our own debounced

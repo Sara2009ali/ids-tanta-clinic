@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
-import { PURCHASE_ORDER_STATUS_LABELS, type PurchaseOrderStatus } from "@/types/domain";
+import { type PurchaseOrderStatus } from "@/types/domain";
+import { EnumLabel } from "@/components/enum-label";
 
 // Mirrors InvoiceStatusBadge's exact shape and variant reasoning: draft is
 // neutral, ordered is in-progress (default), partially_received is
@@ -17,5 +18,5 @@ const STATUS_BADGE_VARIANT: Record<
 };
 
 export function PurchaseOrderStatusBadge({ status }: { status: PurchaseOrderStatus }) {
-  return <Badge variant={STATUS_BADGE_VARIANT[status]}>{PURCHASE_ORDER_STATUS_LABELS[status]}</Badge>;
+  return <Badge variant={STATUS_BADGE_VARIANT[status]}><EnumLabel kind="purchaseOrderStatus" value={status} /></Badge>;
 }

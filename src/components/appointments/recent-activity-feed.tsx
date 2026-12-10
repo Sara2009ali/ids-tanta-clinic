@@ -1,8 +1,9 @@
 import { Activity } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from "@/types/domain";
+import { type AppointmentStatus } from "@/types/domain";
 import type { RecentActivityRow } from "@/lib/appointments/queries";
 import { cn } from "@/lib/utils";
+import { EnumLabel } from "@/components/enum-label";
 
 const STATUS_DOT: Record<AppointmentStatus, string> = {
   scheduled: "bg-muted-foreground/40",
@@ -83,8 +84,8 @@ export function RecentActivityFeed({ rows, dict = DEFAULT_DICT }: { rows: Recent
               <span className="font-medium">{row.patient_name}</span>
               <span className="text-muted-foreground">
                 {" "}
-                {row.from_status ? APPOINTMENT_STATUS_LABELS[row.from_status] : dict.created} →{" "}
-                {APPOINTMENT_STATUS_LABELS[row.to_status]}
+                {row.from_status ? <EnumLabel kind="appointmentStatus" value={row.from_status} /> : dict.created} →{" "}
+                <EnumLabel kind="appointmentStatus" value={row.to_status} />
               </span>
             </p>
             <p className="text-xs text-muted-foreground">{formatRelative(row.created_at, dict)}</p>

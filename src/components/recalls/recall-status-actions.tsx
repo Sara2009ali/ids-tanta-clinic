@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
@@ -21,7 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { RECALL_STATUS_LABELS, type RecallStatus } from "@/types/domain";
+import { type RecallStatus } from "@/types/domain";
 
 /**
  * Explicit staff-driven status transitions only — this is never invoked by
@@ -44,6 +45,7 @@ export function RecallStatusActions({
   canEdit: boolean;
 }) {
   const router = useRouter();
+  const enumLabelMaps = useEnumLabels();
   const [pending, startTransition] = useTransition();
   const [dismissOpen, setDismissOpen] = useState(false);
   const [dismissReason, setDismissReason] = useState("");
@@ -79,12 +81,12 @@ export function RecallStatusActions({
 
   return (
     <>
-      <Select items={RECALL_STATUS_LABELS} value={status} onValueChange={handleStatusChange}>
+      <Select items={enumLabelMaps.recallStatus} value={status} onValueChange={handleStatusChange}>
         <SelectTrigger size="sm" disabled={pending} aria-label="Recall status">
           {pending ? <Loader2 className="size-3.5 animate-spin" /> : <SelectValue />}
         </SelectTrigger>
         <SelectContent>
-          {(Object.entries(RECALL_STATUS_LABELS) as [RecallStatus, string][]).map(([value, label]) => (
+          {(Object.entries(enumLabelMaps.recallStatus) as [RecallStatus, string][]).map(([value, label]) => (
             <SelectItem key={value} value={value}>
               {label}
             </SelectItem>

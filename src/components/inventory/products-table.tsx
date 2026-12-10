@@ -4,8 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProductRowActions } from "@/components/inventory/product-row-actions";
-import { INVENTORY_UNIT_LABELS, type InventoryCategory, type InventorySupplier, type InventoryUnit } from "@/types/domain";
+import { type InventoryCategory, type InventorySupplier } from "@/types/domain";
 import type { ProductForManagement } from "@/lib/inventory/queries";
+import { EnumLabel } from "@/components/enum-label";
 
 /**
  * Plain server component — read-only rows render without hydrating; only
@@ -67,7 +68,7 @@ export function ProductsTable({
                 <TableCell className="text-muted-foreground">{product.category_name ?? "—"}</TableCell>
                 <TableCell className="tabular-nums">
                   <span className={isLow ? "font-medium text-destructive" : undefined}>
-                    {product.stock_level} {INVENTORY_UNIT_LABELS[product.unit as InventoryUnit]}
+                    {product.stock_level} <EnumLabel kind="inventoryUnit" value={product.unit} />
                   </span>
                   {isLow && (
                     <Badge variant="destructive" className="ms-2">

@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from "@/types/domain";
+import { type AppointmentStatus } from "@/types/domain";
 import type { ScheduleRow } from "@/lib/appointments/queries";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cardHoverLift } from "@/lib/interactive-styles";
 import { cn } from "@/lib/utils";
+import { EnumLabel } from "@/components/enum-label";
 
 /** Exported so other appointment-status displays (e.g. PatientTimeline) use the exact same colors instead of re-declaring this map. */
 export const STATUS_BADGE_VARIANT: Record<
@@ -89,7 +90,7 @@ export function TodaysSchedule({
               <span className="text-sm tabular-nums text-foreground">
                 {formatTime(row.scheduled_start)}–{formatTime(row.scheduled_end)}
               </span>
-              <Badge variant={STATUS_BADGE_VARIANT[row.status]}>{APPOINTMENT_STATUS_LABELS[row.status]}</Badge>
+              <Badge variant={STATUS_BADGE_VARIANT[row.status]}><EnumLabel kind="appointmentStatus" value={row.status} /></Badge>
             </div>
             {renderActions && <div className="shrink-0">{renderActions(row)}</div>}
           </>

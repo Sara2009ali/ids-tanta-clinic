@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { toast } from "sonner";
 import { Loader2, Plus } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -12,6 +13,7 @@ import { FormField } from "@/components/ui/form-field";
 import { createProduct, updateProduct } from "@/lib/inventory/actions";
 import { INVENTORY_UNIT_LABELS, type InventoryCategory, type InventorySupplier, type InventoryUnit } from "@/types/domain";
 import type { ProductForManagement } from "@/lib/inventory/queries";
+import { EnumLabel } from "@/components/enum-label";
 
 const NO_CATEGORY = "none";
 const NO_SUPPLIER = "none";
@@ -33,6 +35,7 @@ export function ProductFormSheet({
   onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const enumLabelMaps = useEnumLabels();
   const isEditing = !!existingProduct;
   const isControlled = controlledOpen !== undefined;
   const [internalOpen, setInternalOpen] = useState(false);
@@ -158,14 +161,14 @@ export function ProductFormSheet({
 
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Unit" htmlFor="product_unit" required>
-              <Select items={INVENTORY_UNIT_LABELS} value={unit} onValueChange={(v) => v && setUnit(v as InventoryUnit)}>
+              <Select items={enumLabelMaps.inventoryUnit} value={unit} onValueChange={(v) => v && setUnit(v as InventoryUnit)}>
                 <SelectTrigger id="product_unit" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {(Object.keys(INVENTORY_UNIT_LABELS) as InventoryUnit[]).map((value) => (
                     <SelectItem key={value} value={value}>
-                      {INVENTORY_UNIT_LABELS[value]}
+                      <EnumLabel kind="inventoryUnit" value={value} />
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -2,12 +2,13 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { toast } from "sonner";
 import { Loader2, Plus } from "lucide-react";
 
 import { setCompensationRule } from "@/lib/compensation/actions";
 import { computeFullCompensation, type CompensationRuleConfig } from "@/lib/compensation/calculations";
-import { COMPENSATION_RULE_TYPE_LABELS, type CompensationRule, type CompensationRuleType } from "@/types/domain";
+import { type CompensationRule, type CompensationRuleType } from "@/types/domain";
 import { formatCurrency } from "@/lib/billing/format";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { VisitType } from "@/types/domain";
@@ -25,15 +26,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EnumLabel } from "@/components/enum-label";
 
 const ALL_DOCTORS = "all";
 const ALL_PROCEDURES = "all";
 /** Round reference figure for the live example — not a real invoice, just something to scale against mentally. */
 const EXAMPLE_SUBTOTAL = 1000;
-
-function ruleTypeLabel(type: CompensationRuleType) {
-  return COMPENSATION_RULE_TYPE_LABELS[type];
-}
 
 function describeConfig(type: CompensationRuleType, config: CompensationRuleConfig): string {
   if (type === "percentage") return `${(config as { rate: number }).rate}%`;
@@ -61,6 +59,7 @@ export function SetCompensationRuleSheet({
   onOpenChange: controlledOnOpenChange,
 }: SetCompensationRuleSheetProps) {
   const router = useRouter();
+  const enumLabelMaps = useEnumLabels();
   const isReplacing = !!existingRule;
   const isControlled = controlledOpen !== undefined;
   const [internalOpen, setInternalOpen] = useState(false);
@@ -209,7 +208,7 @@ export function SetCompensationRuleSheet({
 
           {isReplacing && existingRule && (
             <p className="text-sm text-muted-foreground">
-              Currently: {ruleTypeLabel(existingRule.type as CompensationRuleType)} —{" "}
+              Currently: <EnumLabel kind="compensationRuleType" value={existingRule.type} /> —{" "}
               {describeConfig(existingRule.type as CompensationRuleType, existingRule.config as CompensationRuleConfig)}
             </p>
           )}
@@ -217,7 +216,7 @@ export function SetCompensationRuleSheet({
           <div className="space-y-2">
             <Label>Type *</Label>
             <Select
-              items={COMPENSATION_RULE_TYPE_LABELS}
+              items={enumLabelMaps.compensationRuleType}
               value={type}
               onValueChange={(v) => v && setType(v as CompensationRuleType)}
             >
@@ -225,9 +224,9 @@ export function SetCompensationRuleSheet({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="percentage">{COMPENSATION_RULE_TYPE_LABELS.percentage}</SelectItem>
-                <SelectItem value="fixed">{COMPENSATION_RULE_TYPE_LABELS.fixed}</SelectItem>
-                <SelectItem value="hybrid">{COMPENSATION_RULE_TYPE_LABELS.hybrid}</SelectItem>
+                <SelectItem value="percentage"><EnumLabel kind="compensationRuleType" value="percentage" /></SelectItem>
+                <SelectItem value="fixed"><EnumLabel kind="compensationRuleType" value="fixed" /></SelectItem>
+                <SelectItem value="hybrid"><EnumLabel kind="compensationRuleType" value="hybrid" /></SelectItem>
               </SelectContent>
             </Select>
           </div>

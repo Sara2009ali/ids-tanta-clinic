@@ -24,10 +24,10 @@ import { RecallStatusActions } from "@/components/recalls/recall-status-actions"
 import { RecallFormSheet } from "@/components/recalls/recall-form-sheet";
 import { deleteRecall } from "@/lib/recalls/actions";
 import { canDeleteRecall, isRecallOverdue } from "@/lib/recalls/calculations";
-import { APPOINTMENT_STATUS_LABELS } from "@/types/domain";
 import type { RecallListRow } from "@/lib/recalls/queries";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { VisitType } from "@/types/domain";
+import { EnumLabel } from "@/components/enum-label";
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -137,7 +137,7 @@ export function RecallsTable({
                       <CalendarClock className="size-3.5" />
                       {formatDateTime(row.appointment_scheduled_start)}
                       {row.appointment_status && (
-                        <span className="text-xs">({APPOINTMENT_STATUS_LABELS[row.appointment_status]})</span>
+                        <span className="text-xs">(<EnumLabel kind="appointmentStatus" value={row.appointment_status} />)</span>
                       )}
                     </span>
                   ) : (

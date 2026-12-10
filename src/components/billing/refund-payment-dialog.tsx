@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
@@ -22,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EnumLabel } from "@/components/enum-label";
 
 const METHOD_OPTIONS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
@@ -46,6 +48,7 @@ export function RefundPaymentDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const enumLabelMaps = useEnumLabels();
   const [pending, startTransition] = useTransition();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [method, setMethod] = useState<PaymentMethod>("cash");
@@ -87,7 +90,7 @@ export function RefundPaymentDialog({
           <div className="space-y-2">
             <Label>Method *</Label>
             <Select
-              items={Object.fromEntries(METHOD_OPTIONS.map((v) => [v, PAYMENT_METHOD_LABELS[v]]))}
+              items={Object.fromEntries(METHOD_OPTIONS.map((v) => [v, enumLabelMaps.paymentMethod[v]]))}
               value={method}
               onValueChange={(value) => setMethod(value as PaymentMethod)}
             >
@@ -97,7 +100,7 @@ export function RefundPaymentDialog({
               <SelectContent>
                 {METHOD_OPTIONS.map((value) => (
                   <SelectItem key={value} value={value}>
-                    {PAYMENT_METHOD_LABELS[value]}
+                    <EnumLabel kind="paymentMethod" value={value} />
                   </SelectItem>
                 ))}
               </SelectContent>

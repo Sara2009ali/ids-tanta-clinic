@@ -22,10 +22,10 @@ import { RecallFormSheet } from "@/components/recalls/recall-form-sheet";
 import { RecallStatusActions } from "@/components/recalls/recall-status-actions";
 import { deleteRecall } from "@/lib/recalls/actions";
 import { canDeleteRecall, isRecallOverdue } from "@/lib/recalls/calculations";
-import { APPOINTMENT_STATUS_LABELS } from "@/types/domain";
 import type { RecallListRow } from "@/lib/recalls/queries";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { VisitType } from "@/types/domain";
+import { EnumLabel } from "@/components/enum-label";
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -65,7 +65,13 @@ function RecallCard({
           <Badge variant="outline">
             <CalendarClock className="size-3" />
             {formatDateTime(recall.appointment_scheduled_start)}
-            {recall.appointment_status && ` (${APPOINTMENT_STATUS_LABELS[recall.appointment_status]})`}
+            {recall.appointment_status && (
+              <>
+                {" ("}
+                <EnumLabel kind="appointmentStatus" value={recall.appointment_status} />
+                {")"}
+              </>
+            )}
           </Badge>
         )}
       </div>

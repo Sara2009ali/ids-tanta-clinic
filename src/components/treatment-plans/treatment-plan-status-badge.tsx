@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
-import { TREATMENT_PLAN_STATUS_LABELS, type TreatmentPlanStatus } from "@/types/domain";
+import { type TreatmentPlanStatus } from "@/types/domain";
+import { EnumLabel } from "@/components/enum-label";
 
 const STATUS_BADGE_VARIANT: Record<TreatmentPlanStatus, "default" | "secondary" | "outline" | "destructive" | "success" | "warning"> = {
   draft: "outline",
@@ -9,5 +10,5 @@ const STATUS_BADGE_VARIANT: Record<TreatmentPlanStatus, "default" | "secondary" 
 };
 
 export function TreatmentPlanStatusBadge({ status }: { status: TreatmentPlanStatus }) {
-  return <Badge variant={STATUS_BADGE_VARIANT[status]}>{TREATMENT_PLAN_STATUS_LABELS[status]}</Badge>;
+  return <Badge variant={STATUS_BADGE_VARIANT[status]}><EnumLabel kind="treatmentPlanStatus" value={status} /></Badge>;
 }

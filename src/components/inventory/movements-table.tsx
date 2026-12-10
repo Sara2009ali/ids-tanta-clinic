@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { INVENTORY_MOVEMENT_TYPE_LABELS, type InventoryMovementType } from "@/types/domain";
+import { type InventoryMovementType } from "@/types/domain";
 import type { MovementForHistory } from "@/lib/inventory/queries";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EnumLabel } from "@/components/enum-label";
 
 // receive is a gain (secondary/positive), consumption/expiration are a
 // loss (outline/destructive), adjustment can go either way so it stays
@@ -69,7 +70,7 @@ export function MovementsTable({
                   </TableCell>
                 )}
                 <TableCell>
-                  <Badge variant={MOVEMENT_TYPE_VARIANT[type]}>{INVENTORY_MOVEMENT_TYPE_LABELS[type]}</Badge>
+                  <Badge variant={MOVEMENT_TYPE_VARIANT[type]}><EnumLabel kind="inventoryMovementType" value={type} /></Badge>
                 </TableCell>
                 <TableCell className={`text-right tabular-nums ${quantity < 0 ? "text-destructive" : ""}`}>
                   {quantity > 0 ? "+" : ""}

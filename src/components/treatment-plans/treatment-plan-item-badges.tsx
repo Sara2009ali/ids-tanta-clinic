@@ -1,10 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import {
-  TREATMENT_PLAN_ITEM_PRIORITY_LABELS,
-  TREATMENT_PLAN_ITEM_STATUS_LABELS,
   type TreatmentPlanItemPriority,
   type TreatmentPlanItemStatus,
 } from "@/types/domain";
+import { EnumLabel } from "@/components/enum-label";
 
 /**
  * in_progress uses the "gold" token (already defined in badge.tsx/
@@ -22,7 +21,7 @@ const STATUS_BADGE_VARIANT: Record<TreatmentPlanItemStatus, "default" | "seconda
 };
 
 export function TreatmentPlanItemStatusBadge({ status }: { status: TreatmentPlanItemStatus }) {
-  return <Badge variant={STATUS_BADGE_VARIANT[status]}>{TREATMENT_PLAN_ITEM_STATUS_LABELS[status]}</Badge>;
+  return <Badge variant={STATUS_BADGE_VARIANT[status]}><EnumLabel kind="treatmentPlanItemStatus" value={status} /></Badge>;
 }
 
 const PRIORITY_BADGE_VARIANT: Record<TreatmentPlanItemPriority, "default" | "secondary" | "outline" | "destructive" | "success" | "warning"> = {
@@ -33,5 +32,5 @@ const PRIORITY_BADGE_VARIANT: Record<TreatmentPlanItemPriority, "default" | "sec
 
 /** Only rendered for high/urgent — a "Normal" chip on every single item would just be visual noise (see the item row, which calls this conditionally). */
 export function TreatmentPlanItemPriorityBadge({ priority }: { priority: TreatmentPlanItemPriority }) {
-  return <Badge variant={PRIORITY_BADGE_VARIANT[priority]}>{TREATMENT_PLAN_ITEM_PRIORITY_LABELS[priority]}</Badge>;
+  return <Badge variant={PRIORITY_BADGE_VARIANT[priority]}><EnumLabel kind="treatmentPlanItemPriority" value={priority} /></Badge>;
 }

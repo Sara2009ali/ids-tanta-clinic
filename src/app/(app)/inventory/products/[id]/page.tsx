@@ -12,7 +12,9 @@ import { formatCurrency } from "@/lib/billing/format";
 import { getProductDetail, listProducts } from "@/lib/inventory/queries";
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
-import { INVENTORY_UNIT_LABELS, type InventoryUnit } from "@/types/domain";
+import type { InventoryUnit } from "@/types/domain";
+import { enumLabels } from "@/lib/i18n/enum-labels";
+import { getLocale } from "@/lib/i18n/server";
 import { EmptyState } from "@/components/ui/empty-state";
 import { typography } from "@/lib/typography";
 
@@ -21,6 +23,7 @@ function formatDate(iso: string): string {
 }
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const unitLabels = enumLabels(await getLocale()).inventoryUnit;
   await requirePermission(PERMISSIONS.INVENTORY_VIEW);
   const permissions = await getCurrentPermissions();
   const canManage = hasPermission(permissions, PERMISSIONS.INVENTORY_MANAGE);
@@ -69,12 +72,12 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Current Stock"
-          value={`${product.stock_level} ${INVENTORY_UNIT_LABELS[product.unit as InventoryUnit]}`}
+          value={`${product.stock_level} ${unitLabels[product.unit as InventoryUnit] ?? product.unit}`}
           icon={Package}
         />
         <StatCard
           label="Reorder Threshold"
-          value={`${product.reorder_threshold} ${INVENTORY_UNIT_LABELS[product.unit as InventoryUnit]}`}
+          value={`${product.reorder_threshold} ${unitLabels[product.unit as InventoryUnit] ?? product.unit}`}
           icon={Boxes}
         />
         <StatCard label="Default Supplier" value={product.supplier_name ?? "—"} icon={CalendarClock} />

@@ -21,11 +21,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatCurrency } from "@/lib/billing/format";
-import { COMPENSATION_RULE_TYPE_LABELS, type CompensationRule, type CompensationRuleType } from "@/types/domain";
+import { type CompensationRule, type CompensationRuleType } from "@/types/domain";
 import type { CompensationRuleConfig } from "@/lib/compensation/calculations";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { VisitType } from "@/types/domain";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EnumLabel } from "@/components/enum-label";
 
 function describeConfig(type: CompensationRuleType, config: CompensationRuleConfig): string {
   if (type === "percentage") return `${(config as { rate: number }).rate}%`;
@@ -127,7 +128,7 @@ export function CompensationRulesTable({
                 <TableRow key={rule.id}>
                   <TableCell>{doctorName}</TableCell>
                   <TableCell>{procedureName}</TableCell>
-                  <TableCell>{COMPENSATION_RULE_TYPE_LABELS[type]}</TableCell>
+                  <TableCell><EnumLabel kind="compensationRuleType" value={type} /></TableCell>
                   <TableCell className="tabular-nums">
                     {describeConfig(type, rule.config as CompensationRuleConfig)}
                   </TableCell>

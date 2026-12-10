@@ -3,8 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/billing/format";
 import type { PatientPaymentRow } from "@/lib/billing/queries";
-import { PAYMENT_METHOD_LABELS, PAYMENT_TYPE_LABELS, type PaymentMethod, type PaymentType } from "@/types/domain";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EnumLabel } from "@/components/enum-label";
 
 function formatTimestamp(iso: string): string {
   return new Date(iso).toLocaleString(undefined, {
@@ -50,10 +50,10 @@ export function PatientPaymentsHistory({ payments }: { payments: PatientPaymentR
               </TableCell>
               <TableCell>
                 <Badge variant={payment.type === "refund" ? "destructive" : "secondary"}>
-                  {PAYMENT_TYPE_LABELS[payment.type as PaymentType]}
+                  <EnumLabel kind="paymentType" value={payment.type} />
                 </Badge>
               </TableCell>
-              <TableCell>{PAYMENT_METHOD_LABELS[payment.method as PaymentMethod]}</TableCell>
+              <TableCell><EnumLabel kind="paymentMethod" value={payment.method} /></TableCell>
               <TableCell className="text-end tabular-nums">{formatCurrency(Number(payment.amount))}</TableCell>
               <TableCell className="text-muted-foreground">{formatTimestamp(payment.paid_at)}</TableCell>
             </TableRow>

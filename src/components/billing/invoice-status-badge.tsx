@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
-import { INVOICE_STATUS_LABELS, type InvoiceStatus } from "@/types/domain";
+import { type InvoiceStatus } from "@/types/domain";
+import { EnumLabel } from "@/components/enum-label";
 
 const STATUS_BADGE_VARIANT: Record<InvoiceStatus, "default" | "secondary" | "outline" | "destructive" | "success" | "warning"> = {
   draft: "outline",
@@ -10,5 +11,5 @@ const STATUS_BADGE_VARIANT: Record<InvoiceStatus, "default" | "secondary" | "out
 };
 
 export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
-  return <Badge variant={STATUS_BADGE_VARIANT[status]}>{INVOICE_STATUS_LABELS[status]}</Badge>;
+  return <Badge variant={STATUS_BADGE_VARIANT[status]}><EnumLabel kind="invoiceStatus" value={status} /></Badge>;
 }

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useEnumLabels } from "@/components/enum-label";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { COMPENSATION_RULE_TYPE_LABELS, type CompensationRuleType } from "@/types/domain";
@@ -17,11 +18,6 @@ import {
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
 
-const RULE_TYPE_OPTIONS = (Object.keys(COMPENSATION_RULE_TYPE_LABELS) as CompensationRuleType[]).map((value) => ({
-  value,
-  label: COMPENSATION_RULE_TYPE_LABELS[value],
-}));
-
 export function CompensationRulesFilters({
   value,
   doctors,
@@ -34,6 +30,12 @@ export function CompensationRulesFilters({
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const enumLabelMaps = useEnumLabels();
+
+  const RULE_TYPE_OPTIONS = (Object.keys(COMPENSATION_RULE_TYPE_LABELS) as CompensationRuleType[]).map((value) => ({
+    value,
+    label: enumLabelMaps.compensationRuleType[value],
+  }));
 
   // Same pattern as InvoicesFilters: keep the search box's local text in sync
   // when the query changes for a reason other than our own debounced
