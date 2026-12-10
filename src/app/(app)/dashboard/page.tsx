@@ -27,6 +27,8 @@ import { getCurrentPermissions } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { getLocale, getDictionary } from "@/lib/i18n/server";
+import type { Dictionary } from "@/lib/i18n/types";
 
 /**
  * Today's Schedule and Recent Activity each get their own Suspense
@@ -37,34 +39,57 @@ import { cn } from "@/lib/utils";
  * resolves, instead of every card waiting on whichever of the 9 original
  * parallel queries happens to be slowest.
  */
-async function TodaysScheduleCard() {
+async function TodaysScheduleCard({ t, a }: { t: Dictionary["dashboard"]; a: Dictionary["appointments"] }) {
   const schedule = await getTodaysSchedule();
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">Today&apos;s Schedule</CardTitle>
+        <CardTitle className="text-base">{t.todaysScheduleTitle}</CardTitle>
         {schedule.length > 0 && (
           <span className="text-sm text-muted-foreground">
-            {schedule.length} appointment{schedule.length === 1 ? "" : "s"}
+            {schedule.length === 1
+              ? t.appointmentCountOne
+              : t.appointmentCountOther.replace("{count}", String(schedule.length))}
           </span>
         )}
       </CardHeader>
       <CardContent>
-        <TodaysSchedule rows={schedule} />
+        <TodaysSchedule
+          rows={schedule}
+          emptyMessage={a.noAppointmentsDay}
+          doctorPrefix={a.doctorPrefix}
+          emergencyLabel={a.emergencyBadge}
+          urgentLabel={a.urgentBadge}
+          highPriorityLabel={a.highPriorityBadge}
+        />
       </CardContent>
     </Card>
   );
 }
 
-async function RecentActivityCard() {
+async function RecentActivityCard({ t, r }: { t: Dictionary["dashboard"]; r: Dictionary["reception"] }) {
   const activity = await getRecentActivity();
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Recent Activity</CardTitle>
+        <CardTitle className="text-base">{t.recentActivityTitle}</CardTitle>
       </CardHeader>
       <CardContent>
-        <RecentActivityFeed rows={activity} />
+        <RecentActivityFeed
+          rows={activity}
+          dict={{
+            emptyTitle: r.recentActivityEmptyTitle,
+            emptyDescription: r.recentActivityEmptyDescription,
+            created: r.activityCreated,
+            justNow: r.justNow,
+            minuteAgo: r.minuteAgo,
+            minutesAgo: r.minutesAgo,
+            hourAgo: r.hourAgo,
+            hoursAgo: r.hoursAgo,
+            dayAgo: r.dayAgo,
+            daysAgo: r.daysAgo,
+          }}
+        />
       </CardContent>
     </Card>
   );
@@ -87,18 +112,20 @@ function DashboardCardSkeleton() {
 
 const TODAY_STATUS_BREAKDOWN: {
   key: "waiting" | "inTreatment" | "completedToday" | "cancelledToday" | "noShowToday";
-  label: string;
+  label: "waiting" | "inTreatment" | "completed" | "cancelled" | "noShow";
   dot: string;
 }[] = [
-  { key: "waiting", label: "Waiting", dot: "bg-muted-foreground/40" },
-  { key: "inTreatment", label: "In treatment", dot: "bg-primary" },
-  { key: "completedToday", label: "Completed", dot: "bg-success" },
-  { key: "cancelledToday", label: "Cancelled", dot: "bg-destructive/60" },
-  { key: "noShowToday", label: "No-show", dot: "bg-destructive/60" },
+  { key: "waiting", label: "waiting", dot: "bg-muted-foreground/40" },
+  { key: "inTreatment", label: "inTreatment", dot: "bg-primary" },
+  { key: "completedToday", label: "completed", dot: "bg-success" },
+  { key: "cancelledToday", label: "cancelled", dot: "bg-destructive/60" },
+  { key: "noShowToday", label: "noShow", dot: "bg-destructive/60" },
 ];
 
 export default async function DashboardPage() {
   const supabase = await createClient();
+  const dictionary = getDictionary(await getLocale());
+  const t = dictionary.dashboard;
   const sevenDaysAgo = daysAgoIso(7);
 
   const [
@@ -128,10 +155,8 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className={typography.pageTitle}>Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          Here&apos;s what&apos;s happening at the clinic today.
-        </p>
+        <h1 className={typography.pageTitle}>{t.pageTitle}</h1>
+        <p className="text-sm text-muted-foreground">{t.pageDescription}</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -141,7 +166,7 @@ export default async function DashboardPage() {
         <Card className="lg:col-span-2">
           <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className={typography.eyebrow}>Today&apos;s appointments</p>
+              <p className={typography.eyebrow}>{t.todaysAppointments}</p>
               <p className="font-heading mt-1 text-5xl font-medium tracking-tight tabular-nums">{counts.todayTotal}</p>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2 sm:flex-col sm:items-end sm:gap-1.5">
@@ -149,7 +174,7 @@ export default async function DashboardPage() {
                 <div key={key} className="flex items-center gap-1.5 text-sm">
                   <span aria-hidden="true" className={cn("size-1.5 rounded-full", dot)} />
                   <span className="tabular-nums font-medium">{counts[key]}</span>
-                  <span className="text-muted-foreground">{label}</span>
+                  <span className="text-muted-foreground">{t[label]}</span>
                 </div>
               ))}
             </div>
@@ -157,10 +182,12 @@ export default async function DashboardPage() {
         </Card>
 
         <StatCard
-          label="Active Patients"
+          label={t.activePatients}
           value={totalPatients ?? 0}
           icon={Users}
-          hint={`${newPatientsThisWeek ?? 0} new in last 7 days · ${counts.newPatientsToday} today`}
+          hint={t.activePatientsHint
+            .replace("{week}", String(newPatientsThisWeek ?? 0))
+            .replace("{today}", String(counts.newPatientsToday))}
         />
       </div>
 
@@ -168,13 +195,13 @@ export default async function DashboardPage() {
           it gets the full width of the page, not a shared column, since
           it's the single most operationally important thing on this screen. */}
       <Suspense fallback={<DashboardCardSkeleton />}>
-        <TodaysScheduleCard />
+        <TodaysScheduleCard t={t} a={dictionary.appointments} />
       </Suspense>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Quick Actions</CardTitle>
+            <CardTitle className="text-base">{t.quickActionsTitle}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {canCreateAppointment && (
@@ -183,22 +210,22 @@ export default async function DashboardPage() {
             {canCreatePatient && (
               <Button variant="outline" render={<Link href="/patients/new" />}>
                 <UserPlus className="size-4" />
-                New Patient
+                {t.newPatient}
               </Button>
             )}
             <Button variant="outline" render={<Link href="/patients" />}>
               <Search className="size-4" />
-              Patient Search
+              {t.patientSearch}
             </Button>
             <Button variant="outline" render={<Link href="/appointments" />}>
               <CalendarDays className="size-4" />
-              View Calendar
+              {t.viewCalendar}
             </Button>
           </CardContent>
         </Card>
 
         <Suspense fallback={<DashboardCardSkeleton />}>
-          <RecentActivityCard />
+          <RecentActivityCard t={t} r={dictionary.reception} />
         </Suspense>
       </div>
     </div>

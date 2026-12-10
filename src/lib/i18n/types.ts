@@ -573,6 +573,26 @@ export interface Dictionary {
     deactivatedToast: string;
     reactivatedToast: string;
   };
+  dashboard: {
+    pageTitle: string;
+    pageDescription: string;
+    todaysAppointments: string;
+    waiting: string;
+    inTreatment: string;
+    completed: string;
+    cancelled: string;
+    noShow: string;
+    activePatients: string;
+    activePatientsHint: string;
+    todaysScheduleTitle: string;
+    appointmentCountOne: string;
+    appointmentCountOther: string;
+    recentActivityTitle: string;
+    quickActionsTitle: string;
+    newPatient: string;
+    patientSearch: string;
+    viewCalendar: string;
+  };
   reception: {
     pageTitle: string;
     pageDescription: string;
