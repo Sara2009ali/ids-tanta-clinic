@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentStaff } from "@/lib/auth/session";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
+import { isPublicSignUpEnabled } from "@/lib/onboarding/signup-mode";
 import { fieldErrorsFromZod } from "@/lib/forms/zod-errors";
 import {
   signUpFormSchema,
@@ -32,11 +33,19 @@ export interface SignUpActionState {
  * staff_profiles row (any role, any clinic) is rejected before anything is
  * created — this flow is for provisioning a brand-new clinic only, never a
  * second clinic for an existing staff member.
+ *
+ * Also guarded by isPublicSignUpEnabled (closed by default): the action
+ * refuses on its own, so hiding the form/link is never the only barrier —
+ * a direct POST to this action is rejected just the same.
  */
 export async function signUpClinic(
   _prevState: SignUpActionState,
   formData: FormData,
 ): Promise<SignUpActionState> {
+  if (!isPublicSignUpEnabled()) {
+    return { error: "Sign-up is by invitation only right now." };
+  }
+
   const existingStaff = await getCurrentStaff();
   if (!canSelfServeSignUp(existingStaff)) {
     return { error: "You're already part of a clinic. Sign out first to create a new one." };

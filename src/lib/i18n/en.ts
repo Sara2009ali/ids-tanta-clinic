@@ -440,6 +440,8 @@ export const en: Dictionary = {
       signIn: "Sign in",
       newClinicQuestion: "New clinic?",
       newClinicCta: "Create one",
+      closedTitle: "Sign-up is by invitation",
+      closedBody: "Dentra is onboarding clinics one at a time right now. Contact us and we'll set up your clinic with you.",
     },
     activate: {
       pageTitle: "Activate your account",

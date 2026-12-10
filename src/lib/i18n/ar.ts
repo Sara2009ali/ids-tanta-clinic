@@ -438,6 +438,8 @@ export const ar: Dictionary = {
       signIn: "تسجيل الدخول",
       newClinicQuestion: "عيادة جديدة؟",
       newClinicCta: "أنشئ واحدة",
+      closedTitle: "التسجيل بالدعوة فقط",
+      closedBody: "نضيف العيادات إلى Dentra واحدة تلو الأخرى حاليًا. تواصل معنا وسنجهّز عيادتك معك.",
     },
     activate: {
       pageTitle: "تفعيل حسابك",

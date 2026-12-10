@@ -11,7 +11,7 @@ import { useTranslation } from "@/components/locale-provider";
 
 const initialState: LoginFormState = {};
 
-export function LoginForm() {
+export function LoginForm({ showSignUpLink }: { showSignUpLink: boolean }) {
   const { onboarding, auth } = useTranslation();
   const dict = onboarding.signup;
   const [state, formAction, pending] = useActionState(login, initialState);
@@ -58,12 +58,14 @@ export function LoginForm() {
         Sign in
       </Button>
 
-      <p className="text-center text-sm text-muted-foreground">
-        {dict.newClinicQuestion}{" "}
-        <Link href="/signup" className="text-foreground underline underline-offset-2">
-          {dict.newClinicCta}
-        </Link>
-      </p>
+      {showSignUpLink && (
+        <p className="text-center text-sm text-muted-foreground">
+          {dict.newClinicQuestion}{" "}
+          <Link href="/signup" className="text-foreground underline underline-offset-2">
+            {dict.newClinicCta}
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

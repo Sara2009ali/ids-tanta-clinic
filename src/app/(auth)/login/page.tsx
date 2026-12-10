@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth/login-form";
+import { isPublicSignUpEnabled } from "@/lib/onboarding/signup-mode";
 import { typography } from "@/lib/typography";
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export default function LoginPage() {
         <h1 className={typography.pageTitle}>Welcome back</h1>
         <p className="text-sm text-muted-foreground">Sign in to your clinic workspace to continue.</p>
       </div>
-      <LoginForm />
+      <LoginForm showSignUpLink={isPublicSignUpEnabled()} />
     </div>
   );
 }

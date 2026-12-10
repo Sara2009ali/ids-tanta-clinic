@@ -456,6 +456,8 @@ export interface Dictionary {
       signIn: string;
       newClinicQuestion: string;
       newClinicCta: string;
+      closedTitle: string;
+      closedBody: string;
     };
     activate: {
       pageTitle: string;

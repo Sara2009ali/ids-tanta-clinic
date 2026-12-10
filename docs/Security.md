@@ -85,6 +85,23 @@ by `private.has_permission(key)` in addition to the existing clinic-tenancy chec
 `ensurePermission()` calls added to every patient server action close this gap at both layers
 simultaneously. See RBAC.md for exactly which permission gates which policy/action.
 
+## Public sign-up is closed by default
+
+`signUpClinic()` (`src/lib/onboarding/actions.ts`) creates the owner's auth user with
+`email_confirm: true` and has no CAPTCHA or rate limiting. Left open on the internet, that lets
+anyone create unlimited clinics under any email address, including addresses they don't own.
+
+Until email verification and abuse protection exist, self-serve sign-up is gated by
+`DENTRA_PUBLIC_SIGNUP` (server-only, read via `src/lib/onboarding/signup-mode.ts`):
+
+- **Unset / any other value (default):** closed. `/signup` shows an "invitation only" message, the
+  login page hides its "Create one" link, and the action itself refuses — so a direct POST to the
+  server action is rejected too, not just hidden in the UI.
+- **`enabled` (exact value):** the original self-serve flow.
+
+Clinics for the pilot are provisioned deliberately: open the flag briefly in a controlled
+environment, or create the clinic and its admin through the service-role tooling.
+
 ## Out of scope for this phase
 
 To be direct about what Phase 2.1 does *not* cover, so it isn't mistaken for a comprehensive
