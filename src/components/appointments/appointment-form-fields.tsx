@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { calculateEndTime } from "@/lib/appointments/validation";
+import { defaultAppointmentSlot } from "@/lib/appointments/default-slot";
 import type { Chair, VisitType } from "@/types/domain";
 import type { DoctorOption } from "@/lib/patients/queries";
 
@@ -32,14 +33,6 @@ function FieldError({ message }: { message?: string }) {
   );
 }
 
-/** Rounds "now" up to the next 30-minute mark, for a sensible default slot when creating. */
-function defaultTimeSlot() {
-  const now = new Date();
-  const remainder = now.getMinutes() % 30;
-  now.setMinutes(now.getMinutes() + (remainder === 0 ? 0 : 30 - remainder), 0, 0);
-  return { date: now.toISOString().slice(0, 10), time: now.toTimeString().slice(0, 5) };
-}
-
 export interface AppointmentFormFieldsProps {
   doctors: DoctorOption[];
   chairs: Chair[];
@@ -49,9 +42,9 @@ export interface AppointmentFormFieldsProps {
   defaultDoctorId?: string;
   defaultChairId?: string | null;
   defaultVisitTypeId?: string;
-  /** YYYY-MM-DD. Omit for create mode's "next 30-minute mark" default. */
+  /** YYYY-MM-DD. Omit for create mode's default (see defaultAppointmentSlot). */
   defaultScheduledDate?: string;
-  /** HH:MM. Omit for create mode's "next 30-minute mark" default. */
+  /** HH:MM. Omit for create mode's default (see defaultAppointmentSlot). */
   defaultScheduledTime?: string;
   defaultDurationMinutes?: number;
   defaultPriority?: string;
@@ -91,7 +84,7 @@ export function AppointmentFormFields({
     () =>
       defaultScheduledDate && defaultScheduledTime
         ? { date: defaultScheduledDate, time: defaultScheduledTime }
-        : defaultTimeSlot(),
+        : defaultAppointmentSlot(),
     [defaultScheduledDate, defaultScheduledTime],
   );
   const [scheduledDate, setScheduledDate] = useState(initialSlot.date);

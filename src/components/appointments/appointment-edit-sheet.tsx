@@ -1,5 +1,6 @@
 "use client";
 
+import { toLocalDateTimeInputs } from "@/lib/appointments/default-slot";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -125,8 +126,8 @@ export function AppointmentEditSheet({
                 defaultDoctorId={appointment.doctor_id}
                 defaultChairId={appointment.chair_id}
                 defaultVisitTypeId={appointment.visit_type_id}
-                defaultScheduledDate={start.toISOString().slice(0, 10)}
-                defaultScheduledTime={start.toTimeString().slice(0, 5)}
+                defaultScheduledDate={toLocalDateTimeInputs(start).date}
+                defaultScheduledTime={toLocalDateTimeInputs(start).time}
                 defaultDurationMinutes={durationMinutes}
                 defaultPriority={appointment.priority}
                 defaultIsEmergency={appointment.is_emergency}
