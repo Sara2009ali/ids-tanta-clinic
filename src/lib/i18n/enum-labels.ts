@@ -19,6 +19,7 @@ import {
   TREATMENT_PLAN_STATUS_LABELS,
 } from "@/types/domain";
 import type { Locale } from "@/lib/i18n/types";
+import { GENDER_LABELS, MEDICAL_FLAG_LABELS } from "@/lib/patients/utils";
 
 /**
  * Display labels for every database enum, per locale. English reuses the
@@ -49,6 +50,8 @@ const en = {
   toothStatus: TOOTH_STATUS_LABELS,
   toothCondition: TOOTH_CONDITION_LABELS,
   toothEventType: TOOTH_EVENT_TYPE_LABELS,
+  gender: GENDER_LABELS as Record<keyof typeof GENDER_LABELS, string>,
+  medicalFlag: MEDICAL_FLAG_LABELS as Record<keyof typeof MEDICAL_FLAG_LABELS, string>,
 };
 
 export type EnumLabels = typeof en;
@@ -170,6 +173,20 @@ const ar: EnumLabels = {
   toothEventType: {
     observation: "ملاحظة",
     state_changed: "تغيّر الحالة",
+  },
+  gender: {
+    male: "ذكر",
+    female: "أنثى",
+    other: "آخر",
+    unspecified: "يفضّل عدم الذكر",
+  },
+  medicalFlag: {
+    is_pregnant: "حمل",
+    is_smoker: "تدخين",
+    has_hypertension: "ضغط الدم",
+    has_diabetes: "السكري",
+    has_heart_disease: "أمراض القلب",
+    has_bleeding_disorder: "اضطراب نزيف",
   },
 };
 

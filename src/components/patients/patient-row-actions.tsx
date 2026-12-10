@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/components/locale-provider";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -41,6 +42,7 @@ export function PatientRowActions({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const t = useTranslation().patients.rowActions;
 
   const canEdit = hasPermission(permissions, PERMISSIONS.PATIENTS_EDIT);
   const canDelete = hasPermission(permissions, PERMISSIONS.PATIENTS_DELETE);
@@ -51,7 +53,7 @@ export function PatientRowActions({
       if ("error" in result && result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`${patientName} archived`);
+        toast.success(t.archivedToast.replace("{name}", patientName));
         router.refresh();
       }
     });
@@ -63,7 +65,7 @@ export function PatientRowActions({
       if ("error" in result && result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`${patientName} restored`);
+        toast.success(t.restoredToast.replace("{name}", patientName));
         router.refresh();
       }
     });
@@ -75,7 +77,7 @@ export function PatientRowActions({
       if ("error" in result && result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`${patientName} removed`);
+        toast.success(t.removedToast.replace("{name}", patientName));
         setDeleteOpen(false);
         router.refresh();
       }
@@ -87,26 +89,26 @@ export function PatientRowActions({
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
           <MoreHorizontal className="size-4" />
-          <span className="sr-only">Actions for {patientName}</span>
+          <span className="sr-only">{t.openMenu.replace("{name}", patientName)}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem render={<Link href={`/patients/${patientId}`} />}>
-            <Eye /> View
+            <Eye /> {t.view}
           </DropdownMenuItem>
           {canEdit && (
             <DropdownMenuItem render={<Link href={`/patients/${patientId}/edit`} />}>
-              <Pencil /> Edit
+              <Pencil /> {t.edit}
             </DropdownMenuItem>
           )}
           {(canEdit || canDelete) && <DropdownMenuSeparator />}
           {canEdit &&
             (status === "archived" ? (
               <DropdownMenuItem disabled={pending} onClick={handleRestore}>
-                <ArchiveRestore /> Restore
+                <ArchiveRestore /> {t.restore}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem disabled={pending} onClick={handleArchive}>
-                <Archive /> Archive
+                <Archive /> {t.archive}
               </DropdownMenuItem>
             ))}
           {canDelete && (
@@ -115,7 +117,7 @@ export function PatientRowActions({
               disabled={pending}
               onClick={() => setDeleteOpen(true)}
             >
-              <Trash2 /> Delete
+              <Trash2 /> {t.delete}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -125,16 +127,15 @@ export function PatientRowActions({
         <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete {patientName}?</AlertDialogTitle>
+              <AlertDialogTitle>{t.deleteTitle.replace("{name}", patientName)}</AlertDialogTitle>
               <AlertDialogDescription>
-                This will remove the patient from all lists. This can be undone by a database
-                admin, but not from this UI.
+                {t.deleteDescription}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel disabled={pending}>{t.cancel}</AlertDialogCancel>
               <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
-                Delete
+                {t.delete}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

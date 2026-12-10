@@ -6,7 +6,10 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
 import { createPatient, updatePatient } from "@/lib/patients/actions";
-import { calculateAge, MEDICAL_FLAG_KEYS, medicalFlagLabel } from "@/lib/patients/utils";
+import { calculateAge, MEDICAL_FLAG_KEYS } from "@/lib/patients/utils";
+import { useEnumLabels } from "@/components/enum-label";
+import { useTranslation } from "@/components/locale-provider";
+import { toLocalDateTimeInputs } from "@/lib/appointments/default-slot";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { PriceListOption } from "@/lib/pricing/queries";
 import type { InsurancePlanOption } from "@/lib/insurance/queries";
@@ -83,6 +86,9 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
   const [dateOfBirth, setDateOfBirth] = useState(defaultValues?.date_of_birth ?? "");
 
   const age = calculateAge(dateOfBirth);
+  const t = useTranslation().patients.form;
+  const enumLabelMaps = useEnumLabels();
+  const genderItems = enumLabelMaps.gender;
 
   function handleSubmit(formData: FormData) {
     if (formData.get("price_list_id") === NO_PRICE_LIST) formData.set("price_list_id", "");
@@ -96,7 +102,7 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
         toast.error(result.error);
         setFieldErrors(result.fieldErrors ?? {});
       } else {
-        toast.success(mode === "create" ? "Patient created" : "Patient updated");
+        toast.success(mode === "create" ? t.createdToast : t.updatedToast);
         router.push(`/patients/${result.patientId}`);
       }
     });
@@ -106,11 +112,11 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
     <form action={handleSubmit} className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Personal Information</CardTitle>
-          <CardDescription>Core identifying and contact details.</CardDescription>
+          <CardTitle>{t.personalTitle}</CardTitle>
+          <CardDescription>{t.personalDescription}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label="First name" htmlFor="first_name" required error={fieldErrors.first_name}>
+          <FormField label={t.firstName} htmlFor="first_name" required error={fieldErrors.first_name}>
             <Input
               id="first_name"
               name="first_name"
@@ -119,7 +125,7 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
               aria-invalid={!!fieldErrors.first_name}
             />
           </FormField>
-          <FormField label="Last name" htmlFor="last_name" required error={fieldErrors.last_name}>
+          <FormField label={t.lastName} htmlFor="last_name" required error={fieldErrors.last_name}>
             <Input
               id="last_name"
               name="last_name"
@@ -128,7 +134,7 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
               aria-invalid={!!fieldErrors.last_name}
             />
           </FormField>
-          <FormField label="Date of birth" htmlFor="date_of_birth" error={fieldErrors.date_of_birth}>
+          <FormField label={t.dateOfBirth} htmlFor="date_of_birth" error={fieldErrors.date_of_birth}>
             <div className="flex items-center gap-3">
               <Input
                 id="date_of_birth"
@@ -136,33 +142,34 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
                 type="date"
                 value={dateOfBirth ?? ""}
                 onChange={(event) => setDateOfBirth(event.target.value)}
-                max={new Date().toISOString().slice(0, 10)}
+                max={toLocalDateTimeInputs(new Date()).date}
                 className="flex-1"
                 aria-invalid={!!fieldErrors.date_of_birth}
               />
               {age !== null && (
-                <span className="whitespace-nowrap text-sm text-muted-foreground">Age: {age}</span>
+                <span className="whitespace-nowrap text-sm text-muted-foreground">{t.age.replace("{age}", String(age))}</span>
               )}
             </div>
           </FormField>
-          <FormField label="Gender" htmlFor="gender" error={fieldErrors.gender}>
+          <FormField label={t.gender} htmlFor="gender" error={fieldErrors.gender}>
             <Select
               name="gender"
-              items={{ male: "Male", female: "Female", other: "Other", unspecified: "Prefer not to say" }}
+              items={genderItems}
               defaultValue={defaultValues?.gender ?? undefined}
             >
               <SelectTrigger id="gender" className="w-full">
-                <SelectValue placeholder="Select gender" />
+                <SelectValue placeholder={t.selectGender} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-                <SelectItem value="unspecified">Prefer not to say</SelectItem>
+                {Object.entries(genderItems).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label="Phone" htmlFor="phone" error={fieldErrors.phone}>
+          <FormField label={t.phone} htmlFor="phone" error={fieldErrors.phone}>
             <Input
               id="phone"
               name="phone"
@@ -171,7 +178,7 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
               aria-invalid={!!fieldErrors.phone}
             />
           </FormField>
-          <FormField label="Email" htmlFor="email" error={fieldErrors.email}>
+          <FormField label={t.email} htmlFor="email" error={fieldErrors.email}>
             <Input
               id="email"
               name="email"
@@ -180,17 +187,17 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
               aria-invalid={!!fieldErrors.email}
             />
           </FormField>
-          <FormField label="Address" htmlFor="address" error={fieldErrors.address} className="sm:col-span-2">
+          <FormField label={t.address} htmlFor="address" error={fieldErrors.address} className="sm:col-span-2">
             <Input id="address" name="address" defaultValue={defaultValues?.address ?? ""} />
           </FormField>
-          <FormField label="National ID" htmlFor="national_id" error={fieldErrors.national_id}>
+          <FormField label={t.nationalId} htmlFor="national_id" error={fieldErrors.national_id}>
             <Input id="national_id" name="national_id" defaultValue={defaultValues?.national_id ?? ""} />
           </FormField>
-          <FormField label="Occupation" htmlFor="occupation" error={fieldErrors.occupation}>
+          <FormField label={t.occupation} htmlFor="occupation" error={fieldErrors.occupation}>
             <Input id="occupation" name="occupation" defaultValue={defaultValues?.occupation ?? ""} />
           </FormField>
           <FormField
-            label="Emergency contact name"
+            label={t.emergencyContactName}
             htmlFor="emergency_contact_name"
             error={fieldErrors.emergency_contact_name}
           >
@@ -201,7 +208,7 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
             />
           </FormField>
           <FormField
-            label="Emergency contact phone"
+            label={t.emergencyContactPhone}
             htmlFor="emergency_contact_phone"
             error={fieldErrors.emergency_contact_phone}
           >
@@ -217,32 +224,32 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
 
       <Card>
         <CardHeader>
-          <CardTitle>Medical Information</CardTitle>
-          <CardDescription>Known allergies, medications, conditions, and risk flags.</CardDescription>
+          <CardTitle>{t.medicalTitle}</CardTitle>
+          <CardDescription>{t.medicalDescription}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField label="Allergies" htmlFor="allergies">
+            <FormField label={t.allergies} htmlFor="allergies">
               <Input
                 id="allergies"
                 name="allergies"
-                placeholder="Penicillin, Latex"
+                placeholder={t.allergiesPlaceholder}
                 defaultValue={defaultValues?.allergies ?? ""}
               />
             </FormField>
-            <FormField label="Current medications" htmlFor="current_medications">
+            <FormField label={t.currentMedications} htmlFor="current_medications">
               <Input
                 id="current_medications"
                 name="current_medications"
-                placeholder="Aspirin, Metformin"
+                placeholder={t.currentMedicationsPlaceholder}
                 defaultValue={defaultValues?.current_medications ?? ""}
               />
             </FormField>
-            <FormField label="Medical conditions" htmlFor="medical_conditions">
+            <FormField label={t.medicalConditions} htmlFor="medical_conditions">
               <Input
                 id="medical_conditions"
                 name="medical_conditions"
-                placeholder="Asthma"
+                placeholder={t.medicalConditionsPlaceholder}
                 defaultValue={defaultValues?.medical_conditions ?? ""}
               />
             </FormField>
@@ -253,13 +260,13 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
               <div key={key} className="flex items-center gap-2">
                 <Checkbox id={key} name={key} defaultChecked={defaultValues?.[key] ?? false} />
                 <Label htmlFor={key} className="font-normal">
-                  {medicalFlagLabel(key)}
+                  {enumLabelMaps.medicalFlag[key]}
                 </Label>
               </div>
             ))}
           </div>
 
-          <FormField label="Notes" htmlFor="clinical_notes">
+          <FormField label={t.notes} htmlFor="clinical_notes">
             <Textarea id="clinical_notes" name="clinical_notes" defaultValue={defaultValues?.clinical_notes ?? ""} />
           </FormField>
         </CardContent>
@@ -267,35 +274,35 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
 
       <Card>
         <CardHeader>
-          <CardTitle>Dental Information</CardTitle>
-          <CardDescription>Reason for visit, referral, and coverage.</CardDescription>
+          <CardTitle>{t.dentalTitle}</CardTitle>
+          <CardDescription>{t.dentalDescription}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Chief complaint" htmlFor="chief_complaint" className="sm:col-span-2">
+          <FormField label={t.chiefComplaint} htmlFor="chief_complaint" className="sm:col-span-2">
             <Textarea
               id="chief_complaint"
               name="chief_complaint"
               defaultValue={defaultValues?.chief_complaint ?? ""}
             />
           </FormField>
-          <FormField label="Referral source" htmlFor="referral_source">
+          <FormField label={t.referralSource} htmlFor="referral_source">
             <Input
               id="referral_source"
               name="referral_source"
               defaultValue={defaultValues?.referral_source ?? ""}
             />
           </FormField>
-          <FormField label="Preferred dentist" htmlFor="preferred_dentist_id">
+          <FormField label={t.preferredDentist} htmlFor="preferred_dentist_id">
             <DoctorSelect doctors={doctors} defaultValue={defaultValues?.preferred_dentist_id} />
           </FormField>
-          <FormField label="Insurance provider" htmlFor="insurance_provider">
+          <FormField label={t.insuranceProvider} htmlFor="insurance_provider">
             <Input
               id="insurance_provider"
               name="insurance_provider"
               defaultValue={defaultValues?.insurance_provider ?? ""}
             />
           </FormField>
-          <FormField label="Insurance policy number" htmlFor="insurance_policy_number">
+          <FormField label={t.insurancePolicyNumber} htmlFor="insurance_policy_number">
             <Input
               id="insurance_policy_number"
               name="insurance_policy_number"
@@ -307,19 +314,19 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
 
       <Card>
         <CardHeader>
-          <CardTitle>Pricing &amp; Insurance Plan</CardTitle>
-          <CardDescription>Which prices this patient sees, and their enrolled insurance plan, if any.</CardDescription>
+          <CardTitle>{t.pricingTitle}</CardTitle>
+          <CardDescription>{t.pricingDescription}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <FormField
-            label="Price list"
+            label={t.priceList}
             htmlFor="price_list_id"
-            description="Leave unset to use the clinic's default (Normal) pricing."
+            description={t.priceListDescription}
           >
             <Select
               name="price_list_id"
               items={{
-                [NO_PRICE_LIST]: "Clinic default (Normal)",
+                [NO_PRICE_LIST]: t.clinicDefaultPriceList,
                 ...Object.fromEntries(priceLists.filter((list) => !list.is_default).map((list) => [list.id, list.name])),
               }}
               defaultValue={defaultValues?.price_list_id ?? NO_PRICE_LIST}
@@ -328,7 +335,7 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_PRICE_LIST}>Clinic default (Normal)</SelectItem>
+                <SelectItem value={NO_PRICE_LIST}>{t.clinicDefaultPriceList}</SelectItem>
                 {priceLists
                   .filter((list) => !list.is_default)
                   .map((list) => (
@@ -339,20 +346,20 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label="Insurance plan" htmlFor="insurance_plan_id">
+          <FormField label={t.insurancePlan} htmlFor="insurance_plan_id">
             <Select
               name="insurance_plan_id"
               items={{
-                [NO_INSURANCE_PLAN]: "No insurance plan",
+                [NO_INSURANCE_PLAN]: t.noInsurancePlan,
                 ...Object.fromEntries(insurancePlans.map((plan) => [plan.id, `${plan.insurer_name} — ${plan.name}`])),
               }}
               defaultValue={defaultValues?.insurance_plan_id ?? NO_INSURANCE_PLAN}
             >
               <SelectTrigger id="insurance_plan_id" className="w-full">
-                <SelectValue placeholder={insurancePlans.length ? "Select a plan" : "No plans set up yet"} />
+                <SelectValue placeholder={insurancePlans.length ? t.selectPlan : t.noPlansYet} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_INSURANCE_PLAN}>No insurance plan</SelectItem>
+                <SelectItem value={NO_INSURANCE_PLAN}>{t.noInsurancePlan}</SelectItem>
                 {insurancePlans.map((plan) => (
                   <SelectItem key={plan.id} value={plan.id}>
                     {plan.insurer_name} — {plan.name}
@@ -361,14 +368,14 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label="Member ID" htmlFor="insurance_member_id">
+          <FormField label={t.memberId} htmlFor="insurance_member_id">
             <Input
               id="insurance_member_id"
               name="insurance_member_id"
               defaultValue={defaultValues?.insurance_member_id ?? ""}
             />
           </FormField>
-          <FormField label="Group number" htmlFor="insurance_group_number">
+          <FormField label={t.groupNumber} htmlFor="insurance_group_number">
             <Input
               id="insurance_group_number"
               name="insurance_group_number"
@@ -380,15 +387,15 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
 
       <div className="flex flex-col-reverse items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          You&apos;ll be able to upload photos, X-rays, and documents after saving.
+          {t.uploadsHint}
         </p>
         <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={() => router.back()} disabled={pending}>
-            Cancel
+            {t.cancel}
           </Button>
           <Button type="submit" disabled={pending}>
             {pending && <Loader2 className="size-4 animate-spin" />}
-            {mode === "create" ? "Create patient" : "Save changes"}
+            {mode === "create" ? t.create : t.save}
           </Button>
         </div>
       </div>

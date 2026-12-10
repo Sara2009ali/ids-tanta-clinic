@@ -22,19 +22,14 @@ export function formatPatientName(patient: { first_name: string; last_name: stri
   return `${patient.first_name} ${patient.last_name}`.trim();
 }
 
-const GENDER_LABELS: Record<string, string> = {
+export const GENDER_LABELS = {
   male: "Male",
   female: "Female",
   other: "Other",
   unspecified: "Prefer not to say",
-};
+} as const;
 
-export function genderLabel(gender: string | null | undefined): string {
-  if (!gender) return "—";
-  return GENDER_LABELS[gender] ?? gender;
-}
-
-const MEDICAL_FLAG_LABELS = {
+export const MEDICAL_FLAG_LABELS = {
   is_pregnant: "Pregnancy",
   is_smoker: "Smoking",
   has_hypertension: "Blood Pressure",
@@ -46,10 +41,6 @@ const MEDICAL_FLAG_LABELS = {
 export type MedicalFlagKey = keyof typeof MEDICAL_FLAG_LABELS;
 
 export const MEDICAL_FLAG_KEYS = Object.keys(MEDICAL_FLAG_LABELS) as MedicalFlagKey[];
-
-export function medicalFlagLabel(key: MedicalFlagKey) {
-  return MEDICAL_FLAG_LABELS[key];
-}
 
 /** Storage path convention: {clinicId}/{patientId}/{timestamp}-{sanitized filename}. */
 export function buildPatientFilePath(clinicId: string, patientId: string, fileName: string) {

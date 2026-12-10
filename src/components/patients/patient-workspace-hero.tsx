@@ -3,7 +3,8 @@ import { Mail, Phone } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PatientStatusBadge } from "@/components/patients/status-badge";
 import { MedicalAlertBadge } from "@/components/patients/medical-alert-badge";
-import { genderLabel, initials } from "@/lib/patients/utils";
+import { initials } from "@/lib/patients/utils";
+import { EnumLabel } from "@/components/enum-label";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 import type { PatientMedicalAlert, PatientStatus } from "@/types/domain";
@@ -59,7 +60,7 @@ export function PatientWorkspaceHero({
             <p className="text-sm text-muted-foreground">
               #{patientNumber}
               {age !== null && ` · ${age} yrs`}
-              {gender && ` · ${genderLabel(gender)}`}
+              {gender && <> · <EnumLabel kind="gender" value={gender} /></>}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               {phone && (

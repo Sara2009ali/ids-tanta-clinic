@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useEnumLabels } from "@/components/enum-label";
+import { useTranslation } from "@/components/locale-provider";
 import { SearchInput } from "@/components/ui/search-input";
 import {
   Select,
@@ -18,12 +19,7 @@ import { buildPatientsHref, type PatientsQueryParams } from "@/components/patien
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
 
-const GENDER_OPTIONS: { value: string; label: string }[] = [
-  { value: "male", label: "Male" },
-  { value: "female", label: "Female" },
-  { value: "other", label: "Other" },
-  { value: "unspecified", label: "Unspecified" },
-];
+const GENDER_VALUES = ["male", "female", "other", "unspecified"] as const;
 
 export function PatientsFilters({
   value,
@@ -36,18 +32,20 @@ export function PatientsFilters({
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const enumLabelMaps = useEnumLabels();
+  const t = useTranslation().patients.filters;
+  const GENDER_OPTIONS = GENDER_VALUES.map((value) => ({ value, label: enumLabelMaps.gender[value] }));
 
   const STATUS_OPTIONS: { value: PatientStatus; label: string }[] = (
     Object.keys(PATIENT_STATUS_LABELS) as PatientStatus[]
   ).map((value) => ({ value, label: enumLabelMaps.patientStatus[value] }));
 
   const GENDER_ITEMS: Record<string, string> = {
-    [ALL_VALUE]: "All genders",
+    [ALL_VALUE]: t.allGenders,
     ...Object.fromEntries(GENDER_OPTIONS.map((o) => [o.value, o.label])),
   };
 
   const STATUS_ITEMS: Record<string, string> = {
-    [ALL_VALUE]: "All statuses",
+    [ALL_VALUE]: t.allStatuses,
     ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])),
   };
 
@@ -82,7 +80,7 @@ export function PatientsFilters({
       <SearchInput
         value={searchText}
         onChange={handleSearchChange}
-        placeholder="Search by name, phone, number, or notes..."
+        placeholder={t.searchPlaceholder}
         className="sm:min-w-56 sm:max-w-sm sm:flex-1"
       />
 
@@ -92,10 +90,10 @@ export function PatientsFilters({
         onValueChange={(v) => navigate({ gender: !v || v === ALL_VALUE ? undefined : v })}
       >
         <SelectTrigger className="w-full sm:w-40">
-          <SelectValue placeholder="Gender" />
+          <SelectValue placeholder={t.genderPlaceholder} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All genders</SelectItem>
+          <SelectItem value={ALL_VALUE}>{t.allGenders}</SelectItem>
           {GENDER_OPTIONS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
@@ -110,10 +108,10 @@ export function PatientsFilters({
         onValueChange={(v) => navigate({ status: !v || v === ALL_VALUE ? undefined : v })}
       >
         <SelectTrigger className="w-full sm:w-40">
-          <SelectValue placeholder="Status" />
+          <SelectValue placeholder={t.statusPlaceholder} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All statuses</SelectItem>
+          <SelectItem value={ALL_VALUE}>{t.allStatuses}</SelectItem>
           {STATUS_OPTIONS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
@@ -123,15 +121,15 @@ export function PatientsFilters({
       </Select>
 
       <Select
-        items={{ [ALL_VALUE]: "All doctors", ...Object.fromEntries(doctors.map((d) => [d.id, d.full_name])) }}
+        items={{ [ALL_VALUE]: t.allDoctors, ...Object.fromEntries(doctors.map((d) => [d.id, d.full_name])) }}
         value={value.doctorId || ALL_VALUE}
         onValueChange={(v) => navigate({ doctorId: !v || v === ALL_VALUE ? undefined : v })}
       >
         <SelectTrigger className="w-full sm:w-48">
-          <SelectValue placeholder="Doctor" />
+          <SelectValue placeholder={t.doctorPlaceholder} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All doctors</SelectItem>
+          <SelectItem value={ALL_VALUE}>{t.allDoctors}</SelectItem>
           {doctors.map((doctor) => (
             <SelectItem key={doctor.id} value={doctor.id}>
               {doctor.full_name}

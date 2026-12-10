@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Stethoscope } from "lucide-react";
 import { getPatientById, listDoctors } from "@/lib/patients/queries";
 import { getPatientFileUrls } from "@/lib/patients/storage";
-import { calculateAge, medicalFlagLabel, MEDICAL_FLAG_KEYS } from "@/lib/patients/utils";
+import { calculateAge, MEDICAL_FLAG_KEYS } from "@/lib/patients/utils";
+import { EnumLabel } from "@/components/enum-label";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -390,7 +391,7 @@ export default async function PatientProfilePage({
                               variant="outline"
                               className={isSet ? "border-warning/30 bg-warning/15 text-warning-text" : "text-muted-foreground"}
                             >
-                              {medicalFlagLabel(key)}: {isSet ? t.overview.flagYes : t.overview.flagNo}
+                              <EnumLabel kind="medicalFlag" value={key} />: {isSet ? t.overview.flagYes : t.overview.flagNo}
                             </Badge>
                           );
                         })}

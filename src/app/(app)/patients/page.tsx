@@ -11,6 +11,7 @@ import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import type { PatientStatus } from "@/types/domain";
 import { typography } from "@/lib/typography";
+import { getLocale, getDictionary } from "@/lib/i18n/server";
 
 const PAGE_SIZE = 20;
 const SORTABLE_COLUMNS = new Set(["name", "last_visit_at", "status", "created_at"]);
@@ -26,6 +27,8 @@ export default async function PatientsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requirePermission(PERMISSIONS.PATIENTS_VIEW);
+  const locale = await getLocale();
+  const t = getDictionary(locale).patients;
 
   const sp = await searchParams;
 
@@ -92,15 +95,15 @@ export default async function PatientsPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className={typography.pageTitle}>Patients</h1>
+          <h1 className={typography.pageTitle}>{t.list.pageTitle}</h1>
           <p className="text-sm text-muted-foreground">
-            {totalCount} patient{totalCount === 1 ? "" : "s"}
+            {totalCount === 1 ? t.list.countOne : t.list.countOther.replace("{count}", String(totalCount))}
           </p>
         </div>
         {canCreatePatient && (
           <Button render={<Link href="/patients/new" />}>
             <Plus className="size-4" />
-            Add Patient
+            {t.list.addPatient}
           </Button>
         )}
       </div>
@@ -115,6 +118,9 @@ export default async function PatientsPage({
         sortDir={sortDir}
         baseParams={baseParams}
         permissions={permissions}
+        t={t.table}
+        addPatientLabel={t.list.addPatient}
+        locale={locale}
       />
 
       {totalCount > 0 && (

@@ -13,20 +13,16 @@ import {
 } from "@/components/ui/table";
 import { PatientStatusBadge } from "@/components/patients/status-badge";
 import { PatientRowActions } from "@/components/patients/patient-row-actions";
-import { genderLabel, initials } from "@/lib/patients/utils";
+import { initials } from "@/lib/patients/utils";
+import { EnumLabel } from "@/components/enum-label";
+import { formatShortDate } from "@/lib/i18n/format";
+import type { Dictionary, Locale } from "@/lib/i18n/types";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { PatientSearchRow } from "@/types/domain";
 import { buildPatientsHref, type PatientsQueryParams } from "@/components/patients/patients-query-params";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 
 type SortableColumn = "name" | "last_visit_at" | "status";
-
-function formatDate(value: string | null | undefined) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-}
 
 function SortableHeader({
   label,
@@ -74,6 +70,9 @@ export function PatientsTable({
   sortDir,
   baseParams,
   permissions,
+  t,
+  addPatientLabel,
+  locale,
 }: {
   rows: PatientSearchRow[];
   doctors: DoctorOption[];
@@ -82,6 +81,9 @@ export function PatientsTable({
   sortDir: string;
   baseParams: PatientsQueryParams;
   permissions: string[];
+  t: Dictionary["patients"]["table"];
+  addPatientLabel: string;
+  locale: Locale;
 }) {
   const canCreatePatient = hasPermission(permissions, PERMISSIONS.PATIENTS_CREATE);
   const doctorNameById = new Map(doctors.map((doctor) => [doctor.id, doctor.full_name]));
@@ -91,23 +93,23 @@ export function PatientsTable({
       <div className="overflow-hidden rounded-xl border border-border">
         {hasFilters ? (
           <EmptyState
-            title="No patients match your filters"
-            description="Try widening your search or clearing a filter to see more results."
+            title={t.noMatchTitle}
+            description={t.noMatchDescription}
             action={
               <Link href="/patients" className="text-sm font-medium text-primary hover:underline">
-                Clear filters
+                {t.clearFilters}
               </Link>
             }
           />
         ) : (
           <EmptyState
             illustration="people"
-            title="No patients yet"
-            description="Once you register your first patient, their profile, appointments, and billing history will all show up here."
+            title={t.emptyTitle}
+            description={t.emptyDescription}
             action={
               canCreatePatient && (
                 <Button render={<Link href="/patients/new" />} size="sm">
-                  Add Patient
+                  {addPatientLabel}
                 </Button>
               )
             }
@@ -144,7 +146,7 @@ export function PatientsTable({
                   <p className="truncate text-xs text-muted-foreground">
                     {patient.patient_number}
                     {patient.phone ? ` · ${patient.phone}` : ""}
-                    {doctorName ? ` · Dr. ${doctorName}` : ""}
+                    {doctorName ? ` · ${t.doctorPrefix} ${doctorName}` : ""}
                   </p>
                 </div>
               </Link>
@@ -159,19 +161,19 @@ export function PatientsTable({
           <TableRow>
             <TableHead>
               <SortableHeader
-                label="Patient"
+                label={t.colPatient}
                 column="name"
                 sortBy={sortBy}
                 sortDir={sortDir}
                 baseParams={baseParams}
               />
             </TableHead>
-            <TableHead>Phone</TableHead>
-            <TableHead>Gender</TableHead>
-            <TableHead>Doctor</TableHead>
+            <TableHead>{t.colPhone}</TableHead>
+            <TableHead>{t.colGender}</TableHead>
+            <TableHead>{t.colDoctor}</TableHead>
             <TableHead>
               <SortableHeader
-                label="Last Visit"
+                label={t.colLastVisit}
                 column="last_visit_at"
                 sortBy={sortBy}
                 sortDir={sortDir}
@@ -180,7 +182,7 @@ export function PatientsTable({
             </TableHead>
             <TableHead>
               <SortableHeader
-                label="Status"
+                label={t.colStatus}
                 column="status"
                 sortBy={sortBy}
                 sortDir={sortDir}
@@ -188,7 +190,7 @@ export function PatientsTable({
               />
             </TableHead>
             <TableHead className="w-10">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t.actions}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -217,10 +219,10 @@ export function PatientsTable({
                   </Link>
                 </TableCell>
                 <TableCell className="text-muted-foreground">{patient.phone || "—"}</TableCell>
-                <TableCell className="text-muted-foreground">{genderLabel(patient.gender)}</TableCell>
+                <TableCell className="text-muted-foreground">{patient.gender ? <EnumLabel kind="gender" value={patient.gender} /> : "—"}</TableCell>
                 <TableCell className="text-muted-foreground">{doctorName ?? "—"}</TableCell>
                 <TableCell className="text-muted-foreground">
-                  {formatDate(patient.last_visit_at)}
+                  {formatShortDate(patient.last_visit_at, locale)}
                 </TableCell>
                 <TableCell>
                   <PatientStatusBadge status={patient.status} />
