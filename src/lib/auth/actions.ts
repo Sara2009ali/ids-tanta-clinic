@@ -15,16 +15,17 @@ export async function login(
 ): Promise<LoginFormState> {
   const email = formData.get("email");
   const password = formData.get("password");
+  const dict = getDictionary(await getLocale()).auth.login;
 
   if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
-    return { error: "Enter your email and password." };
+    return { error: dict.missingFields };
   }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
-    return { error: "Incorrect email or password." };
+    return { error: dict.invalidCredentials };
   }
 
   redirect("/dashboard");

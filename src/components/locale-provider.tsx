@@ -4,19 +4,12 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import { useRouter } from "next/navigation";
 import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
-import { LOCALE_COOKIE_NAME, LOCALE_COOKIE_MAX_AGE_SECONDS, directionFor, isLocale } from "@/lib/i18n/cookie";
+import { LOCALE_COOKIE_NAME, LOCALE_COOKIE_MAX_AGE_SECONDS, directionFor } from "@/lib/i18n/cookie";
 import type { Dictionary, Locale } from "@/lib/i18n/types";
 
 export type { Locale } from "@/lib/i18n/types";
 
 const DICTIONARIES: Record<Locale, Dictionary> = { en, ar };
-
-function readCookieLocale(): Locale {
-  if (typeof document === "undefined") return "en";
-  const match = document.cookie.match(/(?:^|; )dentra-locale=([^;]*)/);
-  const value = match ? decodeURIComponent(match[1]) : undefined;
-  return isLocale(value) ? value : "en";
-}
 
 interface LocaleContextValue {
   locale: Locale;
@@ -41,9 +34,12 @@ const LocaleContext = createContext<LocaleContextValue | null>(null);
  * already-rendered Server Component output (tab labels, field labels, etc.)
  * re-fetches in the new language immediately, without a full page reload.
  */
-export function LocaleProvider({ children }: { children: ReactNode }) {
+export function LocaleProvider({ children, initialLocale }: { children: ReactNode; initialLocale: Locale }) {
   const router = useRouter();
-  const [locale, setLocaleState] = useState<Locale>(() => readCookieLocale());
+  // Seeded from the server's getLocale() (root layout), so client
+  // components render in the cookie's language on the server too —
+  // document.cookie isn't readable during SSR.
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   const setLocale = useCallback(
     (next: Locale) => {

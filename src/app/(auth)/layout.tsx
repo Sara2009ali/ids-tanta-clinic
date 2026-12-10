@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { CalendarCheck2, Receipt, Users2 } from "lucide-react";
+import { AuthLocaleSwitch } from "@/components/auth/auth-locale-switch";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
 
-const HIGHLIGHTS = [
-  { icon: Users2, text: "Patient records, history, and files in one chart" },
-  { icon: CalendarCheck2, text: "Scheduling and reception, kept in sync in real time" },
-  { icon: Receipt, text: "Billing, compensation, and inventory without spreadsheets" },
-];
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  const dict = getDictionary(await getLocale()).auth.layout;
+  const highlights = [
+    { icon: Users2, text: dict.highlightRecords },
+    { icon: CalendarCheck2, text: dict.highlightScheduling },
+    { icon: Receipt, text: dict.highlightBilling },
+  ];
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-svh lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <div
@@ -40,10 +43,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
         <div className="relative flex max-w-md flex-col justify-center space-y-8">
           <p className="font-heading text-4xl leading-[1.15] font-medium text-balance">
-            Everything your clinic runs on, in one calm workspace.
+            {dict.tagline}
           </p>
           <ul className="space-y-4">
-            {HIGHLIGHTS.map(({ icon: Icon, text }) => (
+            {highlights.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-start gap-3 text-sm text-primary-foreground/80">
                 <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-foreground/10 ring-1 ring-primary-foreground/15">
                   <Icon className="size-3.5" />
@@ -55,7 +58,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <p className="relative text-xs text-primary-foreground/45">
-          Dentra — dental clinic management.
+          {dict.footer}
         </p>
       </div>
 
@@ -64,6 +67,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_50%_0%,var(--primary)_0%,transparent_70%)] opacity-[0.06] lg:hidden"
         />
+        <div className="absolute end-4 top-4 z-10">
+          <AuthLocaleSwitch />
+        </div>
         <div className="relative w-full max-w-sm animate-in fade-in zoom-in-95 duration-500">
           <Link href="/login" className="mb-8 flex items-center gap-2.5 lg:hidden">
             <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-lg font-heading font-medium text-primary-foreground shadow-elevation-low">

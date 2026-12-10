@@ -579,6 +579,23 @@ export const ar: Dictionary = {
     daysAgo: "منذ {count} أيام",
   },
   auth: {
+    layout: {
+      tagline: "كل ما تحتاجه عيادتك، في مساحة عمل واحدة هادئة.",
+      highlightRecords: "ملفات المرضى وتاريخهم الطبي ومستنداتهم في مكان واحد",
+      highlightScheduling: "المواعيد والاستقبال متزامنان لحظة بلحظة",
+      highlightBilling: "الفواتير وعمولات الأطباء والمخزن من غير جداول Excel",
+      footer: "Dentra — نظام إدارة عيادات الأسنان.",
+    },
+    login: {
+      pageTitle: "أهلاً بعودتك",
+      pageSubtitle: "سجّل الدخول إلى مساحة عمل عيادتك للمتابعة.",
+      emailLabel: "البريد الإلكتروني",
+      emailPlaceholder: "you@clinic.com",
+      passwordLabel: "كلمة المرور",
+      submit: "تسجيل الدخول",
+      missingFields: "أدخل بريدك الإلكتروني وكلمة المرور.",
+      invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+    },
     forgotPasswordLink: "نسيت كلمة المرور؟",
     forgotPassword: {
       pageTitle: "إعادة تعيين كلمة المرور",

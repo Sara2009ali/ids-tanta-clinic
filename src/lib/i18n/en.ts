@@ -581,6 +581,23 @@ export const en: Dictionary = {
     daysAgo: "{count} days ago",
   },
   auth: {
+    layout: {
+      tagline: "Everything your clinic runs on, in one calm workspace.",
+      highlightRecords: "Patient records, history, and files in one chart",
+      highlightScheduling: "Scheduling and reception, kept in sync in real time",
+      highlightBilling: "Billing, compensation, and inventory without spreadsheets",
+      footer: "Dentra — dental clinic management.",
+    },
+    login: {
+      pageTitle: "Welcome back",
+      pageSubtitle: "Sign in to your clinic workspace to continue.",
+      emailLabel: "Email",
+      emailPlaceholder: "you@clinic.com",
+      passwordLabel: "Password",
+      submit: "Sign in",
+      missingFields: "Enter your email and password.",
+      invalidCredentials: "Incorrect email or password.",
+    },
     forgotPasswordLink: "Forgot password?",
     forgotPassword: {
       pageTitle: "Reset your password",

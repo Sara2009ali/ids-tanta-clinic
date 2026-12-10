@@ -597,6 +597,23 @@ export interface Dictionary {
     daysAgo: string;
   };
   auth: {
+    layout: {
+      tagline: string;
+      highlightRecords: string;
+      highlightScheduling: string;
+      highlightBilling: string;
+      footer: string;
+    };
+    login: {
+      pageTitle: string;
+      pageSubtitle: string;
+      emailLabel: string;
+      emailPlaceholder: string;
+      passwordLabel: string;
+      submit: string;
+      missingFields: string;
+      invalidCredentials: string;
+    };
     forgotPasswordLink: string;
     forgotPassword: {
       pageTitle: string;
