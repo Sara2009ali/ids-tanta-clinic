@@ -102,6 +102,29 @@ Until email verification and abuse protection exist, self-serve sign-up is gated
 Clinics for the pilot are provisioned deliberately: open the flag briefly in a controlled
 environment, or create the clinic and its admin through the service-role tooling.
 
+## Tenant isolation tests
+
+`src/test/db/tenant-isolation.db.test.ts` proves, against the real migrations, that RLS keeps
+clinics apart. It needs no Docker: `src/test/db/harness.ts` boots an in-process Postgres
+([PGlite](https://pglite.dev)), applies a minimal Supabase stand-in (`supabase-stub.sql`: API
+roles, `auth.uid()`, the storage schema) and then every file in `supabase/migrations` in order,
+and impersonates users exactly the way PostgREST does (`set local role authenticated` + the JWT
+`sub` claim, rolled back after each check).
+
+What it asserts:
+
+- every table with a `clinic_id` column has RLS enabled;
+- an admin, a doctor and a receptionist of clinic A each see **zero** rows of clinic B in **every**
+  clinic-scoped table (the list is discovered from the schema, so new tables are covered
+  automatically);
+- clinic A can't insert into, update, delete from, or move a patient into clinic B;
+- clinic A can't list or upload objects in clinic B's `patient-files` storage folder;
+- `search_patients()` only returns the caller's clinic;
+- a signed-in user with no staff profile sees nothing at all.
+
+It runs as part of `npm test` (`migrations.db.test.ts` also guarantees every migration still
+applies cleanly from scratch). A deliberately leaky policy makes it fail and name the table.
+
 ## Out of scope for this phase
 
 To be direct about what Phase 2.1 does *not* cover, so it isn't mistaken for a comprehensive
