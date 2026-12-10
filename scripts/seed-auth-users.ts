@@ -26,15 +26,15 @@ const supabase = createClient(SUPABASE_URL, SECRET_KEY, {
 });
 
 const DEMO_CLINIC = {
-  name: "IDS Tanta (Demo)",
-  slug: "ids-tanta-demo",
+  name: "Dentra Demo Clinic",
+  slug: "dentra-demo",
   timezone: "Africa/Cairo",
 };
 
 const DEMO_STAFF = [
-  { email: "admin@idstanta.demo", full_name: "Amira Hassan", role: "admin" as const },
-  { email: "doctor@idstanta.demo", full_name: "Dr. Karim Youssef", role: "doctor" as const },
-  { email: "reception@idstanta.demo", full_name: "Mona Adel", role: "reception" as const },
+  { email: "admin@dentra.demo", full_name: "Amira Hassan", role: "admin" as const },
+  { email: "doctor@dentra.demo", full_name: "Dr. Karim Youssef", role: "doctor" as const },
+  { email: "reception@dentra.demo", full_name: "Mona Adel", role: "reception" as const },
 ];
 
 const DEMO_PASSWORD = "IdsTanta!Demo123";

@@ -1,6 +1,6 @@
 # Architecture
 
-This document is a general orientation to the IDS Tanta codebase: the stack, the folder
+This document is a general orientation to the Dentra codebase: the stack, the folder
 structure, the multi-tenant data model, and the data-access patterns used throughout. For
 authorization specifics, see [RBAC.md](./RBAC.md) and [Permissions.md](./Permissions.md). For
 the security posture, see [Security.md](./Security.md).

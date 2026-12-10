@@ -55,7 +55,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <p className="relative text-xs text-primary-foreground/45">
-          Clinic management system for IDS Tanta.
+          Dentra — dental clinic management.
         </p>
       </div>
 

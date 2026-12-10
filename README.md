@@ -1,4 +1,4 @@
-# IDS Tanta — Dental Practice Management System
+# Dentra — Dental Practice Management System
 
 **Phase 1** (done): project foundation — structure, database schema, authentication, and a UI
 shell for Dashboard and Patients.

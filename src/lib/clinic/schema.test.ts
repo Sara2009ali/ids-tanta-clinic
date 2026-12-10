@@ -12,9 +12,9 @@ import {
 
 describe("clinicUpdateFormSchema", () => {
   const valid = {
-    name: "IDS Tanta",
+    name: "Smile Dental",
     phone: "0403334444",
-    address: "12 Nile St, Tanta",
+    address: "12 Nile St, Cairo",
     timezone: "Africa/Cairo",
   };
 
@@ -50,15 +50,15 @@ describe("clinicUpdateFormSchema", () => {
 describe("clinicUpdateFormValuesFromFormData", () => {
   it("extracts every field from a populated form", () => {
     const formData = new FormData();
-    formData.set("name", "IDS Tanta");
+    formData.set("name", "Smile Dental");
     formData.set("phone", "0403334444");
-    formData.set("address", "12 Nile St, Tanta");
+    formData.set("address", "12 Nile St, Cairo");
     formData.set("timezone", "Africa/Cairo");
 
     expect(clinicUpdateFormValuesFromFormData(formData)).toEqual({
-      name: "IDS Tanta",
+      name: "Smile Dental",
       phone: "0403334444",
-      address: "12 Nile St, Tanta",
+      address: "12 Nile St, Cairo",
       timezone: "Africa/Cairo",
     });
   });

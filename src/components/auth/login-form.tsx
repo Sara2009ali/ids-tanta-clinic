@@ -25,7 +25,7 @@ export function LoginForm({ showSignUpLink }: { showSignUpLink: boolean }) {
           name="email"
           type="email"
           autoComplete="username"
-          placeholder="you@idstanta.com"
+          placeholder="you@clinic.com"
           required
           aria-invalid={!!state.error}
           aria-describedby={state.error ? "login-error" : undefined}

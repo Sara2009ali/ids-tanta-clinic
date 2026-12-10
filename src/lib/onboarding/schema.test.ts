@@ -9,11 +9,11 @@ import {
 
 describe("signUpFormSchema", () => {
   const valid = {
-    clinic_name: "IDS Tanta",
-    address: "12 Nile St, Tanta",
+    clinic_name: "Smile Dental",
+    address: "12 Nile St, Cairo",
     timezone: "Africa/Cairo",
     full_name: "Sara Emara",
-    email: "sara@idstanta.com",
+    email: "owner@smiledental.test",
     password: "supersecret1",
     confirm_password: "supersecret1",
   };
@@ -58,14 +58,14 @@ describe("signUpFormSchema", () => {
 describe("signUpFormValuesFromFormData", () => {
   it("extracts every field, defaulting timezone to Africa/Cairo when missing", () => {
     const formData = new FormData();
-    formData.set("clinic_name", "IDS Tanta");
+    formData.set("clinic_name", "Smile Dental");
     formData.set("full_name", "Sara Emara");
-    formData.set("email", "sara@idstanta.com");
+    formData.set("email", "owner@smiledental.test");
     formData.set("password", "supersecret1");
     formData.set("confirm_password", "supersecret1");
 
     const values = signUpFormValuesFromFormData(formData);
-    expect(values.clinic_name).toBe("IDS Tanta");
+    expect(values.clinic_name).toBe("Smile Dental");
     expect(values.timezone).toBe("Africa/Cairo");
     expect(values.address).toBeUndefined();
   });
@@ -73,7 +73,7 @@ describe("signUpFormValuesFromFormData", () => {
 
 describe("generateClinicSlug", () => {
   it("lowercases and hyphenates a simple name", () => {
-    expect(generateClinicSlug("IDS Tanta", [])).toBe("ids-tanta");
+    expect(generateClinicSlug("Smile Dental", [])).toBe("smile-dental");
   });
 
   it("strips punctuation and collapses whitespace", () => {
@@ -85,11 +85,11 @@ describe("generateClinicSlug", () => {
   });
 
   it("appends a numeric suffix on collision", () => {
-    expect(generateClinicSlug("IDS Tanta", ["ids-tanta"])).toBe("ids-tanta-2");
+    expect(generateClinicSlug("Smile Dental", ["smile-dental"])).toBe("smile-dental-2");
   });
 
   it("keeps incrementing the suffix until a free slug is found", () => {
-    expect(generateClinicSlug("IDS Tanta", ["ids-tanta", "ids-tanta-2", "ids-tanta-3"])).toBe("ids-tanta-4");
+    expect(generateClinicSlug("Smile Dental", ["smile-dental", "smile-dental-2", "smile-dental-3"])).toBe("smile-dental-4");
   });
 
   it("truncates very long names before deduplicating", () => {
