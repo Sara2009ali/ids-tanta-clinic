@@ -148,6 +148,24 @@ clinic's data. Any new definer function must keep these tests green.
 > Migration `0043` must be applied to the live Supabase project (`npm run db:push`) before it
 > protects production.
 
+## Scheduler trigger
+
+`/api/scheduler/run` runs the time-based jobs (appointment reminders, recall generation,
+low-stock alerts). It never runs unless one of these is configured:
+
+- **Vercel Cron (GET):** `vercel.json` calls it daily at 05:00 UTC (07:00–08:00 Cairo). Vercel
+  sends `Authorization: Bearer <CRON_SECRET>` when the project has a `CRON_SECRET` environment
+  variable, and the GET handler only accepts that secret.
+- **Manual / external cron (POST):** `Authorization: Bearer <DENTRA_SCHEDULER_SECRET>`, with an
+  optional `{ "job": "<name>" }` body to run a single job.
+
+Both fail closed (503) when their secret isn't set, compare in constant time, and don't accept
+each other's secret (`route.test.ts`). The run lock (`claim_scheduler_run`) is service-role only
+(see above), so nobody can block a run from outside.
+
+> To turn it on in production: add `CRON_SECRET` (a long random value) to the Vercel project's
+> production environment and redeploy. Until then the cron call gets a 503 and nothing runs.
+
 ## Out of scope for this phase
 
 To be direct about what Phase 2.1 does *not* cover, so it isn't mistaken for a comprehensive

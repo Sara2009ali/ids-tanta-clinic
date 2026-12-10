@@ -9,9 +9,9 @@ import { claimSchedulerRun, finishSchedulerRun } from "@/lib/scheduler/persisten
 /**
  * External cron provider → this endpoint → scheduler execution guard →
  * registered jobs → existing notification service (once jobs are added).
- * Only POST is exported — Next.js route handlers automatically respond
- * 405 Method Not Allowed to any method without a matching export, so GET/
- * PUT/DELETE/etc. are rejected without any code here.
+ * GET (Vercel Cron) and POST (manual/external) are exported — Next.js
+ * route handlers automatically respond 405 Method Not Allowed to any
+ * other method, so PUT/DELETE/etc. are rejected without any code here.
  *
  * Bounded, explicit execution time: the current job set completes in
  * milliseconds, but this caps the route regardless of what's added to the
@@ -26,14 +26,17 @@ function unauthorized(): Response {
   return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
 }
 
-export async function POST(request: Request): Promise<Response> {
-  const expectedSecret = process.env.DENTRA_SCHEDULER_SECRET;
+/**
+ * Authenticates the caller against the named secret env var. Fails
+ * closed: an unconfigured secret must never be treated as "no auth
+ * required." Logged without any request detail — there is nothing safe
+ * to attribute this to, since we haven't authenticated the caller yet.
+ * Returns null when the caller is authorized, or the error response.
+ */
+function authorize(request: Request, secretEnvName: "DENTRA_SCHEDULER_SECRET" | "CRON_SECRET"): Response | null {
+  const expectedSecret = process.env[secretEnvName];
   if (!expectedSecret) {
-    // Fails closed: an unconfigured secret must never be treated as "no
-    // auth required." Logged without any request detail — there is
-    // nothing safe to attribute this to, since we haven't authenticated
-    // the caller yet.
-    console.error("scheduler endpoint invoked but DENTRA_SCHEDULER_SECRET is not configured");
+    console.error(`scheduler endpoint invoked but ${secretEnvName} is not configured`);
     return NextResponse.json({ error: "Scheduler is not configured." }, { status: 503 });
   }
 
@@ -41,6 +44,28 @@ export async function POST(request: Request): Promise<Response> {
   if (!isValidSchedulerSecret(provided, expectedSecret)) {
     return unauthorized();
   }
+  return null;
+}
+
+/**
+ * Vercel Cron trigger (see vercel.json). Vercel Cron only sends GET, with
+ * `Authorization: Bearer <CRON_SECRET>` when the project has a CRON_SECRET
+ * environment variable — so this verb authenticates against CRON_SECRET
+ * and always runs the full registry (no job selector: cron sends no body).
+ */
+export async function GET(request: Request): Promise<Response> {
+  const denied = authorize(request, "CRON_SECRET");
+  if (denied) return denied;
+  return runJobs(SCHEDULER_JOBS);
+}
+
+/**
+ * Manual / external-cron trigger, authenticated by DENTRA_SCHEDULER_SECRET,
+ * with an optional allowlisted job selector.
+ */
+export async function POST(request: Request): Promise<Response> {
+  const denied = authorize(request, "DENTRA_SCHEDULER_SECRET");
+  if (denied) return denied;
 
   // An optional, explicitly allowlisted job selector — useful for manually
   // triggering/verifying one job without running the whole registry.
@@ -71,6 +96,10 @@ export async function POST(request: Request): Promise<Response> {
     jobsToRun = [job];
   }
 
+  return runJobs(jobsToRun);
+}
+
+async function runJobs(jobsToRun: typeof SCHEDULER_JOBS): Promise<Response> {
   let runId: string | null;
   try {
     runId = await claimSchedulerRun();
