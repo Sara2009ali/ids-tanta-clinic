@@ -73,6 +73,13 @@ export const SCHEDULER_JOBS: readonly SchedulerJob[] = [
     name: "low_stock_notifications",
     run: async () => (await import("@/lib/scheduler/jobs/low-stock")).runLowStockNotificationsJob(),
   },
+  {
+    // Installments (0044) gave invoices a real due date to alert on, which
+    // is what the note above was waiting for. Whole invoices still have no
+    // due date, so there is still no "overdue invoice" job.
+    name: "overdue_installment_notifications",
+    run: async () => (await import("@/lib/scheduler/jobs/overdue-installments")).runOverdueInstallmentsJob(),
+  },
 ];
 
 const JOBS_BY_NAME = new Map(SCHEDULER_JOBS.map((job) => [job.name, job]));

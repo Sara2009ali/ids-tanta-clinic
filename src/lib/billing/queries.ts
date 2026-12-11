@@ -292,3 +292,27 @@ export async function getBillingDashboardCounts(): Promise<BillingDashboardCount
     draftCount: draftCountRes.count ?? 0,
   };
 }
+
+export interface InvoiceInstallmentRow {
+  id: string;
+  sequence: number;
+  due_date: string;
+  amount: number;
+}
+
+/** An invoice's installment plan in due order; empty when it has none. */
+export async function getInvoiceInstallments(invoiceId: string): Promise<InvoiceInstallmentRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("invoice_installments")
+    .select("id, sequence, due_date, amount")
+    .eq("invoice_id", invoiceId)
+    .order("due_date", { ascending: true })
+    .order("sequence", { ascending: true });
+
+  if (error) {
+    console.error("getInvoiceInstallments failed", error);
+    return [];
+  }
+  return (data ?? []).map((row) => ({ ...row, amount: Number(row.amount) }));
+}

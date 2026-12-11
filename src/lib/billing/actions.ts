@@ -13,8 +13,10 @@ import {
   paymentFormValuesFromFormData,
   refundFormSchema,
   refundFormValuesFromFormData,
+  installmentPlanSchema,
   type InvoiceFormValues,
 } from "@/lib/billing/schema";
+import { planTotal } from "@/lib/billing/installments";
 import {
   canCancelInvoice,
   canEditInvoiceItems,
@@ -423,7 +425,9 @@ export async function recordPayment(invoiceId: string, formData: FormData): Prom
   if (parsed.data.amount > balanceDue) {
     return {
       error: await tr("Payment exceeds the balance due."),
-      fieldErrors: { amount: `Can't record more than the ${formatCurrency(balanceDue)} balance due.` },
+      fieldErrors: {
+        amount: (await tr("Can't record more than the {amount} balance due.")).replace("{amount}", formatCurrency(balanceDue)),
+      },
     };
   }
 
@@ -500,7 +504,9 @@ export async function refundPayment(invoiceId: string, formData: FormData): Prom
   if (parsed.data.amount > paidAmount) {
     return {
       error: await tr("Refund exceeds the amount paid."),
-      fieldErrors: { amount: `Can't refund more than the ${formatCurrency(paidAmount)} already paid.` },
+      fieldErrors: {
+        amount: (await tr("Can't refund more than the {amount} already paid.")).replace("{amount}", formatCurrency(paidAmount)),
+      },
     };
   }
 
@@ -563,6 +569,77 @@ export async function voidPayment(paymentId: string, invoiceId: string): Promise
     entityType: "payment",
     entityId: paymentId,
     changes: { invoice_id: invoiceId },
+  });
+
+  revalidateInvoicePaths(invoiceId);
+  return { success: true };
+}
+
+export interface InstallmentPlanActionState {
+  error?: string;
+  success?: boolean;
+}
+
+/**
+ * Saves (or, with an empty list, removes) an invoice's installment plan.
+ * replace_invoice_installments() swaps the whole plan in one transaction
+ * and re-checks everything under RLS; the checks here exist to give a
+ * clear message before the database has to refuse.
+ */
+export async function saveInvoiceInstallments(
+  invoiceId: string,
+  items: Array<{ due_date: string; amount: number | string }>,
+): Promise<InstallmentPlanActionState> {
+  const authz = await ensurePermission(PERMISSIONS.BILLING_EDIT);
+  if (!authz.ok) {
+    return { error: await tr(authz.error) };
+  }
+  const staff = authz.staff;
+  if (!staff.clinic_id) {
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
+  }
+
+  const parsed = installmentPlanSchema.safeParse(items);
+  if (!parsed.success) {
+    return { error: await tr(parsed.error.issues[0]?.message ?? "Please fix the highlighted fields.") };
+  }
+
+  const supabase = await createClient();
+  const { data: invoice } = await supabase
+    .from("invoices")
+    .select("status, total")
+    .eq("id", invoiceId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (!invoice) {
+    return { error: await tr("Invoice not found.") };
+  }
+  if (invoice.status !== "unpaid" && invoice.status !== "partially_paid") {
+    return { error: await tr("Installments can only be set on an issued invoice that isn't fully paid.") };
+  }
+  const plan = parsed.data.map((item) => ({ dueDate: item.due_date, amount: item.amount }));
+  if (plan.length > 0 && planTotal(plan) !== Number(invoice.total)) {
+    return { error: await tr("The installments must add up to the invoice total.") };
+  }
+
+  const { error } = await supabase.rpc("replace_invoice_installments", {
+    p_invoice_id: invoiceId,
+    p_items: parsed.data,
+  });
+
+  if (error) {
+    console.error("saveInvoiceInstallments: rpc failed", error);
+    return { error: await tr("Couldn't save the installment plan. Please try again.") };
+  }
+
+  await writeAuditLog(supabase, {
+    clinicId: staff.clinic_id,
+    actorId: staff.id,
+    action: plan.length > 0 ? "invoice.installments_set" : "invoice.installments_removed",
+    entityType: "invoice",
+    entityId: invoiceId,
+    changes: { installments: parsed.data },
   });
 
   revalidateInvoicePaths(invoiceId);

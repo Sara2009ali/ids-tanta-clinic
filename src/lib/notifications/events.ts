@@ -8,6 +8,7 @@
  */
 
 import type { CreateNotificationInput } from "@/lib/notifications/service";
+import { buildInstallmentOverdueEventKey } from "@/lib/billing/installments";
 import { buildAppointmentReminderEventKey, type AppointmentReminderWindow } from "@/lib/appointments/reminders";
 
 export interface RecallNotificationInput {
@@ -153,5 +154,38 @@ export function buildLowStockNotification(input: LowStockNotificationInput): Cre
     actionUrl: "/inventory/products",
     actionLabel: "View inventory",
     recipientStaffIds: input.recipientStaffIds,
+  };
+}
+
+export interface InstallmentOverdueNotificationInput {
+  clinicId: string;
+  installmentId: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  patientName: string;
+  sequence: number;
+  dueDate: string;
+  remainingLabel: string;
+  recipientStaffIds: string[];
+}
+
+/**
+ * "An installment's due date has passed and it isn't fully paid." One alert
+ * per installment: the event key makes a second scheduler run a no-op.
+ */
+export function buildInstallmentOverdueNotification(input: InstallmentOverdueNotificationInput): CreateNotificationInput {
+  return {
+    clinicId: input.clinicId,
+    source: "billing.installment_overdue",
+    type: "warning",
+    priority: "high",
+    title: "Installment overdue",
+    body: `${input.patientName}: installment ${input.sequence} of invoice ${input.invoiceNumber} was due ${input.dueDate}; ${input.remainingLabel} is still unpaid.`,
+    entityType: "invoice",
+    entityId: input.invoiceId,
+    actionUrl: `/billing/invoices/${input.invoiceId}`,
+    actionLabel: "View invoice",
+    recipientStaffIds: input.recipientStaffIds,
+    eventKey: buildInstallmentOverdueEventKey(input.installmentId),
   };
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getInvoiceAuditEntries, getInvoiceDetail } from "@/lib/billing/queries";
+import { getInvoiceAuditEntries, getInvoiceDetail, getInvoiceInstallments } from "@/lib/billing/queries";
+import { InvoiceInstallments } from "@/components/billing/invoice-installments";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { listVisitTypes } from "@/lib/appointments/queries";
@@ -18,12 +20,15 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   await requirePermission(PERMISSIONS.BILLING_VIEW);
 
   const { id } = await params;
-  const [invoice, auditEntries, permissions, visitTypes] = await Promise.all([
+  const [invoice, auditEntries, permissions, visitTypes, installments, locale] = await Promise.all([
     getInvoiceDetail(id),
     getInvoiceAuditEntries(id),
     getCurrentPermissions(),
     listVisitTypes(),
+    getInvoiceInstallments(id),
+    getLocale(),
   ]);
+  const t = getDictionary(locale).installments;
 
   if (!invoice) {
     notFound();
@@ -80,6 +85,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
         <TabsList>
           <TabsTrigger value="items">Items</TabsTrigger>
           <TabsTrigger value="payments">Payments</TabsTrigger>
+          <TabsTrigger value="installments">{t.tabTitle}</TabsTrigger>
           <TabsTrigger value="audit">Audit History</TabsTrigger>
         </TabsList>
 
@@ -104,6 +110,17 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             invoiceId={invoice.id}
             payments={invoice.payments}
             canEdit={permissions.includes(PERMISSIONS.BILLING_EDIT)}
+          />
+        </TabsContent>
+
+        <TabsContent value="installments" className="pt-6">
+          <InvoiceInstallments
+            invoiceId={invoice.id}
+            installments={installments}
+            invoiceTotal={Number(invoice.total)}
+            paidAmount={Number(invoice.paid_amount)}
+            canEdit={permissions.includes(PERMISSIONS.BILLING_EDIT)}
+            canHavePlan={invoice.status === "unpaid" || invoice.status === "partially_paid"}
           />
         </TabsContent>
 

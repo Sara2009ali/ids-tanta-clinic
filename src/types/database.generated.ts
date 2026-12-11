@@ -1109,6 +1109,61 @@ export type Database = {
           },
         ]
       }
+      invoice_installments: {
+        Row: {
+          amount: number
+          clinic_id: string
+          created_at: string
+          created_by: string | null
+          due_date: string
+          id: string
+          invoice_id: string
+          sequence: number
+        }
+        Insert: {
+          amount: number
+          clinic_id: string
+          created_at?: string
+          created_by?: string | null
+          due_date: string
+          id?: string
+          invoice_id: string
+          sequence: number
+        }
+        Update: {
+          amount?: number
+          clinic_id?: string
+          created_at?: string
+          created_by?: string | null
+          due_date?: string
+          id?: string
+          invoice_id?: string
+          sequence?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_installments_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_installments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_installments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_items: {
         Row: {
           clinic_id: string
@@ -3004,6 +3059,10 @@ export type Database = {
           p_period_start: string
         }
         Returns: string
+      }
+      replace_invoice_installments: {
+        Args: { p_invoice_id: string; p_items: Json }
+        Returns: undefined
       }
       search_patients: {
         Args: {

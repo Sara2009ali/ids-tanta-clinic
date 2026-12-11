@@ -11,6 +11,10 @@ describe("SCHEDULER_JOBS — the closed job registry", () => {
     expect(SCHEDULER_JOBS.some((job) => job.name === "low_stock_notifications")).toBe(true);
   });
 
+  it("registers the overdue-installment alerts (installments carry a real due date)", () => {
+    expect(SCHEDULER_JOBS.some((job) => job.name === "overdue_installment_notifications")).toBe(true);
+  });
+
   it("does NOT register overdue_invoice_notifications — a documented blocker, not an oversight (invoices has no due_date/overdue concept in the schema)", () => {
     expect(SCHEDULER_JOBS.some((job) => job.name === "overdue_invoice_notifications")).toBe(false);
   });

@@ -101,3 +101,15 @@ export function refundFormValuesFromFormData(formData: FormData) {
     notes: str(formData, "notes"),
   };
 }
+
+/** One row of an installment plan as the invoice page submits it (0044_invoice_installments.sql). */
+export const installmentPlanSchema = z
+  .array(
+    z.object({
+      due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date"),
+      amount: z.coerce.number({ error: "Enter an amount greater than zero" }).positive("Enter an amount greater than zero"),
+    }),
+  )
+  .max(60, "Keep it to 60 installments or fewer");
+
+export type InstallmentPlanValues = z.infer<typeof installmentPlanSchema>;

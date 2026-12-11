@@ -300,6 +300,12 @@ export const AR_SERVER_MESSAGES: Record<string, string> = {
   "Compensation entry not found.": "قيد المستحقات غير موجود.",
   "Couldn't resolve this entry. Please try again.": "تعذّر معالجة هذا القيد. حاول مرة أخرى.",
   "Couldn't update this notification. Please try again.": "تعذّر تحديث هذا الإشعار. حاول مرة أخرى.",
+  "Keep it to 60 installments or fewer": "الحد الأقصى 60 قسطًا",
+  "Installments can only be set on an issued invoice that isn't fully paid.": "يمكن عمل أقساط فقط لفاتورة صادرة ولم تُدفع بالكامل.",
+  "The installments must add up to the invoice total.": "مجموع الأقساط لازم يساوي إجمالي الفاتورة.",
+  "Couldn't save the installment plan. Please try again.": "تعذّر حفظ خطة الأقساط. حاول مرة أخرى.",
+  "Can't record more than the {amount} balance due.": "لا يمكن تسجيل أكثر من المتبقي ({amount}).",
+  "Can't refund more than the {amount} already paid.": "لا يمكن استرداد أكثر من المدفوع ({amount}).",
 };
 
 /** The message in the given locale; English, or an unknown message, comes back unchanged. */

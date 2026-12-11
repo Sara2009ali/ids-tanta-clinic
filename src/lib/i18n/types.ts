@@ -773,4 +773,34 @@ export interface Dictionary {
     passwordsDontMatch: string;
     genericError: string;
   };
+  installments: {
+    tabTitle: string;
+    emptyTitle: string;
+    emptyHintEditable: string;
+    notAvailable: string;
+    countLabel: string;
+    firstDueLabel: string;
+    generate: string;
+    dueDate: string;
+    amount: string;
+    paid: string;
+    remaining: string;
+    status: string;
+    statusPaid: string;
+    statusPartiallyPaid: string;
+    statusUpcoming: string;
+    statusOverdue: string;
+    addRow: string;
+    removeRow: string;
+    planTotal: string;
+    mismatch: string;
+    save: string;
+    edit: string;
+    cancel: string;
+    removePlan: string;
+    removePlanConfirm: string;
+    saved: string;
+    removed: string;
+    overdueSummary: string;
+  };
 }
