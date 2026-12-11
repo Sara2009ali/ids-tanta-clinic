@@ -9,6 +9,7 @@
 
 import type { CreateNotificationInput } from "@/lib/notifications/service";
 import { buildInstallmentOverdueEventKey } from "@/lib/billing/installments";
+import { NOTIFICATION_TEMPLATES as T, fillTemplate } from "@/lib/notifications/templates";
 import { buildAppointmentReminderEventKey, type AppointmentReminderWindow } from "@/lib/appointments/reminders";
 
 export interface RecallNotificationInput {
@@ -27,12 +28,12 @@ export function buildRecallCreatedNotification(input: RecallNotificationInput): 
     source: "recalls.auto_created",
     type: "info",
     priority: "normal",
-    title: "New recall created",
-    body: `A follow-up recall was scheduled after a ${input.procedureName} treatment, due ${input.dueDate}.`,
+    title: T["recalls.auto_created"].title,
+    body: fillTemplate(T["recalls.auto_created"].body, { procedureName: input.procedureName, dueDate: input.dueDate }),
     entityType: "recall",
     entityId: input.recallId,
     actionUrl: "/recalls",
-    actionLabel: "View recalls",
+    actionLabel: T["recalls.auto_created"].actionLabel,
     createdBy: input.createdBy,
     recipientStaffIds: input.recipientStaffIds,
   };
@@ -72,12 +73,12 @@ export function buildStaffInvitedNotification(input: StaffInvitedNotificationInp
     source: "staff.invited",
     type: "info",
     priority: "low",
-    title: "New staff member invited",
-    body: `${input.fullName} was invited to join as ${input.role}.`,
+    title: T["staff.invited"].title,
+    body: fillTemplate(T["staff.invited"].body, { fullName: input.fullName, role: input.role }),
     entityType: "staff",
     entityId: input.staffId,
     actionUrl: "/settings/staff",
-    actionLabel: "View staff",
+    actionLabel: T["staff.invited"].actionLabel,
     createdBy: input.createdBy,
     recipientStaffIds: input.recipientStaffIds,
   };
@@ -112,12 +113,12 @@ export function buildAppointmentReminderNotification(
     source: "appointments.reminder",
     type: "info",
     priority: "normal",
-    title: "Upcoming appointment reminder",
-    body: `${input.patientName} has an appointment on ${input.scheduledStartLabel}.`,
+    title: T["appointments.reminder"].title,
+    body: fillTemplate(T["appointments.reminder"].body, { patientName: input.patientName, scheduledStartLabel: input.scheduledStartLabel }),
     entityType: "appointment",
     entityId: input.appointmentId,
     actionUrl: "/appointments",
-    actionLabel: "View appointments",
+    actionLabel: T["appointments.reminder"].actionLabel,
     recipientStaffIds: input.recipientStaffIds,
     eventKey: buildAppointmentReminderEventKey(input.appointmentId, input.window),
   };
@@ -147,12 +148,16 @@ export function buildLowStockNotification(input: LowStockNotificationInput): Cre
     source: "inventory.low_stock",
     type: "warning",
     priority: "normal",
-    title: "Low stock",
-    body: `${input.productName} is at ${input.stockLevel}, at or below its reorder threshold of ${input.reorderThreshold}.`,
+    title: T["inventory.low_stock"].title,
+    body: fillTemplate(T["inventory.low_stock"].body, {
+      productName: input.productName,
+      stockLevel: input.stockLevel,
+      reorderThreshold: input.reorderThreshold,
+    }),
     entityType: "inventory_product",
     entityId: input.productId,
     actionUrl: "/inventory/products",
-    actionLabel: "View inventory",
+    actionLabel: T["inventory.low_stock"].actionLabel,
     recipientStaffIds: input.recipientStaffIds,
   };
 }
@@ -179,12 +184,18 @@ export function buildInstallmentOverdueNotification(input: InstallmentOverdueNot
     source: "billing.installment_overdue",
     type: "warning",
     priority: "high",
-    title: "Installment overdue",
-    body: `${input.patientName}: installment ${input.sequence} of invoice ${input.invoiceNumber} was due ${input.dueDate}; ${input.remainingLabel} is still unpaid.`,
+    title: T["billing.installment_overdue"].title,
+    body: fillTemplate(T["billing.installment_overdue"].body, {
+      patientName: input.patientName,
+      sequence: input.sequence,
+      invoiceNumber: input.invoiceNumber,
+      dueDate: input.dueDate,
+      remainingLabel: input.remainingLabel,
+    }),
     entityType: "invoice",
     entityId: input.invoiceId,
     actionUrl: `/billing/invoices/${input.invoiceId}`,
-    actionLabel: "View invoice",
+    actionLabel: T["billing.installment_overdue"].actionLabel,
     recipientStaffIds: input.recipientStaffIds,
     eventKey: buildInstallmentOverdueEventKey(input.installmentId),
   };

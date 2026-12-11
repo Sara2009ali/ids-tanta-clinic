@@ -12,6 +12,7 @@ import { NOTIFICATION_TYPE_META, formatNotificationTime } from "@/components/not
 import type { NotificationListItem } from "@/lib/notifications/queries";
 import type { NotificationRecipientStatus, NotificationType } from "@/types/domain";
 import { useTx } from "@/components/locale-provider";
+import { localizeNotification } from "@/lib/notifications/templates";
 
 type NotificationRowAction = "read" | "dismiss" | "archive";
 type PendingAction = { recipientId: string; action: NotificationRowAction } | null;
@@ -65,6 +66,7 @@ export function NotificationList({
           const meta = NOTIFICATION_TYPE_META[item.notification.type as NotificationType];
           const Icon = meta.icon;
           const isUnread = item.status === "unread";
+          const shown = localizeNotification(item.notification, tx);
           const isPending = (action: NotificationRowAction) =>
             pending && pendingAction?.recipientId === item.recipientId && pendingAction.action === action;
           const isRowPending = pending && pendingAction?.recipientId === item.recipientId;
@@ -73,9 +75,9 @@ export function NotificationList({
             <div className="flex min-w-0 flex-1 items-start gap-3">
               <Icon className={`mt-0.5 size-4 shrink-0 ${meta.className}`} />
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className={`text-sm ${isUnread ? "font-medium" : "text-foreground/90"}`}>{item.notification.title}</p>
-                {item.notification.body && <p className="text-sm text-muted-foreground">{item.notification.body}</p>}
-                <p className="text-xs text-muted-foreground">{formatNotificationTime(item.notification.created_at)}</p>
+                <p className={`text-sm ${isUnread ? "font-medium" : "text-foreground/90"}`}>{shown.title}</p>
+                {shown.body && <p className="text-sm text-muted-foreground">{shown.body}</p>}
+                <p className="text-xs text-muted-foreground">{formatNotificationTime(item.notification.created_at, tx)}</p>
               </div>
               {isUnread && <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />}
             </div>

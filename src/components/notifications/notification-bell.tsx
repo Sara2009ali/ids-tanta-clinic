@@ -11,6 +11,7 @@ import { NOTIFICATION_TYPE_META, formatNotificationTime } from "@/components/not
 import type { NotificationListItem } from "@/lib/notifications/queries";
 import type { NotificationType } from "@/types/domain";
 import { useTx } from "@/components/locale-provider";
+import { localizeNotification } from "@/lib/notifications/templates";
 
 /**
  * Recent-notifications preview — read/dismiss/archive controls live on the
@@ -83,15 +84,16 @@ export function NotificationBell({
               const meta = NOTIFICATION_TYPE_META[item.notification.type as NotificationType];
               const Icon = meta.icon;
               const isUnread = item.status === "unread";
+              const shown = localizeNotification(item.notification, tx);
               const content = (
                 <div className="flex items-start gap-2.5 px-3 py-2.5 text-start transition-colors hover:bg-accent/40">
                   <Icon className={`mt-0.5 size-4 shrink-0 ${meta.className}`} />
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className={`text-sm ${isUnread ? "font-medium" : "text-foreground/90"}`}>{item.notification.title}</p>
-                    {item.notification.body && (
-                      <p className="line-clamp-2 text-xs text-muted-foreground">{item.notification.body}</p>
+                    <p className={`text-sm ${isUnread ? "font-medium" : "text-foreground/90"}`}>{shown.title}</p>
+                    {shown.body && (
+                      <p className="line-clamp-2 text-xs text-muted-foreground">{shown.body}</p>
                     )}
-                    <p className="text-xs text-muted-foreground">{formatNotificationTime(item.notification.created_at)}</p>
+                    <p className="text-xs text-muted-foreground">{formatNotificationTime(item.notification.created_at, tx)}</p>
                   </div>
                   {isUnread && <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />}
                 </div>

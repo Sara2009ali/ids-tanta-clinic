@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, Settings2, type LucideIcon } from "lucide-react";
 import type { NotificationType } from "@/types/domain";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Tx } from "@/lib/i18n/ui-text";
 
 /**
  * Icon + color per severity. warning/success use the dedicated
@@ -18,18 +20,18 @@ export const NOTIFICATION_TYPE_META: Record<NotificationType, { icon: LucideIcon
 };
 
 /** Relative-time display for a notification's timestamp — minute/hour granularity, unlike unresolved-compensation-table.tsx's day-granularity formatAge(), since "5m ago" vs "Today" matters a lot more for a live notification feed than for a backlog-age stat. */
-export function formatNotificationTime(iso: string): string {
+export function formatNotificationTime(iso: string, tx: Tx): string {
   const date = new Date(iso);
   const diffMinutes = Math.floor((Date.now() - date.getTime()) / 60000);
 
-  if (diffMinutes < 1) return "Just now";
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  if (diffMinutes < 1) return tx("Just now");
+  if (diffMinutes < 60) return tx("{count}m ago", { count: diffMinutes });
 
   const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffHours < 24) return tx("{count}h ago", { count: diffHours });
 
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffDays < 7) return tx("{count}d ago", { count: diffDays });
 
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(intlLocale(tx.locale));
 }
