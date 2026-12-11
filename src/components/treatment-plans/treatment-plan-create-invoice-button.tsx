@@ -19,9 +19,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { TreatmentPlanItemStatusBadge } from "@/components/treatment-plans/treatment-plan-item-badges";
 import type { TreatmentPlanItemWithContext } from "@/lib/treatment-plans/queries";
 import type { TreatmentPlanItemStatus, VisitType } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function formatDateTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 /**
@@ -40,6 +43,7 @@ function BillableItemRow({
   selected: boolean;
   onToggle: () => void;
 }) {
+  const tx = useTx();
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 hover:bg-muted/50">
       <Checkbox checked={selected} onCheckedChange={onToggle} className="mt-0.5" />
@@ -49,10 +53,10 @@ function BillableItemRow({
           {item.tooth_id != null && (
             <Badge variant="secondary">
               <MapPin className="size-3" />
-              Tooth {item.tooth_id}
+              {tx("Tooth")}{" "}{item.tooth_id}
             </Badge>
           )}
-          {isCustomPlanItem(item) && <Badge variant="outline">Custom</Badge>}
+          {isCustomPlanItem(item) && <Badge variant="outline">{tx("Custom")}</Badge>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <TreatmentPlanItemStatusBadge status={item.status as TreatmentPlanItemStatus} />
@@ -63,7 +67,7 @@ function BillableItemRow({
           {item.appointmentScheduledStart && (
             <Badge variant="outline">
               <CalendarClock className="size-3" />
-              {formatDateTime(item.appointmentScheduledStart)}
+              {formatDateTime(item.appointmentScheduledStart, tx.locale)}
             </Badge>
           )}
         </div>
@@ -94,6 +98,7 @@ export function TreatmentPlanCreateInvoiceButton({
   items: TreatmentPlanItemWithContext[];
   visitTypes: VisitType[];
 }) {
+  const tx = useTx();
   const [step, setStep] = useState<"closed" | "picking" | "reviewing">("closed");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -122,22 +127,20 @@ export function TreatmentPlanCreateInvoiceButton({
     <>
       <Button variant="outline" onClick={openPicker}>
         <FilePlus2 className="size-4" />
-        Create Invoice
+        {tx("Create Invoice")}
       </Button>
 
       <Dialog open={step === "picking"} onOpenChange={(open) => !open && setStep("closed")}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Create invoice from this plan</DialogTitle>
+            <DialogTitle>{tx("Create invoice from this plan")}</DialogTitle>
             <DialogDescription>
-              Only accepted and completed procedures can be invoiced. Every line stays editable on the next screen
-              before anything is saved.
+              {tx("Only accepted and completed procedures can be invoiced. Every line stays editable on the next screen before anything is saved.")}
             </DialogDescription>
           </DialogHeader>
 
           <p className="text-xs text-muted-foreground">
-            Dentra doesn&apos;t track which procedures have already been invoiced — review the selection below to
-            avoid billing the same item twice.
+            {tx("Dentra doesn't track which procedures have already been invoiced — review the selection below to avoid billing the same item twice.")}
           </p>
 
           <div className="max-h-[50vh] space-y-2 overflow-y-auto">
@@ -148,14 +151,14 @@ export function TreatmentPlanCreateInvoiceButton({
 
           <DialogFooter className="items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              {selectedIds.size} of {billableItems.length} selected
+              {selectedIds.size} {tx("of")}{" "}{billableItems.length} {tx("selected")}
             </p>
             <div className="flex gap-2">
               <Button type="button" variant="outline" onClick={() => setStep("closed")}>
-                Cancel
+                {tx("Cancel")}
               </Button>
               <Button type="button" disabled={selectedIds.size === 0} onClick={() => setStep("reviewing")}>
-                Continue
+                {tx("Continue")}
               </Button>
             </div>
           </DialogFooter>

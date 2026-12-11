@@ -20,6 +20,7 @@ import { UNASSIGNED_CHAIR_VALUE } from "@/components/appointments/chair-select";
 import { TreatmentRecordForm } from "@/components/treatments/treatment-record-form";
 import { TreatmentRecordsList } from "@/components/treatments/treatment-records-list";
 import { useTranslation } from "@/components/locale-provider";
+import { useTx } from "@/components/locale-provider";
 
 // Recording treatment only makes sense once the patient has actually been
 // seen — matches AppointmentRowActions' own COMPLETE_ELIGIBLE set, plus
@@ -59,6 +60,7 @@ export function AppointmentEditSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const t = useTranslation().appointments;
   const [pending, startTransition] = useTransition();
@@ -162,7 +164,7 @@ export function AppointmentEditSheet({
                 visitTypes={visitTypes}
                 doctors={doctors}
                 canEdit={canEditClinical}
-                emptyMessage="No treatment recorded for this visit yet."
+                emptyMessage={tx("No treatment recorded for this visit yet.")}
               />
             </TabsContent>
           )}

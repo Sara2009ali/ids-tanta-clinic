@@ -40,6 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PatientPicker, type SelectedPatient } from "@/components/appointments/patient-picker";
+import { useTx } from "@/components/locale-provider";
 
 function emptyItem(): InvoiceItemInputValues {
   return { description: "", quantity: 1, unit_price: 0, discount_amount: 0, visit_type_id: null };
@@ -86,11 +87,12 @@ function toProcedureOption(visitType: VisitType): ProcedureOption {
 }
 
 function ProcedureOptionLabel({ option }: { option: ProcedureOption }) {
+  const tx = useTx();
   return (
     <span className="flex items-center gap-1.5">
       <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: option.color }} />
       {option.name}
-      {!option.isActive && <span className="text-muted-foreground">(inactive)</span>}
+      {!option.isActive && <span className="text-muted-foreground">{tx("(inactive)")}</span>}
     </span>
   );
 }
@@ -115,6 +117,7 @@ function ProcedureField({
   item: InvoiceItemInputValues;
   onSelect: (option: ProcedureOption | null) => void;
 }) {
+  const tx = useTx();
   const activeOptions = visitTypes.map(toProcedureOption);
   const selected = item.visit_type_id ? activeOptions.find((option) => option.id === item.visit_type_id) : undefined;
   const inactiveFallback: ProcedureOption | null =
@@ -146,7 +149,7 @@ function ProcedureField({
   return (
     <Select
       items={{
-        [CUSTOM_ITEM_VALUE]: <span className="text-muted-foreground">Custom item</span>,
+        [CUSTOM_ITEM_VALUE]: <span className="text-muted-foreground">{tx("Custom item")}</span>,
         ...(inactiveFallback ? { [inactiveFallback.id]: <ProcedureOptionLabel option={inactiveFallback} /> } : {}),
         ...Object.fromEntries(activeOptions.map((option) => [option.id, <ProcedureOptionLabel key={option.id} option={option} />])),
       }}
@@ -158,7 +161,7 @@ function ProcedureField({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={CUSTOM_ITEM_VALUE}>
-          <span className="text-muted-foreground">Custom item</span>
+          <span className="text-muted-foreground">{tx("Custom item")}</span>
         </SelectItem>
         {inactiveFallback && (
           <SelectItem value={inactiveFallback.id}>
@@ -210,6 +213,7 @@ function InvoiceItemRow({
   onRemove: () => void;
   canRemove: boolean;
 }) {
+  const tx = useTx();
   const catalogPrice = visitTypes.find((v) => v.id === item.visit_type_id)?.price;
   const priceOverridden =
     item.visit_type_id != null && catalogPrice != null && Number(item.unit_price) !== Number(catalogPrice);
@@ -238,7 +242,7 @@ function InvoiceItemRow({
               onClick={() => onChange({ unit_price: catalogPrice })}
               className="text-xs text-muted-foreground hover:text-foreground hover:underline"
             >
-              Catalog price is {formatCurrency(Number(catalogPrice))} — reset
+              {tx("Catalog price is")}{" "}{formatCurrency(Number(catalogPrice))} {tx("— reset")}
             </button>
           )}
         </div>
@@ -246,7 +250,7 @@ function InvoiceItemRow({
       <div className="grid grid-cols-12 gap-2">
         <div className="col-span-12 sm:col-span-5">
           <Input
-            placeholder="Description"
+            placeholder={tx("Description")}
             value={item.description}
             onChange={(event) => onChange({ description: event.target.value })}
           />
@@ -256,7 +260,7 @@ function InvoiceItemRow({
             type="number"
             min={0.01}
             step={0.01}
-            placeholder="Qty"
+            placeholder={tx("Qty")}
             value={item.quantity}
             onChange={(event) => onChange({ quantity: Number(event.target.value) })}
           />
@@ -266,7 +270,7 @@ function InvoiceItemRow({
             type="number"
             min={0}
             step={0.01}
-            placeholder="Unit price"
+            placeholder={tx("Unit price")}
             value={item.unit_price}
             onChange={(event) => onChange({ unit_price: Number(event.target.value) })}
           />
@@ -276,7 +280,7 @@ function InvoiceItemRow({
             type="number"
             min={0}
             step={0.01}
-            placeholder="Discount"
+            placeholder={tx("Discount")}
             value={item.discount_amount}
             onChange={(event) => onChange({ discount_amount: Number(event.target.value) })}
           />
@@ -288,7 +292,7 @@ function InvoiceItemRow({
             variant="ghost"
             disabled={!canRemove}
             onClick={onRemove}
-            aria-label="Remove item"
+            aria-label={tx("Remove item")}
           >
             <Trash2 className="size-3.5" />
           </Button>
@@ -348,6 +352,7 @@ export function InvoiceFormSheet({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: InvoiceFormSheetProps) {
+  const tx = useTx();
   const router = useRouter();
   const isEdit = !!invoice;
   const isControlled = controlledOpen !== undefined;
@@ -532,16 +537,16 @@ export function InvoiceFormSheet({
       {!isControlled && (
         <SheetTrigger render={<Button className={className} />}>
           <FilePlus2 className="size-4" />
-          New Invoice
+          {tx("New Invoice")}
         </SheetTrigger>
       )}
       <SheetContent className="sm:max-w-xl" side="right">
         <SheetHeader>
-          <SheetTitle>{isEdit ? "Edit Invoice" : "New Invoice"}</SheetTitle>
+          <SheetTitle>{isEdit ? tx("Edit Invoice") : tx("New Invoice")}</SheetTitle>
           <SheetDescription>
             {isEdit
-              ? "Draft invoices can be freely edited before they're issued."
-              : "Add treatment items and issue when ready."}
+              ? tx("Draft invoices can be freely edited before they're issued.")
+              : tx("Add treatment items and issue when ready.")}
           </SheetDescription>
         </SheetHeader>
 
@@ -551,7 +556,7 @@ export function InvoiceFormSheet({
 
           <div className="space-y-2">
             <Label>
-              Patient
+              {tx("Patient")}
               <span aria-hidden="true" className="text-destructive">
                 *
               </span>
@@ -564,11 +569,11 @@ export function InvoiceFormSheet({
               <PatientPicker value={patient} onChange={setPatient} error={fieldErrors.patient_id} />
             )}
             {priceContext?.priceListName && (
-              <p className="text-xs text-muted-foreground">Pricing: {priceContext.priceListName}</p>
+              <p className="text-xs text-muted-foreground">{tx("Pricing:")}{" "}{priceContext.priceListName}</p>
             )}
             {priceContext?.insurance && (
               <p className="text-xs text-muted-foreground">
-                Insurance: {priceContext.insurance.insurerName} — {priceContext.insurance.planName}
+                {tx("Insurance:")}{" "}{priceContext.insurance.insurerName} — {priceContext.insurance.planName}
               </p>
             )}
           </div>
@@ -576,14 +581,14 @@ export function InvoiceFormSheet({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label>
-                Items
+                {tx("Items")}
                 <span aria-hidden="true" className="text-destructive">
                   *
                 </span>
               </Label>
               <Button type="button" size="sm" variant="outline" onClick={addItem}>
                 <Plus className="size-3.5" />
-                Add item
+                {tx("Add item")}
               </Button>
             </div>
             <div className="space-y-2">
@@ -601,7 +606,7 @@ export function InvoiceFormSheet({
             <FieldError message={fieldErrors.items} />
           </div>
 
-          <FormField label="Tax %" htmlFor="tax_percent" error={fieldErrors.tax_percent}>
+          <FormField label={tx("Tax %")} htmlFor="tax_percent" error={fieldErrors.tax_percent}>
             <Input
               id="tax_percent"
               name="tax_percent"
@@ -616,47 +621,47 @@ export function InvoiceFormSheet({
             />
           </FormField>
 
-          <FormField label="Notes" htmlFor="notes">
+          <FormField label={tx("Notes")} htmlFor="notes">
             <Textarea id="notes" name="notes" defaultValue={invoice?.notes ?? ""} />
           </FormField>
 
           <div className="mt-auto space-y-1 rounded-xl bg-muted p-3 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Subtotal</span>
+              <span className="text-muted-foreground">{tx("Subtotal")}</span>
               <span className="tabular-nums">{formatCurrency(totals.subtotal)}</span>
             </div>
             {insuranceTotals.applied && (
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Insurance ({priceContext?.insurance?.coveragePercent ?? 0}%)</span>
+                <span className="text-muted-foreground">{tx("Insurance (")}{priceContext?.insurance?.coveragePercent ?? 0}%)</span>
                 <span className="tabular-nums">−{formatCurrency(insuranceTotals.insuranceTotal)}</span>
               </div>
             )}
             {insuranceTotals.applied && (
               <div className="flex justify-between font-medium">
                 <span>
-                  Patient responsibility
-                  {Number(taxPercent) > 0 && <span className="text-muted-foreground"> (before tax)</span>}
+                  {tx("Patient responsibility")}
+                  {Number(taxPercent) > 0 && <span className="text-muted-foreground"> {tx("(before tax)")}</span>}
                 </span>
                 <span className="tabular-nums">{formatCurrency(insuranceTotals.patientResponsibilityTotal)}</span>
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Tax</span>
+              <span className="text-muted-foreground">{tx("Tax")}</span>
               <span className="tabular-nums">{formatCurrency(totals.taxAmount)}</span>
             </div>
             <div className="flex justify-between border-t border-border pt-1 font-semibold">
-              <span>Total</span>
+              <span>{tx("Total")}</span>
               <span className="tabular-nums">{formatCurrency(totals.total)}</span>
             </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2 pb-4">
             <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>
-              Cancel
+              {tx("Cancel")}
             </SheetClose>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              {isEdit ? "Save changes" : "Create invoice"}
+              {isEdit ? tx("Save changes") : tx("Create invoice")}
             </Button>
           </div>
         </form>

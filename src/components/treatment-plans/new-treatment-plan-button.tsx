@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createTreatmentPlan } from "@/lib/treatment-plans/actions";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * One click, no form — a title is optional and can be added later from the
@@ -16,6 +17,7 @@ import { createTreatmentPlan } from "@/lib/treatment-plans/actions";
  * in the Treatment Plan workspace, add procedures from there."
  */
 export function NewTreatmentPlanButton({ patientId }: { patientId: string }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -33,7 +35,7 @@ export function NewTreatmentPlanButton({ patientId }: { patientId: string }) {
   return (
     <Button size="sm" disabled={pending} onClick={handleCreate}>
       {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-      New Treatment Plan
+      {tx("New Treatment Plan")}
     </Button>
   );
 }

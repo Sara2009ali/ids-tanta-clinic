@@ -25,6 +25,7 @@ import { InvoiceFormSheet } from "@/components/billing/invoice-form-sheet";
 import { RecordPaymentDialog } from "@/components/billing/record-payment-dialog";
 import { RefundPaymentDialog } from "@/components/billing/refund-payment-dialog";
 import type { VisitType } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 export function InvoiceDetailActions({
   invoice,
@@ -35,6 +36,7 @@ export function InvoiceDetailActions({
   permissions: string[];
   visitTypes: VisitType[];
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editOpen, setEditOpen] = useState(false);
@@ -61,7 +63,7 @@ export function InvoiceDetailActions({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Invoice issued");
+        toast.success(tx("Invoice issued"));
         router.refresh();
       }
     });
@@ -73,7 +75,7 @@ export function InvoiceDetailActions({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Invoice cancelled");
+        toast.success(tx("Invoice cancelled"));
         setCancelOpen(false);
         router.refresh();
       }
@@ -86,7 +88,7 @@ export function InvoiceDetailActions({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Invoice deleted");
+        toast.success(tx("Invoice deleted"));
         router.push("/billing/invoices");
       }
     });
@@ -97,28 +99,28 @@ export function InvoiceDetailActions({
       {isDraft && (
         <Button variant="outline" disabled={pending} onClick={() => setEditOpen(true)}>
           <Pencil className="size-4" />
-          Edit
+          {tx("Edit")}
         </Button>
       )}
 
       {isDraft && (
         <Button disabled={pending} onClick={handleIssue}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ReceiptText className="size-4" />}
-          Issue
+          {tx("Issue")}
         </Button>
       )}
 
       {canRecord && (
         <Button onClick={() => setRecordPaymentOpen(true)}>
           <CreditCard className="size-4" />
-          Record Payment
+          {tx("Record Payment")}
         </Button>
       )}
 
       {canRefund && (
         <Button variant="outline" onClick={() => setRefundOpen(true)}>
           <Undo2 className="size-4" />
-          Refund
+          {tx("Refund")}
         </Button>
       )}
 
@@ -132,14 +134,14 @@ export function InvoiceDetailActions({
           {canCancel && (
             <Button variant="outline" disabled={pending} onClick={() => setCancelOpen(true)}>
               <Ban className="size-4" />
-              Cancel
+              {tx("Cancel")}
             </Button>
           )}
 
           {canDelete && (
             <Button variant="destructive" disabled={pending} onClick={() => setDeleteOpen(true)}>
               <Trash2 className="size-4" />
-              Delete
+              {tx("Delete")}
             </Button>
           )}
         </div>
@@ -170,16 +172,16 @@ export function InvoiceDetailActions({
       <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel invoice {invoice.invoice_number}?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Cancel invoice")}{" "}{invoice.invoice_number}?</AlertDialogTitle>
             <AlertDialogDescription>
-              The invoice becomes a cancelled, read-only record. This can&apos;t be undone from here.
+              {tx("The invoice becomes a cancelled, read-only record. This can't be undone from here.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Keep it</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Keep it")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={handleCancel}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Cancel invoice
+              {tx("Cancel invoice")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -189,17 +191,16 @@ export function InvoiceDetailActions({
         <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete invoice {invoice.invoice_number}?</AlertDialogTitle>
+              <AlertDialogTitle>{tx("Delete invoice")}{" "}{invoice.invoice_number}?</AlertDialogTitle>
               <AlertDialogDescription>
-                This removes the invoice from all lists. This can be undone by a database admin, but not
-                from this UI.
+                {tx("This removes the invoice from all lists. This can be undone by a database admin, but not from this UI.")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
               <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
                 {pending && <Loader2 className="size-4 animate-spin" />}
-                Delete invoice
+                {tx("Delete invoice")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

@@ -27,10 +27,12 @@ import { AppointmentEditSheet } from "@/components/appointments/appointment-edit
 import { InvoiceFormSheet } from "@/components/billing/invoice-form-sheet";
 import { cancelAppointmentStatus, checkInAppointment, completeAppointment } from "@/lib/appointments/actions";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
-import { useTranslation } from "@/components/locale-provider";
+import { useTranslation, useLocale } from "@/components/locale-provider";
 import type { ScheduleRow } from "@/lib/appointments/queries";
 import type { Chair, TreatmentRecord, VisitType } from "@/types/domain";
 import type { DoctorOption } from "@/lib/patients/queries";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
 // scheduled/confirmed -> checked_in -> (waiting) -> in_treatment -> completed
 // is the expected happy path; these sets just gate which one-click button
@@ -46,8 +48,8 @@ const CANCEL_INELIGIBLE = new Set(["completed", "cancelled", "no_show"]);
 // prepayment) is eligible — see the Phase 5 proposal for the full reasoning.
 const INVOICE_INELIGIBLE = new Set(["cancelled", "no_show"]);
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function formatTime(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
 }
 
 export function AppointmentRowActions({
@@ -68,6 +70,7 @@ export function AppointmentRowActions({
   /** This appointment's most recent non-cancelled invoice, if any (Phase 5) — switches the menu between "Create Invoice" and "View Invoice". */
   invoiceId?: string | null;
 }) {
+  const { locale } = useLocale();
   const router = useRouter();
   const t = useTranslation().appointments;
   const [pending, startTransition] = useTransition();
@@ -205,7 +208,7 @@ export function AppointmentRowActions({
               <AlertDialogDescription>
                 {t.actions.cancelConfirmDescription
                   .replace("{name}", appointment.patient_name)
-                  .replace("{time}", formatTime(appointment.scheduled_start))}
+                  .replace("{time}", formatTime(appointment.scheduled_start, locale))}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

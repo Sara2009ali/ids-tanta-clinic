@@ -1,3 +1,5 @@
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 /**
  * Pure calendar date-range math for Phase 3B's day/week/month views. No
  * I/O here on purpose — mirrors the validation.ts convention of pure,
@@ -121,26 +123,19 @@ export function groupByDateKey<T extends { scheduled_start: string }>(
   return map;
 }
 
-const DAY_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  weekday: "long",
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-});
-const WEEK_PART_FORMATTER = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const MONTH_FORMATTER = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
-
 /** Human-readable header label for the current view/anchor, e.g. "Jul 19 – Jul 25, 2026". */
-export function formatViewLabel(view: CalendarView, anchor: Date): string {
+export function formatViewLabel(view: CalendarView, anchor: Date, locale: Locale): string {
+  const tag = intlLocale(locale);
   switch (view) {
     case "day":
-      return DAY_FORMATTER.format(anchor);
+      return new Intl.DateTimeFormat(tag, { weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(anchor);
     case "week": {
       const start = startOfWeek(anchor);
       const end = addDays(start, 6);
-      return `${WEEK_PART_FORMATTER.format(start)} – ${WEEK_PART_FORMATTER.format(end)}, ${end.getFullYear()}`;
+      const part = new Intl.DateTimeFormat(tag, { month: "short", day: "numeric" });
+      return `${part.format(start)} – ${part.format(end)}, ${end.getFullYear()}`;
     }
     case "month":
-      return MONTH_FORMATTER.format(startOfMonth(anchor));
+      return new Intl.DateTimeFormat(tag, { month: "long", year: "numeric" }).format(startOfMonth(anchor));
   }
 }

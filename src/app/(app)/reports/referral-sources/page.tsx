@@ -11,6 +11,7 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { getTx } from "@/lib/i18n/server";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -22,6 +23,7 @@ export default async function ReferralSourcesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.PATIENTS_VIEW);
   const dict = getDictionary(await getLocale()).reports.referralSources;
 
@@ -35,7 +37,7 @@ export default async function ReferralSourcesPage({
   return (
     <div className="space-y-6">
       <div>
-        <BackLink href="/reports" label="Reports" />
+        <BackLink href="/reports" label={tx("Reports")} />
         <h1 className={cn("mt-1", typography.pageTitle)}>{dict.pageTitle}</h1>
         <p className="text-sm text-muted-foreground">{dict.pageDescription}</p>
       </div>

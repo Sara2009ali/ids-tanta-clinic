@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { LocaleProvider } from "@/components/locale-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, getTx } from "@/lib/i18n/server";
 import { directionFor } from "@/lib/i18n/cookie";
 import "./globals.css";
 
@@ -39,10 +39,10 @@ const notoSansArabic = Noto_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: "Dentra",
-  description: "Dental practice management, done right.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: "Dentra", description: tx("Dental practice management, done right.") };
+}
 
 export default async function RootLayout({
   children,

@@ -16,6 +16,7 @@ import {
 } from "@/components/layout/nav-items";
 import { useTranslation } from "@/components/locale-provider";
 import type { StaffRole } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 const COLLAPSE_STORAGE_KEY = "dentra:sidebar-collapsed";
 const COLLAPSE_CHANGE_EVENT = "dentra:sidebar-collapsed-change";
@@ -38,6 +39,7 @@ function getCollapsePrefServerSnapshot() {
 }
 
 export function Sidebar({ permissions, role }: { permissions: string[]; role: StaffRole }) {
+  const tx = useTx();
   const pathname = usePathname();
   const { nav: dict } = useTranslation();
   const items = visibleNavItems(NAV_ITEMS, permissions, role);
@@ -73,7 +75,7 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
           D
         </div>
         {!collapsed && (
-          <span className={cn(typography.sectionTitle, "text-sidebar-foreground")}>Dentra</span>
+          <span className={cn(typography.sectionTitle, "text-sidebar-foreground")}>{tx("Dentra")}</span>
         )}
       </div>
 

@@ -9,15 +9,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addScheduleException, removeScheduleException } from "@/lib/appointments/doctor-schedule-actions";
 import type { DoctorScheduleException } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+function formatDate(value: string, locale: Locale) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString(intlLocale(locale), { month: "short", day: "numeric", year: "numeric" });
 }
 
-function minutesToLabel(minutes: number) {
+function minutesToLabel(minutes: number, locale: Locale) {
   const date = new Date();
   date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
 }
 
 /** Single-date hour overrides — e.g. a half day. Replaces the weekly template for that date only. */
@@ -28,6 +31,7 @@ export function ExceptionsManager({
   doctorId: string;
   exceptions: DoctorScheduleException[];
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -37,7 +41,7 @@ export function ExceptionsManager({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Exception added");
+        toast.success(tx("Exception added"));
         router.refresh();
       }
     });
@@ -57,7 +61,7 @@ export function ExceptionsManager({
   return (
     <div className="space-y-3">
       <div className="space-y-2">
-        {exceptions.length === 0 && <p className="text-sm text-muted-foreground">No one-off exceptions.</p>}
+        {exceptions.length === 0 && <p className="text-sm text-muted-foreground">{tx("No one-off exceptions.")}</p>}
         {exceptions.map((exception) => (
           <div
             key={exception.id}
@@ -65,8 +69,8 @@ export function ExceptionsManager({
           >
             <div className="min-w-0">
               <p className="truncate font-medium">
-                {formatDate(exception.exception_date)} · {minutesToLabel(exception.start_minutes)}–
-                {minutesToLabel(exception.end_minutes)}
+                {formatDate(exception.exception_date, tx.locale)} · {minutesToLabel(exception.start_minutes, tx.locale)}–
+                {minutesToLabel(exception.end_minutes, tx.locale)}
               </p>
               {exception.reason && <p className="truncate text-xs text-muted-foreground">{exception.reason}</p>}
             </div>
@@ -75,7 +79,7 @@ export function ExceptionsManager({
               onClick={() => handleRemove(exception.id)}
               disabled={pending}
               className="shrink-0 text-muted-foreground hover:text-destructive disabled:pointer-events-none disabled:opacity-50"
-              aria-label={`Remove exception on ${formatDate(exception.exception_date)}`}
+              aria-label={tx("Remove exception on {exceptiondate}", { exceptiondate: formatDate(exception.exception_date, tx.locale) })}
             >
               <Trash2 className="size-4" />
             </button>
@@ -87,31 +91,31 @@ export function ExceptionsManager({
         <input type="hidden" name="doctor_id" value={doctorId} />
         <div className="space-y-1">
           <Label htmlFor="exception_date" className="text-xs">
-            Date
+            {tx("Date")}
           </Label>
           <Input id="exception_date" type="date" name="exception_date" required className="h-8" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="exception_start_time" className="text-xs">
-            Start
+            {tx("Start")}
           </Label>
           <Input id="exception_start_time" type="time" name="start_time" required className="h-8" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="exception_end_time" className="text-xs">
-            End
+            {tx("End")}
           </Label>
           <Input id="exception_end_time" type="time" name="end_time" required className="h-8" />
         </div>
         <div className="min-w-40 flex-1 space-y-1">
           <Label htmlFor="exception_reason" className="text-xs">
-            Reason (optional)
+            {tx("Reason (optional)")}
           </Label>
           <Input id="exception_reason" name="reason" className="h-8" />
         </div>
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-          Add
+          {tx("Add")}
         </Button>
       </form>
     </div>

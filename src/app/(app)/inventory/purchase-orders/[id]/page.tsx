@@ -10,14 +10,18 @@ import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import type { PurchaseOrderStatus } from "@/types/domain";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString();
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale));
 }
 
 const RECEIVE_INELIGIBLE = new Set<PurchaseOrderStatus>(["received", "cancelled"]);
 
 export default async function PurchaseOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.INVENTORY_VIEW);
   const permissions = await getCurrentPermissions();
   const canManage = hasPermission(permissions, PERMISSIONS.INVENTORY_MANAGE);
@@ -38,8 +42,8 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
     <div className="space-y-6">
       <Breadcrumb
         items={[
-          { label: "Inventory", href: "/inventory" },
-          { label: "Purchase Orders", href: "/inventory/purchase-orders" },
+          { label: tx("Inventory"), href: "/inventory" },
+          { label: tx("Purchase Orders"), href: "/inventory/purchase-orders" },
           { label: orderLabel },
         ]}
       />
@@ -51,8 +55,8 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
             <PurchaseOrderStatusBadge status={status} />
           </div>
           <p className="text-sm text-muted-foreground">
-            {order.supplier_name} · Ordered {formatDate(order.order_date)}
-            {order.received_date ? ` · Received ${formatDate(order.received_date)}` : ""}
+            {order.supplier_name} {tx("· Ordered")}{" "}{formatDate(order.order_date, tx.locale)}
+            {order.received_date ? tx(" · Received {receiveddate}", { receiveddate: formatDate(order.received_date, tx.locale) }) : ""}
           </p>
         </div>
         {canManage && <PurchaseOrderDetailActions purchaseOrderId={order.id} status={status} />}
@@ -60,30 +64,30 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-border p-4">
-          <p className="text-xs text-muted-foreground">Line items</p>
+          <p className="text-xs text-muted-foreground">{tx("Line items")}</p>
           <p className="text-lg font-semibold tabular-nums">{order.items.length}</p>
         </div>
         <div className="rounded-xl border border-border p-4">
-          <p className="text-xs text-muted-foreground">Estimated total</p>
+          <p className="text-xs text-muted-foreground">{tx("Estimated total")}</p>
           <p className="text-lg font-semibold tabular-nums">{formatCurrency(totalCost)}</p>
         </div>
         <div className="rounded-xl border border-border p-4">
-          <p className="text-xs text-muted-foreground">Notes</p>
+          <p className="text-xs text-muted-foreground">{tx("Notes")}</p>
           <p className="truncate text-sm">{order.notes || "—"}</p>
         </div>
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium">Items</h2>
+        <h2 className="mb-2 text-sm font-medium">{tx("Items")}</h2>
         <div className="overflow-hidden rounded-xl border border-border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-right">Ordered</TableHead>
-                <TableHead className="text-right">Received</TableHead>
-                <TableHead className="text-right">Unit cost</TableHead>
-                <TableHead>Expires</TableHead>
+                <TableHead>{tx("Product")}</TableHead>
+                <TableHead className="text-right">{tx("Ordered")}</TableHead>
+                <TableHead className="text-right">{tx("Received")}</TableHead>
+                <TableHead className="text-right">{tx("Unit cost")}</TableHead>
+                <TableHead>{tx("Expires")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -98,7 +102,7 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatCurrency(Number(item.unit_cost))}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {item.expiration_date ? formatDate(item.expiration_date) : "—"}
+                    {item.expiration_date ? formatDate(item.expiration_date, tx.locale) : "—"}
                   </TableCell>
                 </TableRow>
               ))}
@@ -109,7 +113,7 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
 
       {canManage && !RECEIVE_INELIGIBLE.has(status) && (
         <div>
-          <h2 className="mb-2 text-sm font-medium">Receive stock</h2>
+          <h2 className="mb-2 text-sm font-medium">{tx("Receive stock")}</h2>
           <ReceiveStockForm purchaseOrderId={order.id} items={order.items} />
         </div>
       )}

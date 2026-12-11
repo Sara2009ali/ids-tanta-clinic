@@ -10,6 +10,7 @@ import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import type { RecallStatus } from "@/types/domain";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
 const PAGE_SIZE = 20;
 const STATUS_VALUES = new Set<RecallStatus>(["due", "scheduled", "completed", "dismissed"]);
@@ -24,6 +25,7 @@ export default async function RecallsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.CLINICAL_VIEW);
 
   const sp = await searchParams;
@@ -58,7 +60,7 @@ export default async function RecallsPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className={typography.pageTitle}>Recalls</h1>
+          <h1 className={typography.pageTitle}>{tx("Recalls")}</h1>
           <p className="text-sm text-muted-foreground">
             {totalCount} recall{totalCount === 1 ? "" : "s"}
           </p>

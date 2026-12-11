@@ -4,6 +4,7 @@ import { describeDoctorAvailability, type DoctorScheduleInput } from "@/lib/appo
 import { formatAvailabilityWindows } from "@/lib/appointments/schedule-format";
 import type { ScheduleRow } from "@/lib/appointments/queries";
 import type { Dictionary } from "@/lib/i18n/types";
+import type { Locale } from "@/lib/i18n/types";
 
 /**
  * Thin wrapper around the shared WeekView: computes this doctor's
@@ -14,6 +15,7 @@ import type { Dictionary } from "@/lib/i18n/types";
  * "available vs. occupied" picture lives.
  */
 export function DoctorScheduleWeekView({
+  uiLocale,
   rows,
   start,
   schedule,
@@ -24,6 +26,7 @@ export function DoctorScheduleWeekView({
   start: Date;
   schedule: DoctorScheduleInput;
   locale?: string;
+  uiLocale: Locale;
   dict: Dictionary["doctorSchedule"];
 }) {
   const dayAnnotations = new Map<string, string>();
@@ -44,6 +47,7 @@ export function DoctorScheduleWeekView({
 
   return (
     <WeekView
+      uiLocale={uiLocale}
       rows={rows}
       start={start}
       locale={locale}

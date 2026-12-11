@@ -7,6 +7,7 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { listStaffForManagement } from "@/lib/staff/queries";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
 /**
  * The general staff roster — every staff_profiles row, including doctors,
@@ -16,6 +17,7 @@ import { typography } from "@/lib/typography";
  * covers every other role.
  */
 export default async function StaffPage() {
+  const tx = await getTx();
   const currentStaff = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const [staff, locale] = await Promise.all([listStaffForManagement(), getLocale()]);
   const dict = getDictionary(locale).staff;
@@ -24,7 +26,7 @@ export default async function StaffPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <BackLink href="/settings" ariaLabel="Back to settings" />
+          <BackLink href="/settings" ariaLabel={tx("Back to settings")} />
           <div>
             <h1 className={typography.pageTitle}>{dict.title}</h1>
             <p className="text-sm text-muted-foreground">{dict.subtitle}</p>

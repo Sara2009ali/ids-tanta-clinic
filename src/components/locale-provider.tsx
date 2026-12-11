@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
+import { makeTx, type Tx } from "@/lib/i18n/ui-text";
 import { LOCALE_COOKIE_NAME, LOCALE_COOKIE_MAX_AGE_SECONDS, directionFor } from "@/lib/i18n/cookie";
 import type { Dictionary, Locale } from "@/lib/i18n/types";
 
@@ -70,4 +71,10 @@ export function useLocale(): LocaleContextValue {
 /** Convenience alias for the common case of just reading strings. */
 export function useTranslation(): Dictionary {
   return useLocale().dict;
+}
+
+/** tx("English text") in the viewer's language — see lib/i18n/ui-text.ts. */
+export function useTx(): Tx {
+  const { locale } = useLocale();
+  return useMemo(() => makeTx(locale), [locale]);
 }

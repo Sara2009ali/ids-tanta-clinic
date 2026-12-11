@@ -12,16 +12,19 @@ import { formatCurrency } from "@/lib/billing/format";
 import { changeTreatmentPlanItemStatus } from "@/lib/treatment-plans/actions";
 import { isAppointmentTreatmentEligible } from "@/lib/treatment-plans/calculations";
 import { TreatmentPlanItemPriorityBadge, TreatmentPlanItemStatusBadge } from "@/components/treatment-plans/treatment-plan-item-badges";
-import { APPOINTMENT_STATUS_LABELS, type TreatmentPlanItemStatus } from "@/types/domain";
+import { type TreatmentPlanItemStatus } from "@/types/domain";
 import { cn } from "@/lib/utils";
 import type { TreatmentPlanItemWithContext } from "@/lib/treatment-plans/queries";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function formatDateTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale), { month: "short", day: "numeric", year: "numeric" });
 }
 
 /**
@@ -64,6 +67,7 @@ export function TreatmentPlanItemRow({
   canMoveUp: boolean;
   canMoveDown: boolean;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const enumLabelMaps = useEnumLabels();
   const [pending, startTransition] = useTransition();
@@ -107,7 +111,7 @@ export function TreatmentPlanItemRow({
         {item.tooth_id != null && (
           <Badge variant="secondary">
             <MapPin className="size-3" />
-            Tooth {item.tooth_id}
+            {tx("Tooth")}{" "}{item.tooth_id}
           </Badge>
         )}
       </div>
@@ -117,7 +121,7 @@ export function TreatmentPlanItemRow({
       <div className="flex flex-wrap items-center gap-1.5">
         {canChangeStatus ? (
           <Select items={enumLabelMaps.treatmentPlanItemStatus} value={item.status} onValueChange={handleStatusChange}>
-            <SelectTrigger size="sm" disabled={pending} aria-label={`Status for ${item.procedure_name}`}>
+            <SelectTrigger size="sm" disabled={pending} aria-label={tx("Status for {procedurename}", { procedurename: item.procedure_name })}>
               {pending ? <Loader2 className="size-3.5 animate-spin" /> : <SelectValue />}
             </SelectTrigger>
             <SelectContent>
@@ -137,32 +141,32 @@ export function TreatmentPlanItemRow({
         {item.appointmentScheduledStart && (
           <Badge variant="outline">
             <CalendarClock className="size-3" />
-            {formatDateTime(item.appointmentScheduledStart)}
+            {formatDateTime(item.appointmentScheduledStart, tx.locale)}
           </Badge>
         )}
 
         {isPerformed && latestPerformed && (
           <Badge variant="success">
             <CircleCheck className="size-3" />
-            Performed {formatDate(latestPerformed.performedAt)}
+            {tx("Performed")}{" "}{formatDate(latestPerformed.performedAt, tx.locale)}
             {item.performed.length > 1 && ` (${item.performed.length}×)`}
           </Badge>
         )}
       </div>
 
       {canEdit && !item.appointment_id && (
-        <p className="text-xs text-muted-foreground">Link an appointment to this procedure to record treatment.</p>
+        <p className="text-xs text-muted-foreground">{tx("Link an appointment to this procedure to record treatment.")}</p>
       )}
 
       {canEdit && item.appointment_id && !isAppointmentEligible && (
         <p className="text-xs text-muted-foreground">
-          Record Treatment unlocks once the linked appointment is checked in
-          {item.appointmentStatus && ` — it's currently ${APPOINTMENT_STATUS_LABELS[item.appointmentStatus].toLowerCase()}`}.
+          {tx("Record Treatment unlocks once the linked appointment is checked in")}
+          {item.appointmentStatus && tx(" — it's currently {status}", { status: enumLabelMaps.appointmentStatus[item.appointmentStatus] })}.
         </p>
       )}
 
       <p className="text-xs text-muted-foreground">
-        Estimated {formatCurrency(Number(item.estimated_price))}
+        {tx("Estimated")}{" "}{formatCurrency(Number(item.estimated_price))}
         {Number(item.quantity) !== 1 && ` × ${Number(item.quantity)}`}
       </p>
 
@@ -171,7 +175,7 @@ export function TreatmentPlanItemRow({
           {canRecordTreatment ? (
             <Button variant="outline" size="sm" onClick={onRecordTreatment}>
               <Stethoscope className="size-3.5" />
-              Record Treatment
+              {tx("Record Treatment")}
             </Button>
           ) : (
             <span />
@@ -180,10 +184,10 @@ export function TreatmentPlanItemRow({
           <div className="flex flex-wrap items-center gap-1">
             {canReorder && (
               <>
-                <Button variant="ghost" size="icon-sm" disabled={!canMoveUp} onClick={onMoveUp} aria-label="Move up">
+                <Button variant="ghost" size="icon-sm" disabled={!canMoveUp} onClick={onMoveUp} aria-label={tx("Move up")}>
                   <ArrowUp className="size-3.5" />
                 </Button>
-                <Button variant="ghost" size="icon-sm" disabled={!canMoveDown} onClick={onMoveDown} aria-label="Move down">
+                <Button variant="ghost" size="icon-sm" disabled={!canMoveDown} onClick={onMoveDown} aria-label={tx("Move down")}>
                   <ArrowDown className="size-3.5" />
                 </Button>
               </>
@@ -191,7 +195,7 @@ export function TreatmentPlanItemRow({
             {canEditDefinition && (
               <Button variant="ghost" size="sm" onClick={onEdit}>
                 <Pencil className="size-3.5" />
-                Edit
+                {tx("Edit")}
               </Button>
             )}
             {canDelete && (
@@ -200,7 +204,7 @@ export function TreatmentPlanItemRow({
                 size="sm"
                 className="hover:text-destructive"
                 onClick={onDelete}
-                aria-label={`Remove ${item.procedure_name}`}
+                aria-label={tx("Remove {procedurename}", { procedurename: item.procedure_name })}
               >
                 <Trash2 className="size-3.5" />
               </Button>

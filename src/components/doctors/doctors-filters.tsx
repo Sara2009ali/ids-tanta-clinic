@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildDoctorsHref, type DoctorsQueryParams } from "@/components/doctors/doctors-query-params";
+import { useTx } from "@/components/locale-provider";
 
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
 
 export function DoctorsFilters({ value }: { value: DoctorsQueryParams }) {
+  const tx = useTx();
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -42,7 +44,7 @@ export function DoctorsFilters({ value }: { value: DoctorsQueryParams }) {
       <SearchInput
         value={searchText}
         onChange={handleSearchChange}
-        placeholder="Search doctors..."
+        placeholder={tx("Search doctors...")}
         className="sm:min-w-56 sm:max-w-sm sm:flex-1"
       />
 
@@ -55,9 +57,9 @@ export function DoctorsFilters({ value }: { value: DoctorsQueryParams }) {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All statuses</SelectItem>
-          <SelectItem value="active">Active</SelectItem>
-          <SelectItem value="inactive">Inactive</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All statuses")}</SelectItem>
+          <SelectItem value="active">{tx("Active")}</SelectItem>
+          <SelectItem value="inactive">{tx("Inactive")}</SelectItem>
         </SelectContent>
       </Select>
     </div>

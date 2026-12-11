@@ -16,12 +16,15 @@ import { ToothSelect } from "@/components/dental-chart/tooth-select";
 import { type TreatmentPlanItemPriority, type VisitType } from "@/types/domain";
 import type { TreatmentPlanItemWithContext } from "@/lib/treatment-plans/queries";
 import type { ScheduleRow } from "@/lib/appointments/queries";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
 const CUSTOM_ITEM_VALUE = "__custom__";
 const NO_APPOINTMENT = "__none__";
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function formatDateTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 /**
@@ -41,6 +44,7 @@ function ProcedurePicker({
   visitTypeId: string | null;
   onSelect: (visitType: VisitType | null) => void;
 }) {
+  const tx = useTx();
   const categories = Array.from(new Set(visitTypes.map((v) => v.category ?? "Other"))).sort((a, b) => a.localeCompare(b));
   const grouped = categories.length > 1;
 
@@ -56,7 +60,7 @@ function ProcedurePicker({
   return (
     <Select
       items={{
-        [CUSTOM_ITEM_VALUE]: "Custom procedure",
+        [CUSTOM_ITEM_VALUE]: tx("Custom procedure"),
         ...Object.fromEntries(visitTypes.map((v) => [v.id, v.name])),
       }}
       value={visitTypeId ?? CUSTOM_ITEM_VALUE}
@@ -66,7 +70,7 @@ function ProcedurePicker({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={CUSTOM_ITEM_VALUE}>Custom procedure</SelectItem>
+        <SelectItem value={CUSTOM_ITEM_VALUE}>{tx("Custom procedure")}</SelectItem>
         {visitTypes.length > 0 && <SelectSeparator />}
         {grouped
           ? categories.map((category) => (
@@ -147,6 +151,7 @@ export function TreatmentPlanItemDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const enumLabelMaps = useEnumLabels();
   const isEdit = !!item;
@@ -198,18 +203,18 @@ export function TreatmentPlanItemDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit procedure" : "Add procedure"}</DialogTitle>
+          <DialogTitle>{isEdit ? tx("Edit procedure") : tx("Add procedure")}</DialogTitle>
           <DialogDescription>
-            {isEdit ? "Update this proposed procedure." : "Propose a procedure as part of this treatment plan."}
+            {isEdit ? tx("Update this proposed procedure.") : tx("Propose a procedure as part of this treatment plan.")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
-          <FormField label="Procedure" htmlFor="item_procedure_picker" required>
+          <FormField label={tx("Procedure")} htmlFor="item_procedure_picker" required>
             <ProcedurePicker visitTypes={visitTypes} visitTypeId={form.visitTypeId} onSelect={handleProcedureSelect} />
           </FormField>
 
-          <FormField label="Procedure name" htmlFor="item_procedure_name" required error={fieldErrors.procedure_name}>
+          <FormField label={tx("Procedure name")} htmlFor="item_procedure_name" required error={fieldErrors.procedure_name}>
             <Input
               id="item_procedure_name"
               value={form.procedureName}
@@ -219,7 +224,7 @@ export function TreatmentPlanItemDialog({
           </FormField>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="Estimated price" htmlFor="item_price" required error={fieldErrors.estimated_price}>
+            <FormField label={tx("Estimated price")} htmlFor="item_price" required error={fieldErrors.estimated_price}>
               <Input
                 id="item_price"
                 type="number"
@@ -230,7 +235,7 @@ export function TreatmentPlanItemDialog({
                 aria-invalid={!!fieldErrors.estimated_price}
               />
             </FormField>
-            <FormField label="Quantity" htmlFor="item_quantity" required error={fieldErrors.quantity}>
+            <FormField label={tx("Quantity")} htmlFor="item_quantity" required error={fieldErrors.quantity}>
               <Input
                 id="item_quantity"
                 type="number"
@@ -245,27 +250,27 @@ export function TreatmentPlanItemDialog({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField
-              label="Tooth"
+              label={tx("Tooth")}
               htmlFor="item_tooth_id"
-              description="Optional — powers the Dental Chart. Independent of the note below; picking a tooth here never rewrites it."
+              description={tx("Optional — powers the Dental Chart. Independent of the note below; picking a tooth here never rewrites it.")}
             >
               <ToothSelect id="item_tooth_id" value={form.toothId} onValueChange={(fdi) => setForm((prev) => ({ ...prev, toothId: fdi }))} />
             </FormField>
             <FormField
-              label="Tooth / site notes"
+              label={tx("Tooth / site notes")}
               htmlFor="item_tooth"
-              description="Optional — write it the way you'd say it, e.g. “Tooth 36”, “Teeth 11, 21”, “Upper right quadrant”"
+              description={tx("Optional — write it the way you'd say it, e.g. “Tooth 36”, “Teeth 11, 21”, “Upper right quadrant”")}
             >
               <Input
                 id="item_tooth"
-                placeholder="Tooth 36"
+                placeholder={tx("Tooth 36")}
                 value={form.toothReference}
                 onChange={(e) => setForm((prev) => ({ ...prev, toothReference: e.target.value }))}
               />
             </FormField>
           </div>
 
-          <FormField label="Priority" htmlFor="item_priority">
+          <FormField label={tx("Priority")} htmlFor="item_priority">
             <Select
               items={enumLabelMaps.treatmentPlanItemPriority}
               value={form.priority}
@@ -288,14 +293,14 @@ export function TreatmentPlanItemDialog({
 
           {appointments.length > 0 && (
             <FormField
-              label="Linked appointment"
+              label={tx("Linked appointment")}
               htmlFor="item_appointment"
-              description="Optional — marks this procedure as scheduled for a specific visit"
+              description={tx("Optional — marks this procedure as scheduled for a specific visit")}
             >
               <Select
                 items={{
                   [NO_APPOINTMENT]: "No linked appointment",
-                  ...Object.fromEntries(appointments.map((a) => [a.id, `${formatDateTime(a.scheduled_start)} — ${a.visit_type_name}`])),
+                  ...Object.fromEntries(appointments.map((a) => [a.id, `${formatDateTime(a.scheduled_start, tx.locale)} — ${a.visit_type_name}`])),
                 }}
                 value={form.appointmentId}
                 onValueChange={(v) => v && setForm((prev) => ({ ...prev, appointmentId: v }))}
@@ -304,10 +309,10 @@ export function TreatmentPlanItemDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_APPOINTMENT}>No linked appointment</SelectItem>
+                  <SelectItem value={NO_APPOINTMENT}>{tx("No linked appointment")}</SelectItem>
                   {appointments.map((a) => (
                     <SelectItem key={a.id} value={a.id}>
-                      {formatDateTime(a.scheduled_start)} — {a.visit_type_name}
+                      {formatDateTime(a.scheduled_start, tx.locale)} — {a.visit_type_name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -316,7 +321,7 @@ export function TreatmentPlanItemDialog({
             </FormField>
           )}
 
-          <FormField label="Notes" htmlFor="item_notes" description="Why this procedure — clinical rationale">
+          <FormField label={tx("Notes")} htmlFor="item_notes" description={tx("Why this procedure — clinical rationale")}>
             <Textarea
               id="item_notes"
               rows={3}
@@ -328,11 +333,11 @@ export function TreatmentPlanItemDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("Cancel")}
           </Button>
           <Button type="button" disabled={pending || !form.procedureName.trim()} onClick={handleSubmit}>
             {pending && <Loader2 className="size-4 animate-spin" />}
-            {isEdit ? "Save changes" : "Add procedure"}
+            {isEdit ? tx("Save changes") : tx("Add procedure")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -7,6 +7,7 @@ import { NotificationList } from "@/components/notifications/notification-list";
 import type { NotificationListItem } from "@/lib/notifications/queries";
 import type { NotificationRecipientStatus } from "@/types/domain";
 import { typography } from "@/lib/typography";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * Owns the single source of truth for the page's notification list so both
@@ -14,6 +15,7 @@ import { typography } from "@/lib/typography";
  * update instead of each list re-fetching independently via router.refresh().
  */
 export function NotificationsPageClient({ initialItems }: { initialItems: NotificationListItem[] }) {
+  const tx = useTx();
   const [items, setItems] = useState(initialItems);
 
   const visibleItems = items.filter((item) => item.status !== "archived");
@@ -31,28 +33,28 @@ export function NotificationsPageClient({ initialItems }: { initialItems: Notifi
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className={typography.pageTitle}>Notifications</h1>
-          <p className="text-sm text-muted-foreground">Updates across the clinic that need your attention.</p>
+          <h1 className={typography.pageTitle}>{tx("Notifications")}</h1>
+          <p className="text-sm text-muted-foreground">{tx("Updates across the clinic that need your attention.")}</p>
         </div>
         {unreadItems.length > 0 && <MarkAllReadButton onSuccess={markAllRead} />}
       </div>
 
       <Tabs defaultValue="unread">
         <TabsList>
-          <TabsTrigger value="unread">Unread{unreadItems.length > 0 ? ` (${unreadItems.length})` : ""}</TabsTrigger>
-          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="unread">{tx("Unread")}{unreadItems.length > 0 ? ` (${unreadItems.length})` : ""}</TabsTrigger>
+          <TabsTrigger value="all">{tx("All")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="unread" className="pt-6">
           <NotificationList
             items={unreadItems}
-            emptyMessage="You're all caught up. No unread notifications."
+            emptyMessage={tx("You're all caught up. No unread notifications.")}
             onItemUpdated={updateItemStatus}
           />
         </TabsContent>
 
         <TabsContent value="all" className="pt-6">
-          <NotificationList items={visibleItems} emptyMessage="No notifications yet." onItemUpdated={updateItemStatus} />
+          <NotificationList items={visibleItems} emptyMessage={tx("No notifications yet.")} onItemUpdated={updateItemStatus} />
         </TabsContent>
       </Tabs>
     </div>

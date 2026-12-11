@@ -4,10 +4,12 @@ import { SignUpForm } from "@/components/auth/signup-form";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
 import { isPublicSignUpEnabled } from "@/lib/onboarding/signup-mode";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Create your clinic — Dentra",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: tx("Create your clinic — Dentra") };
+}
 
 export default async function SignUpPage() {
   const dict = getDictionary(await getLocale()).onboarding.signup;

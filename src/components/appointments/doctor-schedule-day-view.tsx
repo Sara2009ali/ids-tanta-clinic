@@ -4,6 +4,7 @@ import { formatAvailabilityWindows } from "@/lib/appointments/schedule-format";
 import type { DoctorAvailabilityForDate } from "@/lib/appointments/validation";
 import type { ScheduleRow } from "@/lib/appointments/queries";
 import type { Dictionary } from "@/lib/i18n/types";
+import type { Locale } from "@/lib/i18n/types";
 
 /**
  * The doctor-day planning surface: a working-hours line (the "who's
@@ -13,6 +14,7 @@ import type { Dictionary } from "@/lib/i18n/types";
  * use, so an appointment looks identical wherever it's seen).
  */
 export function DoctorScheduleDayView({
+  uiLocale,
   rows,
   availability,
   locale,
@@ -21,6 +23,7 @@ export function DoctorScheduleDayView({
   rows: ScheduleRow[];
   availability: DoctorAvailabilityForDate;
   locale?: string;
+  uiLocale: Locale;
   dict: Dictionary["doctorSchedule"];
 }) {
   return (
@@ -47,7 +50,7 @@ export function DoctorScheduleDayView({
         )}
       </div>
 
-      <TodaysSchedule rows={rows} emptyMessage={dict.noAppointmentsDay} />
+      <TodaysSchedule uiLocale={uiLocale} rows={rows} emptyMessage={dict.noAppointmentsDay} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { DoctorForManagement } from "@/lib/doctors/queries";
+import { getTx } from "@/lib/i18n/server";
 
 /**
  * Deliberately just four columns (Doctor, Specialty, Status, Account) —
@@ -12,7 +13,7 @@ import type { DoctorForManagement } from "@/lib/doctors/queries";
  * InvoicesTable already uses. Keeps this list scannable at a glance
  * instead of repeating the Procedures Catalog's column growth.
  */
-export function DoctorsTable({
+export async function DoctorsTable({
   doctors,
   accessById,
   hasFilters,
@@ -21,13 +22,14 @@ export function DoctorsTable({
   accessById: Map<string, boolean>;
   hasFilters: boolean;
 }) {
+  const tx = await getTx();
   if (doctors.length === 0) {
     return hasFilters ? (
-      <EmptyState title="No doctors match these filters" description="Try a different search or status." />
+      <EmptyState title={tx("No doctors match these filters")} description={tx("Try a different search or status.")} />
     ) : (
       <EmptyState
-        title="No doctors added yet"
-        description="Add your first doctor to start assigning appointments and treatment records."
+        title={tx("No doctors added yet")}
+        description={tx("Add your first doctor to start assigning appointments and treatment records.")}
       />
     );
   }
@@ -37,10 +39,10 @@ export function DoctorsTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Doctor</TableHead>
-            <TableHead>Specialty</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Account</TableHead>
+            <TableHead>{tx("Doctor")}</TableHead>
+            <TableHead>{tx("Specialty")}</TableHead>
+            <TableHead>{tx("Status")}</TableHead>
+            <TableHead>{tx("Account")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -59,7 +61,7 @@ export function DoctorsTable({
               <TableCell className="text-muted-foreground">{doctor.specialty ?? "—"}</TableCell>
               <TableCell>
                 <Badge variant={doctor.is_active ? "secondary" : "outline"}>
-                  {doctor.is_active ? "Active" : "Inactive"}
+                  {doctor.is_active ? tx("Active") : tx("Inactive")}
                 </Badge>
               </TableCell>
               <TableCell>
@@ -74,9 +76,10 @@ export function DoctorsTable({
 }
 
 /** undefined = the account lookup itself couldn't run (e.g. admin client unavailable) — shown as "No access" rather than a confusing third visual state. */
-function AccountBadge({ hasAccess }: { hasAccess: boolean | undefined }) {
+async function AccountBadge({ hasAccess }: { hasAccess: boolean | undefined }) {
+  const tx = await getTx();
   if (!hasAccess) {
-    return <Badge variant="outline">No access</Badge>;
+    return <Badge variant="outline">{tx("No access")}</Badge>;
   }
-  return <Badge variant="secondary">Active access</Badge>;
+  return <Badge variant="secondary">{tx("Active access")}</Badge>;
 }

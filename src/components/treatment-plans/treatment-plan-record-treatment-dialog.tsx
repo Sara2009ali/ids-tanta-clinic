@@ -16,6 +16,7 @@ import { initialRecordTreatmentVisitTypeId, isCustomPlanItem } from "@/lib/treat
 import { ToothSelect } from "@/components/dental-chart/tooth-select";
 import type { TreatmentPlanItemWithContext } from "@/lib/treatment-plans/queries";
 import type { VisitType } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * Second UI entry point to the exact same createTreatmentRecord() action
@@ -39,6 +40,7 @@ export function TreatmentPlanRecordTreatmentDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const isCustom = isCustomPlanItem(item);
@@ -81,14 +83,14 @@ export function TreatmentPlanRecordTreatmentDialog({
       if (markCompleted) {
         const statusResult = await changeTreatmentPlanItemStatus(item.id, "completed");
         if (statusResult.error) {
-          toast.error(`Treatment recorded, but the item status wasn't updated: ${statusResult.error}`);
+          toast.error(tx("Treatment recorded, but the item status wasn't updated: {error}", { error: statusResult.error }));
           onOpenChange(false);
           router.refresh();
           return;
         }
       }
 
-      toast.success("Treatment recorded");
+      toast.success(tx("Treatment recorded"));
       onOpenChange(false);
       router.refresh();
     });
@@ -98,11 +100,11 @@ export function TreatmentPlanRecordTreatmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Record treatment</DialogTitle>
+          <DialogTitle>{tx("Record treatment")}</DialogTitle>
           <DialogDescription>
             {isCustom
-              ? "This item was planned outside the procedure catalog. Log the catalog procedure that was actually performed."
-              : `Log what was actually performed for ${item.procedure_name}.`}
+              ? tx("This item was planned outside the procedure catalog. Log the catalog procedure that was actually performed.")
+              : tx("Log what was actually performed for {procedurename}.", { procedurename: item.procedure_name })}
           </DialogDescription>
         </DialogHeader>
 
@@ -111,25 +113,23 @@ export function TreatmentPlanRecordTreatmentDialog({
             <div className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
               <Stethoscope className="mt-0.5 size-4 shrink-0 text-warning-text" />
               <div className="space-y-1">
-                <p className="font-medium text-warning-text">Custom planned procedure</p>
+                <p className="font-medium text-warning-text">{tx("Custom planned procedure")}</p>
                 <p className="text-muted-foreground">
-                  Planned as &ldquo;{item.procedure_name}&rdquo; — there&apos;s no catalog match for this wording.
-                  Choose the catalog procedure actually performed below; it becomes the treatment record and doesn&apos;t
-                  rename what was planned.
+                  {tx("Planned as “")}{item.procedure_name}{tx("” — there's no catalog match for this wording. Choose the catalog procedure actually performed below; it becomes the treatment record and doesn't rename what was planned.")}
                 </p>
               </div>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="record_treatment_visit_type_id">{isCustom ? "Catalog procedure performed *" : "Procedure performed *"}</Label>
+            <Label htmlFor="record_treatment_visit_type_id">{isCustom ? tx("Catalog procedure performed *") : tx("Procedure performed *")}</Label>
             <Select
               items={Object.fromEntries(visitTypes.map((vt) => [vt.id, vt.name]))}
               value={visitTypeId}
               onValueChange={(v) => v && setVisitTypeId(v)}
             >
               <SelectTrigger id="record_treatment_visit_type_id" className="w-full" aria-invalid={!!error}>
-                <SelectValue placeholder="Select a procedure" />
+                <SelectValue placeholder={tx("Select a procedure")} />
               </SelectTrigger>
               <SelectContent>
                 {visitTypes.map((visitType) => (
@@ -147,17 +147,17 @@ export function TreatmentPlanRecordTreatmentDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="record_treatment_tooth_id">Tooth</Label>
+            <Label htmlFor="record_treatment_tooth_id">{tx("Tooth")}</Label>
             <ToothSelect id="record_treatment_tooth_id" value={toothId} onValueChange={setToothId} />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="record_treatment_notes">Notes</Label>
+            <Label htmlFor="record_treatment_notes">{tx("Notes")}</Label>
             <Textarea
               id="record_treatment_notes"
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="What was done, materials used, follow-up needed..."
+              placeholder={tx("What was done, materials used, follow-up needed...")}
               rows={3}
             />
           </div>
@@ -169,18 +169,18 @@ export function TreatmentPlanRecordTreatmentDialog({
               onCheckedChange={(checked) => setMarkCompleted(checked === true)}
             />
             <Label htmlFor="record_treatment_mark_completed" className="font-normal">
-              Also mark this procedure as completed
+              {tx("Also mark this procedure as completed")}
             </Label>
           </div>
         </div>
 
         <DialogFooter>
           <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("Cancel")}
           </Button>
           <Button type="button" disabled={pending || !visitTypeId} onClick={handleSubmit}>
             {pending && <Loader2 className="size-4 animate-spin" />}
-            Record treatment
+            {tx("Record treatment")}
           </Button>
         </DialogFooter>
       </DialogContent>

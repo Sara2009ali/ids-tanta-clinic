@@ -73,8 +73,8 @@ async function CalendarBody({
   const rows = await getScheduleForRange(start.toISOString(), end.toISOString());
   const weekdayLabels = [dict.weekdays.sun, dict.weekdays.mon, dict.weekdays.tue, dict.weekdays.wed, dict.weekdays.thu, dict.weekdays.fri, dict.weekdays.sat];
 
-  if (view === "week") return <WeekView rows={rows} start={start} emptyDayLabel={dict.noAppointmentsShort} />;
-  if (view === "month") return <MonthView rows={rows} start={start} anchor={anchor} weekdayLabels={weekdayLabels} />;
+  if (view === "week") return <WeekView rows={rows} start={start} emptyDayLabel={dict.noAppointmentsShort} uiLocale={await getLocale()} />;
+  if (view === "month") return <MonthView rows={rows} start={start} anchor={anchor} weekdayLabels={weekdayLabels} uiLocale={await getLocale()} />;
 
   const appointmentIds = rows.map((row) => row.id);
   const canViewClinical = hasPermission(permissions, PERMISSIONS.CLINICAL_VIEW);
@@ -88,6 +88,7 @@ async function CalendarBody({
 
   return (
     <TodaysSchedule
+      uiLocale={await getLocale()}
       rows={rows}
       emptyMessage={dict.noAppointmentsDay}
       doctorPrefix={dict.doctorPrefix}
@@ -149,7 +150,7 @@ export default async function AppointmentsPage({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className={typography.pageTitle}>{dict.pageTitle}</h1>
-          <p className="text-sm text-muted-foreground">{formatViewLabel(view, anchor)}</p>
+          <p className="text-sm text-muted-foreground">{formatViewLabel(view, anchor, locale)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canManageSchedules && (

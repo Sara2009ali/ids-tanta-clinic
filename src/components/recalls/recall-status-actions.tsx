@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { type RecallStatus } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * Explicit staff-driven status transitions only — this is never invoked by
@@ -44,6 +45,7 @@ export function RecallStatusActions({
   dueDate: string;
   canEdit: boolean;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const enumLabelMaps = useEnumLabels();
   const [pending, startTransition] = useTransition();
@@ -58,7 +60,7 @@ export function RecallStatusActions({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Recall updated");
+        toast.success(tx("Recall updated"));
         setDismissOpen(false);
         setDismissReason("");
         router.refresh();
@@ -82,7 +84,7 @@ export function RecallStatusActions({
   return (
     <>
       <Select items={enumLabelMaps.recallStatus} value={status} onValueChange={handleStatusChange}>
-        <SelectTrigger size="sm" disabled={pending} aria-label="Recall status">
+        <SelectTrigger size="sm" disabled={pending} aria-label={tx("Recall status")}>
           {pending ? <Loader2 className="size-3.5 animate-spin" /> : <SelectValue />}
         </SelectTrigger>
         <SelectContent>
@@ -97,28 +99,28 @@ export function RecallStatusActions({
       <AlertDialog open={dismissOpen} onOpenChange={(open) => !open && setDismissOpen(false)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Dismiss this recall?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Dismiss this recall?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              It stays on the patient&apos;s record as dismissed — this doesn&apos;t delete it.
+              {tx("It stays on the patient's record as dismissed — this doesn't delete it.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2 px-6">
             <Label htmlFor="dismissed_reason" className="font-normal text-muted-foreground">
-              Reason (optional)
+              {tx("Reason (optional)")}
             </Label>
             <Textarea
               id="dismissed_reason"
               rows={2}
               value={dismissReason}
               onChange={(event) => setDismissReason(event.target.value)}
-              placeholder="e.g. patient transferred to another clinic"
+              placeholder={tx("e.g. patient transferred to another clinic")}
             />
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Keep it as-is</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Keep it as-is")}</AlertDialogCancel>
             <AlertDialogAction disabled={pending} onClick={() => applyStatus("dismissed", dismissReason)}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Dismiss recall
+              {tx("Dismiss recall")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

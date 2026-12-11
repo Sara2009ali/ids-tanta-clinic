@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EnumLabel } from "@/components/enum-label";
+import { useTx } from "@/components/locale-provider";
 
 const METHOD_OPTIONS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
@@ -47,6 +48,7 @@ export function RefundPaymentDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const enumLabelMaps = useEnumLabels();
   const [pending, startTransition] = useTransition();
@@ -61,7 +63,7 @@ export function RefundPaymentDialog({
         toast.error(result.error);
         setFieldErrors(result.fieldErrors ?? {});
       } else {
-        toast.success("Refund recorded");
+        toast.success(tx("Refund recorded"));
         setFieldErrors({});
         onOpenChange(false);
         router.refresh();
@@ -73,22 +75,21 @@ export function RefundPaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Issue Refund</DialogTitle>
+          <DialogTitle>{tx("Issue Refund")}</DialogTitle>
           <DialogDescription>
-            Up to {formatCurrency(paidAmount)} already paid can be refunded. This is recorded as its own
-            transaction, separate from the original payment.
+            {tx("Up to")}{" "}{formatCurrency(paidAmount)} {tx("already paid can be refunded. This is recorded as its own transaction, separate from the original payment.")}
           </DialogDescription>
         </DialogHeader>
 
         <form action={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="refund-amount">Amount *</Label>
+            <Label htmlFor="refund-amount">{tx("Amount *")}</Label>
             <Input id="refund-amount" name="amount" type="number" min={0.01} max={paidAmount} step={0.01} required />
             <FieldError message={fieldErrors.amount} />
           </div>
 
           <div className="space-y-2">
-            <Label>Method *</Label>
+            <Label>{tx("Method *")}</Label>
             <Select
               items={Object.fromEntries(METHOD_OPTIONS.map((v) => [v, enumLabelMaps.paymentMethod[v]]))}
               value={method}
@@ -108,23 +109,23 @@ export function RefundPaymentDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="refund-reference">Reference</Label>
-            <Input id="refund-reference" name="reference" placeholder="Receipt / transaction #" />
+            <Label htmlFor="refund-reference">{tx("Reference")}</Label>
+            <Input id="refund-reference" name="reference" placeholder={tx("Receipt / transaction #")} />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="refund-notes">Reason *</Label>
+            <Label htmlFor="refund-notes">{tx("Reason *")}</Label>
             <Textarea id="refund-notes" name="notes" required />
             <FieldError message={fieldErrors.notes} />
           </div>
 
           <DialogFooter>
             <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
-              Cancel
+              {tx("Cancel")}
             </Button>
             <Button type="submit" variant="destructive" disabled={pending}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Issue refund
+              {tx("Issue refund")}
             </Button>
           </DialogFooter>
         </form>

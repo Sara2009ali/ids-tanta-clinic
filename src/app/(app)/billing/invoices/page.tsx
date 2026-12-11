@@ -9,6 +9,7 @@ import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import type { InvoiceStatus } from "@/types/domain";
 import { typography } from "@/lib/typography";
 import { listVisitTypes } from "@/lib/appointments/queries";
+import { getTx } from "@/lib/i18n/server";
 
 const PAGE_SIZE = 20;
 const STATUS_VALUES = new Set<InvoiceStatus>(["draft", "unpaid", "partially_paid", "paid", "cancelled"]);
@@ -22,6 +23,7 @@ export default async function InvoicesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.BILLING_VIEW);
 
   const sp = await searchParams;
@@ -53,7 +55,7 @@ export default async function InvoicesPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className={typography.pageTitle}>Invoices</h1>
+          <h1 className={typography.pageTitle}>{tx("Invoices")}</h1>
           <p className="text-sm text-muted-foreground">
             {totalCount} invoice{totalCount === 1 ? "" : "s"}
           </p>

@@ -17,6 +17,7 @@ import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { getTx } from "@/lib/i18n/server";
 
 // Generous heuristic, not a guarantee: enough rule_missing audit rows to
 // cover every unresolved entry at this app's established scale. See the
@@ -58,6 +59,7 @@ export default async function UnresolvedCompensationPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.COMPENSATION_VIEW);
 
   const sp = await searchParams;
@@ -100,22 +102,22 @@ export default async function UnresolvedCompensationPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <BackLink href="/compensation" label="Compensation" />
-          <h1 className={cn("mt-1", typography.pageTitle)}>Unresolved Compensation</h1>
-          <p className="text-sm text-muted-foreground">Payments recorded with no matching compensation rate.</p>
+          <BackLink href="/compensation" label={tx("Compensation")} />
+          <h1 className={cn("mt-1", typography.pageTitle)}>{tx("Unresolved Compensation")}</h1>
+          <p className="text-sm text-muted-foreground">{tx("Payments recorded with no matching compensation rate.")}</p>
         </div>
         <Button variant="outline" render={<Link href="/compensation/rules" />}>
-          Go to Rules
+          {tx("Go to Rules")}
           <ArrowRight className="size-4 rtl:rotate-180" />
         </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Unresolved" value={entries.length} icon={FileWarning} />
-        <StatCard label="Doctors Affected" value={distinctDoctorCount} icon={Users} />
+        <StatCard label={tx("Unresolved")} value={entries.length} icon={FileWarning} />
+        <StatCard label={tx("Doctors Affected")} value={distinctDoctorCount} icon={Users} />
         <StatCard
-          label="Oldest Unresolved"
-          value={oldestEntry ? formatAge(oldestEntry.created_at) : "—"}
+          label={tx("Oldest Unresolved")}
+          value={oldestEntry ? formatAge(oldestEntry.created_at, tx) : "—"}
           icon={Clock}
         />
       </div>

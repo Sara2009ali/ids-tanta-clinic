@@ -55,6 +55,7 @@ async function TodaysScheduleCard({ t, a }: { t: Dictionary["dashboard"]; a: Dic
       </CardHeader>
       <CardContent>
         <TodaysSchedule
+          uiLocale={await getLocale()}
           rows={schedule}
           emptyMessage={a.noAppointmentsDay}
           doctorPrefix={a.doctorPrefix}

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { createCategory, deleteCategory, toggleCategoryActive, updateCategory } from "@/lib/inventory/actions";
 import type { CategoryForManagement } from "@/lib/inventory/queries";
+import { useTx } from "@/components/locale-provider";
 
 function CategoryRow({
   category,
@@ -31,6 +32,7 @@ function CategoryRow({
   canManage: boolean;
   onDeleteRequest: (category: CategoryForManagement) => void;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -81,7 +83,7 @@ function CategoryRow({
               onChange={(event) => setName(event.target.value)}
               disabled={pending}
               aria-invalid={!!error}
-              aria-label="Category name"
+              aria-label={tx("Category name")}
               className="h-8 w-44"
               autoFocus
             />
@@ -93,17 +95,17 @@ function CategoryRow({
       </TableCell>
       <TableCell className="text-muted-foreground">{category.clinic_name ?? "—"}</TableCell>
       <TableCell>
-        <Badge variant={category.is_active ? "secondary" : "outline"}>{category.is_active ? "Active" : "Disabled"}</Badge>
+        <Badge variant={category.is_active ? "secondary" : "outline"}>{category.is_active ? tx("Active") : tx("Disabled")}</Badge>
       </TableCell>
       {canManage && (
         <TableCell>
           <div className="flex items-center justify-end gap-1">
             {editing ? (
               <>
-                <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleSave} aria-label="Save">
+                <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleSave} aria-label={tx("Save")}>
                   {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
                 </Button>
-                <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleCancelEdit} aria-label="Cancel">
+                <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleCancelEdit} aria-label={tx("Cancel")}>
                   <X className="size-3.5" />
                 </Button>
               </>
@@ -114,7 +116,7 @@ function CategoryRow({
                   variant="ghost"
                   disabled={pending}
                   onClick={() => setEditing(true)}
-                  aria-label={`Edit ${category.name}`}
+                  aria-label={tx("Edit {name}", { name: category.name })}
                 >
                   <Pencil className="size-3.5" />
                 </Button>
@@ -123,7 +125,7 @@ function CategoryRow({
                   variant="ghost"
                   disabled={pending}
                   onClick={handleToggle}
-                  aria-label={category.is_active ? `Disable ${category.name}` : `Enable ${category.name}`}
+                  aria-label={category.is_active ? tx("Disable {name}", { name: category.name }) : tx("Enable {name}", { name: category.name })}
                 >
                   {category.is_active ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
                 </Button>
@@ -132,7 +134,7 @@ function CategoryRow({
                   variant="ghost"
                   disabled={pending}
                   onClick={() => onDeleteRequest(category)}
-                  aria-label={`Delete ${category.name}`}
+                  aria-label={tx("Delete {name}", { name: category.name })}
                   className="hover:text-destructive"
                 >
                   <Trash2 className="size-3.5" />
@@ -148,6 +150,7 @@ function CategoryRow({
 
 /** Mirrors ChairsManager exactly — inline create form + table with inline edit/enable-disable/delete. inventory.view-only visitors get the read-only list (no create form, no Actions column). */
 export function CategoriesManager({ categories, canManage }: { categories: CategoryForManagement[]; canManage: boolean }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [newName, setNewName] = useState("");
@@ -163,7 +166,7 @@ export function CategoriesManager({ categories, canManage }: { categories: Categ
       } else {
         setNewName("");
         setCreateError(undefined);
-        toast.success("Category added");
+        toast.success(tx("Category added"));
         router.refresh();
       }
     });
@@ -176,7 +179,7 @@ export function CategoriesManager({ categories, canManage }: { categories: Categ
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`${deleteTarget.name} deleted`);
+        toast.success(tx("{name} deleted", { name: deleteTarget.name }));
         setDeleteTarget(null);
         router.refresh();
       }
@@ -189,14 +192,14 @@ export function CategoriesManager({ categories, canManage }: { categories: Categ
         <form action={handleCreate} className="flex flex-wrap items-end gap-2">
           <div className="space-y-1">
             <Label htmlFor="new_category_name" className="text-xs">
-              New category name
+              {tx("New category name")}
             </Label>
             <Input
               id="new_category_name"
               name="name"
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
-              placeholder="e.g. Consumables"
+              placeholder={tx("e.g. Consumables")}
               aria-invalid={!!createError}
               disabled={pending}
               className="h-8 w-48"
@@ -205,21 +208,21 @@ export function CategoriesManager({ categories, canManage }: { categories: Categ
           </div>
           <Button type="submit" size="sm" disabled={pending}>
             {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-            Add category
+            {tx("Add category")}
           </Button>
         </form>
       )}
 
       {categories.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No categories yet. Add one above.</p>
+        <p className="text-sm text-muted-foreground">{tx("No categories yet. Add one above.")}</p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Clinic</TableHead>
-              <TableHead>Status</TableHead>
-              {canManage && <TableHead className="text-end">Actions</TableHead>}
+              <TableHead>{tx("Name")}</TableHead>
+              <TableHead>{tx("Clinic")}</TableHead>
+              <TableHead>{tx("Status")}</TableHead>
+              {canManage && <TableHead className="text-end">{tx("Actions")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -233,16 +236,15 @@ export function CategoriesManager({ categories, canManage }: { categories: Categ
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {deleteTarget?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Delete")}{" "}{deleteTarget?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the category. It can only be deleted if no products use it — otherwise,
-              disable it instead. This can&apos;t be undone from this UI.
+              {tx("This permanently removes the category. It can only be deleted if no products use it — otherwise, disable it instead. This can't be undone from this UI.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
-              Delete
+              {tx("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

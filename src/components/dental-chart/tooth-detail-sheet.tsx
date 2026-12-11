@@ -14,19 +14,21 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ToothConditionBadge, ToothStatusBadge } from "@/components/dental-chart/tooth-badges";
 import { loadToothDetail, updateToothState, setToothStatus, createToothObservation } from "@/lib/dental-chart/actions";
 import { describeToothEvent } from "@/lib/dental-chart/calculations";
-import { useTranslation } from "@/components/locale-provider";
+import { useTranslation, useLocale } from "@/components/locale-provider";
 import type { ToothCondition, ToothStatus } from "@/types/domain";
 import type { ToothDetail } from "@/lib/dental-chart/queries";
 import type { Dictionary } from "@/lib/i18n/types";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
 const NO_CONDITION = "__none__";
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale), { month: "short", day: "numeric", year: "numeric" });
 }
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function formatDateTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function eventSummary(event: ToothDetail["events"][number], dict: Dictionary["dentalChart"]): string {
@@ -61,6 +63,7 @@ export function ToothDetailSheet({
   onOpenChange: (open: boolean) => void;
   canEdit: boolean;
 }) {
+  const { locale } = useLocale();
   const router = useRouter();
   const { dentalChart: dict } = useTranslation();
   const [pending, startTransition] = useTransition();
@@ -296,7 +299,7 @@ export function ToothDetailSheet({
                                 {record.procedureName}
                               </span>
                               <span className="text-xs text-muted-foreground">
-                                {formatDate(record.performedAt)}
+                                {formatDate(record.performedAt, locale)}
                                 {record.doctorName && ` · ${dict.sheet.doctorPrefix} ${record.doctorName}`}
                               </span>
                             </Link>
@@ -350,7 +353,7 @@ export function ToothDetailSheet({
                             />
                             <p className="text-sm">{eventSummary(event, dict)}</p>
                             <p className="text-xs text-muted-foreground">
-                              {formatDateTime(event.created_at)}
+                              {formatDateTime(event.created_at, locale)}
                               {event.appointment_id && (
                                 <>
                                   {" · "}

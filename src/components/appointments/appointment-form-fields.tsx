@@ -22,7 +22,8 @@ import { DoctorSelect } from "@/components/patients/doctor-select";
 import { ChairSelect } from "@/components/appointments/chair-select";
 import { VisitTypeSelect } from "@/components/appointments/visit-type-select";
 import { PatientPicker, type SelectedPatient } from "@/components/appointments/patient-picker";
-import { useTranslation } from "@/components/locale-provider";
+import { useTranslation, useLocale } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -77,6 +78,7 @@ export function AppointmentFormFields({
   defaultChiefComplaint = "",
   defaultNotes = "",
 }: AppointmentFormFieldsProps) {
+  const { locale } = useLocale();
   const t = useTranslation().appointments.form;
   const [patient, setPatient] = useState<SelectedPatient | null>(defaultPatient);
 
@@ -96,8 +98,8 @@ export function AppointmentFormFields({
     const startDate = new Date(`${scheduledDate}T${scheduledTime}`);
     if (Number.isNaN(startDate.getTime())) return null;
     const endIso = calculateEndTime(startDate.toISOString(), durationMinutes);
-    return new Date(endIso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  }, [scheduledDate, scheduledTime, durationMinutes]);
+    return new Date(endIso).toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
+  }, [scheduledDate, scheduledTime, durationMinutes, locale]);
 
   function handleVisitTypeChange(visitTypeId: string) {
     const visitType = visitTypes.find((item) => item.id === visitTypeId);

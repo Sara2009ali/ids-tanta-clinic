@@ -25,6 +25,7 @@ import { typography } from "@/lib/typography";
 import { interactiveRowCard } from "@/lib/interactive-styles";
 import { cn } from "@/lib/utils";
 import type { StaffProfile } from "@/types/domain";
+import { getTx } from "@/lib/i18n/server";
 
 /**
  * Same route for both audiences, branched at the top — per the approved
@@ -52,6 +53,7 @@ export default async function CompensationPage() {
 }
 
 async function CompensationAdminDashboard() {
+  const tx = await getTx();
   const [summary, doctorTotals, auditEntries, unresolved] = await Promise.all([
     getClinicCompensationSummary(),
     getDoctorsPendingTotals(),
@@ -63,33 +65,33 @@ async function CompensationAdminDashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className={typography.pageTitle}>Compensation</h1>
-          <p className="text-sm text-muted-foreground">Doctor earnings, rates, and settlements.</p>
+          <h1 className={typography.pageTitle}>{tx("Compensation")}</h1>
+          <p className="text-sm text-muted-foreground">{tx("Doctor earnings, rates, and settlements.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" render={<Link href="/compensation/rules" />}>
-            Rules
+            {tx("Rules")}
           </Button>
           <Button variant="outline" render={<Link href="/compensation/unresolved" />}>
-            Unresolved
+            {tx("Unresolved")}
           </Button>
         </div>
       </div>
 
       <div className="space-y-3">
-        <h2 className={typography.eyebrow}>Overview</h2>
+        <h2 className={typography.eyebrow}>{tx("Overview")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Pending" value={formatCurrency(summary.pendingTotal)} icon={Wallet} />
-          <StatCard label="Settled This Month" value={formatCurrency(summary.settledThisMonthTotal)} icon={HandCoins} highlight="gold" />
-          <StatCard label="Unresolved Entries" value={summary.unresolvedCount} icon={FileWarning} />
-          <StatCard label="Active Rules" value={summary.activeRulesCount} icon={AlertCircle} />
+          <StatCard label={tx("Pending")} value={formatCurrency(summary.pendingTotal)} icon={Wallet} />
+          <StatCard label={tx("Settled This Month")} value={formatCurrency(summary.settledThisMonthTotal)} icon={HandCoins} highlight="gold" />
+          <StatCard label={tx("Unresolved Entries")} value={summary.unresolvedCount} icon={FileWarning} />
+          <StatCard label={tx("Active Rules")} value={summary.activeRulesCount} icon={AlertCircle} />
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Doctors with pending earnings</CardTitle>
+            <CardTitle>{tx("Doctors with pending earnings")}</CardTitle>
           </CardHeader>
           <CardContent>
             {doctorTotals.length > 0 ? (
@@ -100,34 +102,34 @@ async function CompensationAdminDashboard() {
                     href={`/compensation/doctors/${doctor.doctorId}`}
                     className={cn(interactiveRowCard, "justify-between text-sm")}
                   >
-                    <span className="font-medium">Dr. {doctor.fullName}</span>
+                    <span className="font-medium">{tx("Dr.")}{" "}{doctor.fullName}</span>
                     <span className="tabular-nums">{formatCurrency(doctor.pendingTotal)}</span>
                   </Link>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No pending earnings right now.</p>
+              <p className="text-sm text-muted-foreground">{tx("No pending earnings right now.")}</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Unresolved compensation</CardTitle>
+            <CardTitle>{tx("Unresolved compensation")}</CardTitle>
           </CardHeader>
           <CardContent>
             {unresolved.length > 0 ? (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  {unresolved.length} payment{unresolved.length === 1 ? "" : "s"} with no matching rate.
+                  {unresolved.length} payment{unresolved.length === 1 ? "" : "s"} {tx("with no matching rate.")}
                 </p>
                 <Button variant="outline" size="sm" render={<Link href="/compensation/unresolved" />}>
-                  Review
+                  {tx("Review")}
                 </Button>
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No unresolved compensation. Every payment has a matching rule.
+                {tx("No unresolved compensation. Every payment has a matching rule.")}
               </p>
             )}
           </CardContent>
@@ -135,7 +137,7 @@ async function CompensationAdminDashboard() {
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium">Recent Activity</h2>
+        <h2 className="mb-2 text-sm font-medium">{tx("Recent Activity")}</h2>
         <CompensationAuditHistory auditEntries={auditEntries} />
       </div>
     </div>
@@ -150,6 +152,7 @@ async function CompensationAdminDashboard() {
  * run, or unresolved-resolve action is reachable from this view at all.
  */
 async function MyCompensationView({ doctor }: { doctor: StaffProfile }) {
+  const tx = await getTx();
   const [summary, earnings, rules, visitTypes, settlements] = await Promise.all([
     getDoctorEarningsSummary(doctor.id),
     // Full ledger, fetched once — the Pending sub-view below and the Statements
@@ -170,8 +173,8 @@ async function MyCompensationView({ doctor }: { doctor: StaffProfile }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className={typography.pageTitle}>My Compensation</h1>
-        <p className="text-sm text-muted-foreground">Your earnings, rates, and settlement statements.</p>
+        <h1 className={typography.pageTitle}>{tx("My Compensation")}</h1>
+        <p className="text-sm text-muted-foreground">{tx("Your earnings, rates, and settlement statements.")}</p>
       </div>
 
       <DoctorCompensationPanel

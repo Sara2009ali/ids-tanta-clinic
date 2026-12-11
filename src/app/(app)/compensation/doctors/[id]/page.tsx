@@ -13,8 +13,10 @@ import { listVisitTypes } from "@/lib/appointments/queries";
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
 export default async function DoctorCompensationDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.COMPENSATION_VIEW);
 
   const { id } = await params;
@@ -45,13 +47,13 @@ export default async function DoctorCompensationDetailPage({ params }: { params:
   return (
     <div className="space-y-6">
       <Breadcrumb
-        items={[{ label: "Compensation", href: "/compensation" }, { label: `Dr. ${doctor.full_name}` }]}
+        items={[{ label: tx("Compensation"), href: "/compensation" }, { label: tx("Dr. {name}", { name: doctor.full_name }) }]}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className={typography.pageTitle}>Dr. {doctor.full_name}</h1>
-          <p className="text-sm text-muted-foreground">Earnings, rates, and settlement statements.</p>
+          <h1 className={typography.pageTitle}>{tx("Dr.")}{" "}{doctor.full_name}</h1>
+          <p className="text-sm text-muted-foreground">{tx("Earnings, rates, and settlement statements.")}</p>
         </div>
         {canManage && <RunSettlementSheet doctorId={doctor.id} doctorName={doctor.full_name} />}
       </div>

@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getTx } from "@/lib/i18n/server";
 
 const SKELETON_ROWS = 6;
 
-export default function UnresolvedCompensationLoading() {
+export default async function UnresolvedCompensationLoading() {
+  const tx = await getTx();
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -27,14 +29,14 @@ export default function UnresolvedCompensationLoading() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Doctor</TableHead>
-              <TableHead>Procedure</TableHead>
-              <TableHead>Invoice</TableHead>
-              <TableHead className="text-right">Payment Amount</TableHead>
-              <TableHead>Age</TableHead>
+              <TableHead>{tx("Date")}</TableHead>
+              <TableHead>{tx("Doctor")}</TableHead>
+              <TableHead>{tx("Procedure")}</TableHead>
+              <TableHead>{tx("Invoice")}</TableHead>
+              <TableHead className="text-right">{tx("Payment Amount")}</TableHead>
+              <TableHead>{tx("Age")}</TableHead>
               <TableHead className="text-right">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{tx("Actions")}</span>
               </TableHead>
             </TableRow>
           </TableHeader>

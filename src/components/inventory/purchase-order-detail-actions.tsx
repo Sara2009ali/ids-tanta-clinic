@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cancelPurchaseOrder } from "@/lib/inventory/actions";
 import type { PurchaseOrderStatus } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 const CANCEL_INELIGIBLE = new Set<PurchaseOrderStatus>(["received", "cancelled"]);
 
@@ -27,6 +28,7 @@ export function PurchaseOrderDetailActions({
   purchaseOrderId: string;
   status: PurchaseOrderStatus;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -39,7 +41,7 @@ export function PurchaseOrderDetailActions({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Purchase order cancelled");
+        toast.success(tx("Purchase order cancelled"));
         setConfirmOpen(false);
         router.refresh();
       }
@@ -50,23 +52,22 @@ export function PurchaseOrderDetailActions({
     <>
       <Button variant="outline" onClick={() => setConfirmOpen(true)}>
         <XCircle className="size-4" />
-        Cancel Order
+        {tx("Cancel Order")}
       </Button>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this purchase order?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Cancel this purchase order?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This marks the order cancelled. Any stock already received stays in inventory — this can&apos;t be
-              undone from this UI.
+              {tx("This marks the order cancelled. Any stock already received stays in inventory — this can't be undone from this UI.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Keep it</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Keep it")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={handleCancel}>
               {pending && <Loader2 className="size-3.5 animate-spin" />}
-              Cancel order
+              {tx("Cancel order")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

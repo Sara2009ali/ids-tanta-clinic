@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { addDays, dateKey, groupByDateKey } from "@/lib/appointments/calendar-dates";
 import type { ScheduleRow } from "@/lib/appointments/queries";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function formatTime(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
 }
 
 /**
@@ -18,6 +20,7 @@ function formatTime(iso: string) {
  * anything about availability or i18n itself.
  */
 export function WeekView({
+  uiLocale,
   rows,
   start,
   locale = "en-US",
@@ -33,6 +36,8 @@ export function WeekView({
   dayAnnotations?: Map<string, ReactNode>;
   /** Days that get a dimmed, non-working-day treatment instead of the plain border. */
   dimmedDateKeys?: Set<string>;
+  /** The viewer's language, for times. */
+  uiLocale: Locale;
 }) {
   const grouped = groupByDateKey(rows);
   const today = dateKey(new Date().toISOString());
@@ -87,7 +92,7 @@ export function WeekView({
                       />
                       <span className="truncate font-medium">{row.patient_name}</span>
                     </div>
-                    <p className="truncate text-muted-foreground">{formatTime(row.scheduled_start)}</p>
+                    <p className="truncate text-muted-foreground">{formatTime(row.scheduled_start, uiLocale)}</p>
                   </div>
                 ))}
               </div>

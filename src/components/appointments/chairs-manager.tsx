@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { createChair, deleteChair, toggleChairActive, updateChair } from "@/lib/appointments/chair-actions";
 import type { ChairForManagement } from "@/lib/appointments/queries";
+import { useTx } from "@/components/locale-provider";
 
 function ChairRow({
   chair,
@@ -31,6 +32,7 @@ function ChairRow({
   order: number;
   onDeleteRequest: (chair: ChairForManagement) => void;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -65,7 +67,7 @@ function ChairRow({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(chair.is_active ? `${chair.label} disabled` : `${chair.label} enabled`);
+        toast.success(chair.is_active ? tx("{label} disabled", { label: chair.label }) : tx("{label} enabled", { label: chair.label }));
         router.refresh();
       }
     });
@@ -82,7 +84,7 @@ function ChairRow({
               onChange={(event) => setLabel(event.target.value)}
               disabled={pending}
               aria-invalid={!!error}
-              aria-label="Chair name"
+              aria-label={tx("Chair name")}
               className="h-8 w-40"
               autoFocus
             />
@@ -94,13 +96,13 @@ function ChairRow({
       </TableCell>
       <TableCell className="text-muted-foreground">{chair.clinic_name ?? "—"}</TableCell>
       <TableCell>
-        <Badge variant={chair.is_active ? "secondary" : "outline"}>{chair.is_active ? "Active" : "Disabled"}</Badge>
+        <Badge variant={chair.is_active ? "secondary" : "outline"}>{chair.is_active ? tx("Active") : tx("Disabled")}</Badge>
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
           {editing ? (
             <>
-              <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleSave} aria-label="Save">
+              <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleSave} aria-label={tx("Save")}>
                 {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
               </Button>
               <Button
@@ -108,7 +110,7 @@ function ChairRow({
                 variant="ghost"
                 disabled={pending}
                 onClick={handleCancelEdit}
-                aria-label="Cancel"
+                aria-label={tx("Cancel")}
               >
                 <X className="size-3.5" />
               </Button>
@@ -120,7 +122,7 @@ function ChairRow({
                 variant="ghost"
                 disabled={pending}
                 onClick={() => setEditing(true)}
-                aria-label={`Edit ${chair.label}`}
+                aria-label={tx("Edit {label}", { label: chair.label })}
               >
                 <Pencil className="size-3.5" />
               </Button>
@@ -129,7 +131,7 @@ function ChairRow({
                 variant="ghost"
                 disabled={pending}
                 onClick={handleToggle}
-                aria-label={chair.is_active ? `Disable ${chair.label}` : `Enable ${chair.label}`}
+                aria-label={chair.is_active ? tx("Disable {label}", { label: chair.label }) : tx("Enable {label}", { label: chair.label })}
               >
                 {chair.is_active ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
               </Button>
@@ -138,7 +140,7 @@ function ChairRow({
                 variant="ghost"
                 disabled={pending}
                 onClick={() => onDeleteRequest(chair)}
-                aria-label={`Delete ${chair.label}`}
+                aria-label={tx("Delete {label}", { label: chair.label })}
                 className="hover:text-destructive"
               >
                 <Trash2 className="size-3.5" />
@@ -158,6 +160,7 @@ function ChairRow({
  * reordering, only listing, create/edit/enable-disable/delete.
  */
 export function ChairsManager({ chairs }: { chairs: ChairForManagement[] }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [newLabel, setNewLabel] = useState("");
@@ -173,7 +176,7 @@ export function ChairsManager({ chairs }: { chairs: ChairForManagement[] }) {
       } else {
         setNewLabel("");
         setCreateError(undefined);
-        toast.success("Chair added");
+        toast.success(tx("Chair added"));
         router.refresh();
       }
     });
@@ -186,7 +189,7 @@ export function ChairsManager({ chairs }: { chairs: ChairForManagement[] }) {
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`${deleteTarget.label} deleted`);
+        toast.success(tx("{label} deleted", { label: deleteTarget.label }));
         setDeleteTarget(null);
         router.refresh();
       }
@@ -198,14 +201,14 @@ export function ChairsManager({ chairs }: { chairs: ChairForManagement[] }) {
       <form action={handleCreate} className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label htmlFor="new_chair_label" className="text-xs">
-            New chair name
+            {tx("New chair name")}
           </Label>
           <Input
             id="new_chair_label"
             name="label"
             value={newLabel}
             onChange={(event) => setNewLabel(event.target.value)}
-            placeholder="e.g. Chair 3"
+            placeholder={tx("e.g. Chair 3")}
             aria-invalid={!!createError}
             disabled={pending}
             className="h-8 w-48"
@@ -214,21 +217,21 @@ export function ChairsManager({ chairs }: { chairs: ChairForManagement[] }) {
         </div>
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-          Add chair
+          {tx("Add chair")}
         </Button>
       </form>
 
       {chairs.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No chairs yet. Add one above.</p>
+        <p className="text-sm text-muted-foreground">{tx("No chairs yet. Add one above.")}</p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-10">Order</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Clinic</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-end">Actions</TableHead>
+              <TableHead className="w-10">{tx("Order")}</TableHead>
+              <TableHead>{tx("Name")}</TableHead>
+              <TableHead>{tx("Clinic")}</TableHead>
+              <TableHead>{tx("Status")}</TableHead>
+              <TableHead className="text-end">{tx("Actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -242,16 +245,15 @@ export function ChairsManager({ chairs }: { chairs: ChairForManagement[] }) {
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {deleteTarget?.label}?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Delete")}{" "}{deleteTarget?.label}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the chair. Past appointments that used it keep every other
-              detail but will show no chair. This can&apos;t be undone from this UI.
+              {tx("This permanently removes the chair. Past appointments that used it keep every other detail but will show no chair. This can't be undone from this UI.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
-              Delete
+              {tx("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

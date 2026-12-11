@@ -19,6 +19,7 @@ import { ProductFormSheet } from "@/components/inventory/product-form-sheet";
 import { deleteProduct, toggleProductActive } from "@/lib/inventory/actions";
 import type { InventoryCategory, InventorySupplier } from "@/types/domain";
 import type { ProductForManagement } from "@/lib/inventory/queries";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * Interactive island for a single product row — extracted out of
@@ -36,6 +37,7 @@ export function ProductRowActions({
   categories: InventoryCategory[];
   suppliers: InventorySupplier[];
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -59,7 +61,7 @@ export function ProductRowActions({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`${product.name} deleted`);
+        toast.success(tx("{name} deleted", { name: product.name }));
         setDeleteOpen(false);
         router.refresh();
       }
@@ -71,14 +73,14 @@ export function ProductRowActions({
       <div className="flex justify-end gap-1">
         <Button variant="ghost" size="sm" disabled={pending} onClick={() => setEditing(true)}>
           <Pencil className="size-3.5" />
-          Edit
+          {tx("Edit")}
         </Button>
         <Button
           variant="ghost"
           size="sm"
           disabled={pending}
           onClick={handleToggle}
-          aria-label={product.is_active ? `Disable ${product.name}` : `Enable ${product.name}`}
+          aria-label={product.is_active ? tx("Disable {name}", { name: product.name }) : tx("Enable {name}", { name: product.name })}
         >
           {product.is_active ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
         </Button>
@@ -87,7 +89,7 @@ export function ProductRowActions({
           size="sm"
           disabled={pending}
           onClick={() => setDeleteOpen(true)}
-          aria-label={`Delete ${product.name}`}
+          aria-label={tx("Delete {name}", { name: product.name })}
           className="hover:text-destructive"
         >
           <Trash2 className="size-3.5" />
@@ -107,17 +109,16 @@ export function ProductRowActions({
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {product.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Delete")}{" "}{product.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the product. It can only be deleted if it has no purchase or movement
-              history — otherwise, disable it instead. This can&apos;t be undone from this UI.
+              {tx("This permanently removes the product. It can only be deleted if it has no purchase or movement history — otherwise, disable it instead. This can't be undone from this UI.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
               {pending && <Loader2 className="size-3.5 animate-spin" />}
-              Delete
+              {tx("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

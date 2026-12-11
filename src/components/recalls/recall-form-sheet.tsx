@@ -27,6 +27,8 @@ import type { DoctorOption } from "@/lib/patients/queries";
 import type { RecallListRow } from "@/lib/recalls/queries";
 import type { VisitType } from "@/types/domain";
 import { localIsoDate } from "@/lib/time/local-date";
+import { useTx } from "@/components/locale-provider";
+import { msg } from "@/lib/i18n/ui-text";
 
 const NO_DOCTOR = "__none__";
 const NO_PROCEDURE = "__none__";
@@ -39,9 +41,9 @@ function addToToday(months: number): string {
 }
 
 const QUICK_FILL_OPTIONS: { label: string; months: number }[] = [
-  { label: "+3 months", months: 3 },
-  { label: "+6 months", months: 6 },
-  { label: "+1 year", months: 12 },
+  { label: msg("+3 months"), months: 3 },
+  { label: msg("+6 months"), months: 6 },
+  { label: msg("+1 year"), months: 12 },
 ];
 
 export interface RecallFormSheetProps {
@@ -66,6 +68,7 @@ export function RecallFormSheet({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: RecallFormSheetProps) {
+  const tx = useTx();
   const router = useRouter();
   const isEdit = !!recall;
   const isControlled = controlledOpen !== undefined;
@@ -126,21 +129,21 @@ export function RecallFormSheet({
       {!isControlled && (
         <DialogTrigger render={<Button className={className} />}>
           <RotateCcw className="size-4" />
-          New Recall
+          {tx("New Recall")}
         </DialogTrigger>
       )}
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit recall" : "New recall"}</DialogTitle>
+          <DialogTitle>{isEdit ? tx("Edit recall") : tx("New recall")}</DialogTitle>
           <DialogDescription>
-            {isEdit ? "Update this follow-up." : "Flag a patient for a clinical follow-up."}
+            {isEdit ? tx("Update this follow-up.") : tx("Flag a patient for a clinical follow-up.")}
           </DialogDescription>
         </DialogHeader>
 
         <form action={handleSubmit} className="space-y-3">
           <div className="space-y-2">
             <Label>
-              Patient
+              {tx("Patient")}
               <span aria-hidden="true" className="text-destructive">
                 *
               </span>
@@ -154,17 +157,17 @@ export function RecallFormSheet({
             )}
           </div>
 
-          <FormField label="Reason" htmlFor="reason" required error={fieldErrors.reason}>
+          <FormField label={tx("Reason")} htmlFor="reason" required error={fieldErrors.reason}>
             <Input
               id="reason"
               name="reason"
               defaultValue={recall?.reason ?? ""}
-              placeholder="e.g. 6-month hygiene recall"
+              placeholder={tx("e.g. 6-month hygiene recall")}
               aria-invalid={!!fieldErrors.reason}
             />
           </FormField>
 
-          <FormField label="Due date" htmlFor="due_date" required error={fieldErrors.due_date}>
+          <FormField label={tx("Due date")} htmlFor="due_date" required error={fieldErrors.due_date}>
             <div className="space-y-2">
               <Input
                 id="due_date"
@@ -181,14 +184,14 @@ export function RecallFormSheet({
                     onClick={() => setDueDate(addToToday(option.months))}
                     className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
-                    {option.label}
+                    {tx(option.label)}
                   </button>
                 ))}
               </div>
             </div>
           </FormField>
 
-          <FormField label="Assigned doctor" htmlFor="doctor_id" description="Optional">
+          <FormField label={tx("Assigned doctor")} htmlFor="doctor_id" description={tx("Optional")}>
             <Select
               items={{ [NO_DOCTOR]: "No doctor assigned", ...Object.fromEntries(doctors.map((d) => [d.id, `Dr. ${d.full_name}`])) }}
               value={doctorId ?? NO_DOCTOR}
@@ -198,17 +201,17 @@ export function RecallFormSheet({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_DOCTOR}>No doctor assigned</SelectItem>
+                <SelectItem value={NO_DOCTOR}>{tx("No doctor assigned")}</SelectItem>
                 {doctors.map((doctor) => (
                   <SelectItem key={doctor.id} value={doctor.id}>
-                    Dr. {doctor.full_name}
+                    {tx("Dr.")}{" "}{doctor.full_name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </FormField>
 
-          <FormField label="Procedure" htmlFor="visit_type_id" description="Optional — tags this recall to a catalog procedure">
+          <FormField label={tx("Procedure")} htmlFor="visit_type_id" description={tx("Optional — tags this recall to a catalog procedure")}>
             <Select
               items={{ [NO_PROCEDURE]: "No procedure", ...Object.fromEntries(visitTypes.map((v) => [v.id, v.name])) }}
               value={visitTypeId ?? NO_PROCEDURE}
@@ -218,7 +221,7 @@ export function RecallFormSheet({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_PROCEDURE}>No procedure</SelectItem>
+                <SelectItem value={NO_PROCEDURE}>{tx("No procedure")}</SelectItem>
                 {visitTypes.map((visitType) => (
                   <SelectItem key={visitType.id} value={visitType.id}>
                     {visitType.name}
@@ -228,15 +231,15 @@ export function RecallFormSheet({
             </Select>
           </FormField>
 
-          <FormField label="Notes" htmlFor="notes" description="Optional">
+          <FormField label={tx("Notes")} htmlFor="notes" description={tx("Optional")}>
             <Textarea id="notes" name="notes" rows={2} defaultValue={recall?.notes ?? ""} />
           </FormField>
 
           <DialogFooter className="pt-2">
-            <DialogClose render={<Button type="button" variant="outline" disabled={pending} />}>Cancel</DialogClose>
+            <DialogClose render={<Button type="button" variant="outline" disabled={pending} />}>{tx("Cancel")}</DialogClose>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              {isEdit ? "Save changes" : "Create recall"}
+              {isEdit ? tx("Save changes") : tx("Create recall")}
             </Button>
           </DialogFooter>
         </form>

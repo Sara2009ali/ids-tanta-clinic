@@ -26,13 +26,16 @@ import type { RecallListRow } from "@/lib/recalls/queries";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { VisitType } from "@/types/domain";
 import { EnumLabel } from "@/components/enum-label";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(intlLocale(locale), { year: "numeric", month: "short", day: "numeric" });
 }
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function formatDateTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function RecallCard({
@@ -46,6 +49,7 @@ function RecallCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const tx = useTx();
   const overdue = isRecallOverdue(recall);
 
   return (
@@ -58,13 +62,13 @@ function RecallCard({
       <div className="flex flex-wrap items-center gap-1.5">
         <RecallStatusActions recallId={recall.id} status={recall.status} dueDate={recall.due_date} canEdit={canEdit} />
         <Badge variant="secondary" className={overdue ? "text-destructive" : undefined}>
-          Due {formatDate(recall.due_date)}
+          {tx("Due")}{" "}{formatDate(recall.due_date, tx.locale)}
         </Badge>
-        {recall.doctor_name && <Badge variant="outline">Dr. {recall.doctor_name}</Badge>}
+        {recall.doctor_name && <Badge variant="outline">{tx("Dr.")}{" "}{recall.doctor_name}</Badge>}
         {recall.appointment_scheduled_start && (
           <Badge variant="outline">
             <CalendarClock className="size-3" />
-            {formatDateTime(recall.appointment_scheduled_start)}
+            {formatDateTime(recall.appointment_scheduled_start, tx.locale)}
             {recall.appointment_status && (
               <>
                 {" ("}
@@ -82,12 +86,12 @@ function RecallCard({
         <div className="flex items-center justify-end gap-1 border-t border-border pt-2">
           <Button variant="ghost" size="sm" onClick={onEdit}>
             <Pencil className="size-3.5" />
-            Edit
+            {tx("Edit")}
           </Button>
           {canDeleteRecall(recall.status) && (
             <Button variant="ghost" size="sm" className="hover:text-destructive" onClick={onDelete}>
               <Trash2 className="size-3.5" />
-              Remove
+              {tx("Remove")}
             </Button>
           )}
         </div>
@@ -117,6 +121,7 @@ export function PatientRecallsList({
   visitTypes: VisitType[];
   canEdit: boolean;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [createOpen, setCreateOpen] = useState(false);
@@ -129,7 +134,7 @@ export function PatientRecallsList({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Recall deleted");
+        toast.success(tx("Recall deleted"));
         setDeletingId(null);
         router.refresh();
       }
@@ -142,20 +147,20 @@ export function PatientRecallsList({
         <div className="flex justify-end">
           <Button size="sm" onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" />
-            New Recall
+            {tx("New Recall")}
           </Button>
         </div>
       )}
 
       {recalls.length === 0 ? (
         <EmptyState
-          title="No recalls for this patient"
-          description="Flag a follow-up — a hygiene recall, a post-op review, anything that needs a future visit."
+          title={tx("No recalls for this patient")}
+          description={tx("Flag a follow-up — a hygiene recall, a post-op review, anything that needs a future visit.")}
           action={
             canEdit ? (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
                 <Plus className="size-4" />
-                New Recall
+                {tx("New Recall")}
               </Button>
             ) : undefined
           }
@@ -197,16 +202,16 @@ export function PatientRecallsList({
       <AlertDialog open={!!deletingId} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this recall?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Delete this recall?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes it. It&apos;s only offered while the recall is still due.
+              {tx("This permanently removes it. It's only offered while the recall is still due.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={() => deletingId && handleDelete(deletingId)}>
               {pending && <Loader2 className="size-3.5 animate-spin" />}
-              Delete
+              {tx("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

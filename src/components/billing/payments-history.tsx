@@ -22,9 +22,12 @@ import { formatCurrency } from "@/lib/billing/format";
 import { type Payment } from "@/types/domain";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EnumLabel } from "@/components/enum-label";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatTimestamp(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+function formatTimestamp(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -42,6 +45,7 @@ export function PaymentsHistory({
   payments: Payment[];
   canEdit: boolean;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [voidingId, setVoidingId] = useState<string | null>(null);
@@ -52,7 +56,7 @@ export function PaymentsHistory({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Payment voided");
+        toast.success(tx("Payment voided"));
         setVoidingId(null);
         router.refresh();
       }
@@ -61,7 +65,7 @@ export function PaymentsHistory({
 
   if (payments.length === 0) {
     return (
-      <EmptyState title={"No payments recorded yet."} />
+      <EmptyState title={tx("No payments recorded yet.")} />
     );
   }
 
@@ -71,12 +75,12 @@ export function PaymentsHistory({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Type</TableHead>
-              <TableHead>Method</TableHead>
-              <TableHead>Reference</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Date</TableHead>
-              {canEdit && <TableHead className="text-end">Actions</TableHead>}
+              <TableHead>{tx("Type")}</TableHead>
+              <TableHead>{tx("Method")}</TableHead>
+              <TableHead>{tx("Reference")}</TableHead>
+              <TableHead className="text-right">{tx("Amount")}</TableHead>
+              <TableHead>{tx("Date")}</TableHead>
+              {canEdit && <TableHead className="text-end">{tx("Actions")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -90,7 +94,7 @@ export function PaymentsHistory({
                 <TableCell><EnumLabel kind="paymentMethod" value={payment.method} /></TableCell>
                 <TableCell className="text-muted-foreground">{payment.reference || "—"}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatCurrency(Number(payment.amount))}</TableCell>
-                <TableCell className="text-muted-foreground">{formatTimestamp(payment.paid_at)}</TableCell>
+                <TableCell className="text-muted-foreground">{formatTimestamp(payment.paid_at, tx.locale)}</TableCell>
                 {canEdit && (
                   <TableCell className="text-end">
                     {payment.type === "payment" && (
@@ -101,7 +105,7 @@ export function PaymentsHistory({
                         onClick={() => setVoidingId(payment.id)}
                       >
                         <Undo2 className="size-3.5" />
-                        Void
+                        {tx("Void")}
                       </Button>
                     )}
                   </TableCell>
@@ -115,21 +119,20 @@ export function PaymentsHistory({
       <AlertDialog open={!!voidingId} onOpenChange={(open) => !open && setVoidingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Void this payment?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Void this payment?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This corrects a mistaken entry — the payment is removed from the invoice&apos;s totals
-              entirely. If money genuinely needs to go back to the patient, use Refund instead.
+              {tx("This corrects a mistaken entry — the payment is removed from the invoice's totals entirely. If money genuinely needs to go back to the patient, use Refund instead.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={pending}
               onClick={() => voidingId && handleVoid(voidingId)}
             >
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Void payment
+              {tx("Void payment")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

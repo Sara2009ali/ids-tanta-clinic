@@ -1,16 +1,19 @@
 import { cn } from "@/lib/utils";
 import { addDays, dateKey, groupByDateKey } from "@/lib/appointments/calendar-dates";
 import type { ScheduleRow } from "@/lib/appointments/queries";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
 const MAX_VISIBLE_PER_DAY = 3;
 const DEFAULT_WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function formatTime(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
 }
 
 /** `start` must be the grid-start Sunday returned by `getViewRange("month", anchor).start`. */
 export function MonthView({
+  uiLocale,
   rows,
   start,
   anchor,
@@ -21,6 +24,8 @@ export function MonthView({
   anchor: Date;
   /** Sun..Sat, defaults to English — pass the translated labels from the (localized) caller page. */
   weekdayLabels?: string[];
+  /** The viewer's language, for times. */
+  uiLocale: Locale;
 }) {
   const grouped = groupByDateKey(rows);
   const today = dateKey(new Date().toISOString());
@@ -71,7 +76,7 @@ export function MonthView({
                       aria-hidden
                     />
                     <span className="truncate">
-                      {formatTime(row.scheduled_start)} {row.patient_name}
+                      {formatTime(row.scheduled_start, uiLocale)} {row.patient_name}
                     </span>
                   </div>
                 ))}

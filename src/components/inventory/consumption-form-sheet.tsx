@@ -12,9 +12,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createConsumption } from "@/lib/inventory/actions";
 import type { InventoryProduct } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 /** Manual consumption logging — gated by clinical.edit, not inventory.manage (the approved architecture's one permission-reuse decision: this is a clinical action performed by the doctor). No automatic treatment integration; quantity is always entered as a positive "amount used," negated internally. */
 export function ConsumptionFormSheet({ products, defaultProductId }: { products: InventoryProduct[]; defaultProductId?: string }) {
+  const tx = useTx();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -39,7 +41,7 @@ export function ConsumptionFormSheet({ products, defaultProductId }: { products:
         toast.error(result.error);
         setFieldErrors(result.fieldErrors ?? {});
       } else {
-        toast.success("Consumption recorded");
+        toast.success(tx("Consumption recorded"));
         setOpen(false);
         resetForm();
         router.refresh();
@@ -57,25 +59,25 @@ export function ConsumptionFormSheet({ products, defaultProductId }: { products:
     >
       <SheetTrigger render={<Button variant="outline" />}>
         <Stethoscope className="size-4" />
-        Log Consumption
+        {tx("Log Consumption")}
       </SheetTrigger>
       <SheetContent className="sm:max-w-md" side="right">
         <SheetHeader>
-          <SheetTitle>Log Consumption</SheetTitle>
-          <SheetDescription>Record supplies used during patient care.</SheetDescription>
+          <SheetTitle>{tx("Log Consumption")}</SheetTitle>
+          <SheetDescription>{tx("Record supplies used during patient care.")}</SheetDescription>
         </SheetHeader>
 
         <form action={handleSubmit} className="flex flex-1 flex-col gap-4 overflow-y-auto px-5">
           {!defaultProductId && (
             <div className="space-y-2">
-              <Label>Product *</Label>
+              <Label>{tx("Product *")}</Label>
               <Select
                 items={Object.fromEntries(products.map((p) => [p.id, p.name]))}
                 value={productId}
                 onValueChange={(v) => v && setProductId(v)}
               >
                 <SelectTrigger className="w-full" aria-invalid={!!fieldErrors.product_id}>
-                  <SelectValue placeholder="Select a product" />
+                  <SelectValue placeholder={tx("Select a product")} />
                 </SelectTrigger>
                 <SelectContent>
                   {products.map((product) => (
@@ -94,7 +96,7 @@ export function ConsumptionFormSheet({ products, defaultProductId }: { products:
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="consumption_quantity">Quantity used *</Label>
+            <Label htmlFor="consumption_quantity">{tx("Quantity used *")}</Label>
             <Input
               id="consumption_quantity"
               name="quantity"
@@ -113,7 +115,7 @@ export function ConsumptionFormSheet({ products, defaultProductId }: { products:
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="consumption_notes">Notes</Label>
+            <Label htmlFor="consumption_notes">{tx("Notes")}</Label>
             <Textarea
               id="consumption_notes"
               name="notes"
@@ -124,10 +126,10 @@ export function ConsumptionFormSheet({ products, defaultProductId }: { products:
           </div>
 
           <div className="mt-auto flex justify-end gap-2 pt-2 pb-4">
-            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>Cancel</SheetClose>
+            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>{tx("Cancel")}</SheetClose>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Record consumption
+              {tx("Record consumption")}
             </Button>
           </div>
         </form>

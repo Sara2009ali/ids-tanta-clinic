@@ -11,6 +11,7 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { EmptyState } from "@/components/ui/empty-state";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { getTx } from "@/lib/i18n/server";
 
 /**
  * A thin Reports lens over Compensation's own numbers — every figure here
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
  * phase was explicitly not authorized to make.
  */
 export default async function CompensationReportPage() {
+  const tx = await getTx();
   await requirePermission([PERMISSIONS.REPORTS_VIEW, PERMISSIONS.COMPENSATION_VIEW]);
 
   const [summary, doctorTotals] = await Promise.all([getClinicCompensationSummary(), getDoctorsPendingTotals()]);
@@ -30,34 +32,34 @@ export default async function CompensationReportPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <BackLink href="/reports" label="Reports" />
-          <h1 className={cn("mt-1", typography.pageTitle)}>Compensation</h1>
-          <p className="text-sm text-muted-foreground">This month&apos;s clinic-wide compensation summary.</p>
+          <BackLink href="/reports" label={tx("Reports")} />
+          <h1 className={cn("mt-1", typography.pageTitle)}>{tx("Compensation")}</h1>
+          <p className="text-sm text-muted-foreground">{tx("This month's clinic-wide compensation summary.")}</p>
         </div>
         <Button variant="outline" render={<Link href="/compensation" />}>
-          Open Compensation
+          {tx("Open Compensation")}
           <ArrowRight className="size-4 rtl:rotate-180" />
         </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Pending" value={formatCurrency(summary.pendingTotal)} icon={Wallet} />
-        <StatCard label="Settled This Month" value={formatCurrency(summary.settledThisMonthTotal)} icon={HandCoins} />
-        <StatCard label="Unresolved Entries" value={summary.unresolvedCount} icon={FileWarning} />
-        <StatCard label="Active Rules" value={summary.activeRulesCount} icon={AlertCircle} />
+        <StatCard label={tx("Pending")} value={formatCurrency(summary.pendingTotal)} icon={Wallet} />
+        <StatCard label={tx("Settled This Month")} value={formatCurrency(summary.settledThisMonthTotal)} icon={HandCoins} />
+        <StatCard label={tx("Unresolved Entries")} value={summary.unresolvedCount} icon={FileWarning} />
+        <StatCard label={tx("Active Rules")} value={summary.activeRulesCount} icon={AlertCircle} />
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium">Doctors with pending earnings</h2>
+        <h2 className="mb-2 text-sm font-medium">{tx("Doctors with pending earnings")}</h2>
         {doctorTotals.length === 0 ? (
-          <EmptyState title={"No pending earnings right now."} />
+          <EmptyState title={tx("No pending earnings right now.")} />
         ) : (
           <div className="overflow-hidden rounded-xl border border-border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Doctor</TableHead>
-                  <TableHead className="text-right">Pending</TableHead>
+                  <TableHead>{tx("Doctor")}</TableHead>
+                  <TableHead className="text-right">{tx("Pending")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -65,7 +67,7 @@ export default async function CompensationReportPage() {
                   <TableRow key={doctor.doctorId}>
                     <TableCell>
                       <Link href={`/compensation/doctors/${doctor.doctorId}`} className="hover:underline">
-                        Dr. {doctor.fullName}
+                        {tx("Dr.")}{" "}{doctor.fullName}
                       </Link>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{formatCurrency(doctor.pendingTotal)}</TableCell>

@@ -11,9 +11,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { createTreatmentRecord } from "@/lib/treatments/actions";
 import { ToothSelect } from "@/components/dental-chart/tooth-select";
 import type { VisitType } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 /** Record-treatment entry point — embedded directly in AppointmentEditSheet's Treatment tab, not a separate Sheet, so there's exactly one place to edit an appointment and one place to record what happened during it. */
 export function TreatmentRecordForm({ appointmentId, visitTypes }: { appointmentId: string; visitTypes: VisitType[] }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [visitTypeId, setVisitTypeId] = useState("");
@@ -36,7 +38,7 @@ export function TreatmentRecordForm({ appointmentId, visitTypes }: { appointment
         setNotes("");
         setToothId(null);
         setError(undefined);
-        toast.success("Treatment recorded");
+        toast.success(tx("Treatment recorded"));
         router.refresh();
       }
     });
@@ -45,14 +47,14 @@ export function TreatmentRecordForm({ appointmentId, visitTypes }: { appointment
   return (
     <form action={handleSubmit} className="space-y-3 rounded-xl border border-border p-3">
       <div className="space-y-1.5">
-        <Label htmlFor="treatment_visit_type_id">Procedure performed *</Label>
+        <Label htmlFor="treatment_visit_type_id">{tx("Procedure performed *")}</Label>
         <Select
           items={Object.fromEntries(visitTypes.map((vt) => [vt.id, vt.name]))}
           value={visitTypeId}
           onValueChange={(v) => v && setVisitTypeId(v)}
         >
           <SelectTrigger id="treatment_visit_type_id" className="w-full" aria-invalid={!!error}>
-            <SelectValue placeholder="Select a procedure" />
+            <SelectValue placeholder={tx("Select a procedure")} />
           </SelectTrigger>
           <SelectContent>
             {visitTypes.map((visitType) => (
@@ -70,17 +72,17 @@ export function TreatmentRecordForm({ appointmentId, visitTypes }: { appointment
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="treatment_tooth_id">Tooth</Label>
+        <Label htmlFor="treatment_tooth_id">{tx("Tooth")}</Label>
         <ToothSelect id="treatment_tooth_id" value={toothId} onValueChange={setToothId} />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="treatment_notes">Notes</Label>
+        <Label htmlFor="treatment_notes">{tx("Notes")}</Label>
         <Textarea
           id="treatment_notes"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          placeholder="What was done, materials used, follow-up needed..."
+          placeholder={tx("What was done, materials used, follow-up needed...")}
           rows={3}
         />
       </div>
@@ -88,7 +90,7 @@ export function TreatmentRecordForm({ appointmentId, visitTypes }: { appointment
       <div className="flex justify-end">
         <Button type="submit" size="sm" disabled={pending || !visitTypeId}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-          Record treatment
+          {tx("Record treatment")}
         </Button>
       </div>
     </form>

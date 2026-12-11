@@ -15,6 +15,8 @@ import { getBillingDashboardCounts, searchInvoices } from "@/lib/billing/queries
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { listVisitTypes } from "@/lib/appointments/queries";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
 
 /**
  * Overview KPIs and Recent Invoices each get their own Suspense boundary so
@@ -23,30 +25,32 @@ import { listVisitTypes } from "@/lib/appointments/queries";
  * getBillingDashboardCounts()'s 4-query fan-out or the invoice list.
  */
 async function BillingOverviewCards() {
+  const tx = await getTx();
   const counts = await getBillingDashboardCounts();
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <StatCard label="Outstanding Balance" value={formatCurrency(counts.outstandingTotal)} icon={AlertCircle} />
-      <StatCard label="Paid This Month" value={formatCurrency(counts.paidThisMonth)} icon={Wallet} highlight="gold" />
-      <StatCard label="Unpaid Invoices" value={counts.unpaidCount} icon={FileText} />
-      <StatCard label="Draft Invoices" value={counts.draftCount} icon={FilePlus2} />
+      <StatCard label={tx("Outstanding Balance")} value={formatCurrency(counts.outstandingTotal)} icon={AlertCircle} />
+      <StatCard label={tx("Paid This Month")} value={formatCurrency(counts.paidThisMonth)} icon={Wallet} highlight="gold" />
+      <StatCard label={tx("Unpaid Invoices")} value={counts.unpaidCount} icon={FileText} />
+      <StatCard label={tx("Draft Invoices")} value={counts.draftCount} icon={FilePlus2} />
     </div>
   );
 }
 
 async function RecentInvoicesCard() {
+  const tx = await getTx();
   const recent = await searchInvoices({ pageSize: 8 });
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Recent Invoices</CardTitle>
+        <CardTitle className="text-base">{tx("Recent Invoices")}</CardTitle>
       </CardHeader>
       <CardContent>
         {recent.rows.length === 0 ? (
           <EmptyState
             illustration="documents"
-            title="No invoices yet"
-            description="Invoices you create will appear here, with quick access to their payment history."
+            title={tx("No invoices yet")}
+            description={tx("Invoices you create will appear here, with quick access to their payment history.")}
             className="border-none py-8"
           />
         ) : (
@@ -57,7 +61,7 @@ async function RecentInvoicesCard() {
                   <p className="truncate text-sm font-medium">
                     {row.invoice_number} · {row.patient_name}
                   </p>
-                  <p className="text-xs text-muted-foreground">{new Date(row.issued_date).toLocaleDateString()}</p>
+                  <p className="text-xs text-muted-foreground">{new Date(row.issued_date).toLocaleDateString(intlLocale(tx.locale))}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className="text-sm tabular-nums text-foreground">{formatCurrency(row.total)}</span>
@@ -98,6 +102,7 @@ function RecentInvoicesSkeleton() {
 }
 
 export default async function BillingDashboardPage() {
+  const tx = await getTx();
   // Hard-gated, unlike /appointments or /reception — billing.view isn't
   // granted to every role (dentist/assistant hold neither billing.view nor
   // billing.edit in 0007_reapply_rbac.sql), and RLS alone would otherwise
@@ -112,20 +117,20 @@ export default async function BillingDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className={typography.pageTitle}>Billing</h1>
-          <p className="text-sm text-muted-foreground">Invoices, payments, and outstanding balances.</p>
+          <h1 className={typography.pageTitle}>{tx("Billing")}</h1>
+          <p className="text-sm text-muted-foreground">{tx("Invoices, payments, and outstanding balances.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" render={<Link href="/billing/invoices" />}>
             <FileText className="size-4" />
-            All Invoices
+            {tx("All Invoices")}
           </Button>
           {canEdit && <InvoiceFormSheet visitTypes={visitTypes} />}
         </div>
       </div>
 
       <div className="space-y-3">
-        <h2 className={typography.eyebrow}>Overview</h2>
+        <h2 className={typography.eyebrow}>{tx("Overview")}</h2>
         <Suspense fallback={<StatCardsSkeleton />}>
           <BillingOverviewCards />
         </Suspense>

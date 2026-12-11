@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/billing/format";
 import type { DoctorEarningsSummary } from "@/lib/compensation/queries";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { CompensationRule, DoctorEarning, DoctorSettlement, VisitType } from "@/types/domain";
+import { getTx } from "@/lib/i18n/server";
 
 /**
  * One doctor's compensation — stat cards plus Pending/All Earnings/Rates/
@@ -18,7 +19,7 @@ import type { CompensationRule, DoctorEarning, DoctorSettlement, VisitType } fro
  * filtering for admin) and in whether `canManage` is ever true (only the
  * admin path can pass true) — this component just renders what it's given.
  */
-export function DoctorCompensationPanel({
+export async function DoctorCompensationPanel({
   summary,
   earnings,
   rules,
@@ -35,23 +36,24 @@ export function DoctorCompensationPanel({
   doctorOptions: DoctorOption[];
   canManage: boolean;
 }) {
+  const tx = await getTx();
   const pendingEarnings = earnings.filter((entry) => !entry.settlement_id);
   const activeRules = rules.filter((rule) => !rule.effective_to);
 
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Pending" value={formatCurrency(summary.pendingTotal)} icon={Wallet} />
-        <StatCard label="Settled (Lifetime)" value={formatCurrency(summary.settledTotal)} icon={HandCoins} />
-        <StatCard label="Unresolved" value={summary.unresolvedCount} icon={FileWarning} />
+        <StatCard label={tx("Pending")} value={formatCurrency(summary.pendingTotal)} icon={Wallet} />
+        <StatCard label={tx("Settled (Lifetime)")} value={formatCurrency(summary.settledTotal)} icon={HandCoins} />
+        <StatCard label={tx("Unresolved")} value={summary.unresolvedCount} icon={FileWarning} />
       </div>
 
       <Tabs defaultValue="pending">
         <TabsList>
-          <TabsTrigger value="pending">Pending</TabsTrigger>
-          <TabsTrigger value="all">All Earnings</TabsTrigger>
-          <TabsTrigger value="rates">Rates</TabsTrigger>
-          <TabsTrigger value="statements">Statements</TabsTrigger>
+          <TabsTrigger value="pending">{tx("Pending")}</TabsTrigger>
+          <TabsTrigger value="all">{tx("All Earnings")}</TabsTrigger>
+          <TabsTrigger value="rates">{tx("Rates")}</TabsTrigger>
+          <TabsTrigger value="statements">{tx("Statements")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pending" className="pt-6">
@@ -59,7 +61,7 @@ export function DoctorCompensationPanel({
             earnings={pendingEarnings}
             rules={rules}
             visitTypes={visitTypes}
-            emptyMessage="No pending earnings right now."
+            emptyMessage={tx("No pending earnings right now.")}
           />
         </TabsContent>
 
@@ -68,15 +70,15 @@ export function DoctorCompensationPanel({
             earnings={earnings}
             rules={rules}
             visitTypes={visitTypes}
-            emptyMessage="No compensation activity yet."
+            emptyMessage={tx("No compensation activity yet.")}
           />
         </TabsContent>
 
         <TabsContent value="rates" className="pt-6">
           <Tabs defaultValue="active">
             <TabsList>
-              <TabsTrigger value="active">Active</TabsTrigger>
-              <TabsTrigger value="history">History</TabsTrigger>
+              <TabsTrigger value="active">{tx("Active")}</TabsTrigger>
+              <TabsTrigger value="history">{tx("History")}</TabsTrigger>
             </TabsList>
             <TabsContent value="active" className="pt-6">
               <CompensationRulesTable

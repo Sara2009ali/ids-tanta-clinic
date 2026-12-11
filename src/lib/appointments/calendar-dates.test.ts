@@ -125,14 +125,21 @@ describe("dateKey / groupByDateKey", () => {
 
 describe("formatViewLabel", () => {
   it("day: full weekday/month/day/year", () => {
-    expect(formatViewLabel("day", new Date("2026-07-15T00:00:00"))).toBe("Wednesday, July 15, 2026");
+    expect(formatViewLabel("day", new Date("2026-07-15T00:00:00"), "en")).toBe("Wednesday, July 15, 2026");
   });
 
   it("week: short month/day range with a single trailing year", () => {
-    expect(formatViewLabel("week", new Date("2026-07-15T00:00:00"))).toBe("Jul 12 – Jul 18, 2026");
+    expect(formatViewLabel("week", new Date("2026-07-15T00:00:00"), "en")).toBe("Jul 12 – Jul 18, 2026");
   });
 
   it("month: month name and year", () => {
-    expect(formatViewLabel("month", new Date("2026-07-15T00:00:00"))).toBe("July 2026");
+    expect(formatViewLabel("month", new Date("2026-07-15T00:00:00"), "en")).toBe("July 2026");
+  });
+
+  it("Arabic: Arabic month names with Latin digits", () => {
+    const label = formatViewLabel("month", new Date("2026-07-15T00:00:00"), "ar");
+    expect(label).toContain("يوليو");
+    expect(label).toContain("2026");
+    expect(label).not.toMatch(/[A-Za-z]/);
   });
 });

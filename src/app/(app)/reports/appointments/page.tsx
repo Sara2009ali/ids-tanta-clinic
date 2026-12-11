@@ -16,13 +16,16 @@ import { cn } from "@/lib/utils";
 import { EnumLabel } from "@/components/enum-label";
 import { enumLabels } from "@/lib/i18n/enum-labels";
 import { getLocale } from "@/lib/i18n/server";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+function formatDateTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), { dateStyle: "medium", timeStyle: "short" });
 }
 
 export default async function AppointmentsReportPage({
@@ -30,6 +33,7 @@ export default async function AppointmentsReportPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission([PERMISSIONS.REPORTS_VIEW, PERMISSIONS.APPOINTMENTS_VIEW]);
   const statusLabels = enumLabels(await getLocale()).appointmentStatus;
 
@@ -61,23 +65,23 @@ export default async function AppointmentsReportPage({
   return (
     <div className="space-y-6">
       <div>
-        <BackLink href="/reports" label="Reports" />
-        <h1 className={cn("mt-1", typography.pageTitle)}>Appointments</h1>
-        <p className="text-sm text-muted-foreground">Volume, cancellations, and no-shows.</p>
+        <BackLink href="/reports" label={tx("Reports")} />
+        <h1 className={cn("mt-1", typography.pageTitle)}>{tx("Appointments")}</h1>
+        <p className="text-sm text-muted-foreground">{tx("Volume, cancellations, and no-shows.")}</p>
       </div>
 
       <ReportDateRangeFilter basePath="/reports/appointments" value={range} />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Appointments" value={schedule.length} icon={CalendarDays} />
-        <StatCard label="Cancelled" value={cancellationStats.cancelledCount} icon={XCircle} />
-        <StatCard label="No-shows" value={cancellationStats.noShowCount} icon={UserX} hint={`${cancellationRate}% of appointments`} />
+        <StatCard label={tx("Appointments")} value={schedule.length} icon={CalendarDays} />
+        <StatCard label={tx("Cancelled")} value={cancellationStats.cancelledCount} icon={XCircle} />
+        <StatCard label={tx("No-shows")} value={cancellationStats.noShowCount} icon={UserX} hint={tx("{cancellationRate}% of appointments", { cancellationRate: cancellationRate })} />
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium">By status</h2>
+        <h2 className="mb-2 text-sm font-medium">{tx("By status")}</h2>
         {schedule.length === 0 ? (
-          <EmptyState title={"No appointments in this period."} />
+          <EmptyState title={tx("No appointments in this period.")} />
         ) : (
           <div className="space-y-4">
             <CategoryBarChart
@@ -89,8 +93,8 @@ export default async function AppointmentsReportPage({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Count</TableHead>
+                    <TableHead>{tx("Status")}</TableHead>
+                    <TableHead className="text-right">{tx("Count")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -110,24 +114,24 @@ export default async function AppointmentsReportPage({
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium">Cancellations &amp; no-shows</h2>
+        <h2 className="mb-2 text-sm font-medium">{tx("Cancellations & no-shows")}</h2>
         {cancellationHistory.length === 0 ? (
-          <EmptyState title={"No cancellations or no-shows in this period."} />
+          <EmptyState title={tx("No cancellations or no-shows in this period.")} />
         ) : (
           <div className="overflow-hidden rounded-xl border border-border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>When</TableHead>
-                  <TableHead>Outcome</TableHead>
-                  <TableHead>Reason</TableHead>
+                  <TableHead>{tx("When")}</TableHead>
+                  <TableHead>{tx("Outcome")}</TableHead>
+                  <TableHead>{tx("Reason")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {cancellationHistory.map((row, i) => (
                   <TableRow key={`${row.appointmentId}-${i}`}>
-                    <TableCell className="text-muted-foreground">{formatDateTime(row.changedAt)}</TableCell>
-                    <TableCell>{row.toStatus === "no_show" ? "No-show" : "Cancelled"}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatDateTime(row.changedAt, tx.locale)}</TableCell>
+                    <TableCell>{row.toStatus === "no_show" ? tx("No-show") : tx("Cancelled")}</TableCell>
                     <TableCell className="text-muted-foreground">{row.note ?? "—"}</TableCell>
                   </TableRow>
                 ))}

@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { cardHoverLift } from "@/lib/interactive-styles";
 import { cn } from "@/lib/utils";
 import { EnumLabel } from "@/components/enum-label";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
 /** Exported so other appointment-status displays (e.g. PatientTimeline) use the exact same colors instead of re-declaring this map. */
 export const STATUS_BADGE_VARIANT: Record<
@@ -24,11 +26,12 @@ export const STATUS_BADGE_VARIANT: Record<
   no_show: "destructive",
 };
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function formatTime(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
 }
 
 export function TodaysSchedule({
+  uiLocale,
   rows,
   emptyMessage = "No appointments scheduled for today.",
   doctorPrefix = "Dr.",
@@ -46,6 +49,8 @@ export function TodaysSchedule({
   highPriorityLabel?: string;
   /** Optional per-row actions slot (Reception Workspace, Appointments day view). Omitted everywhere else — same look as before. The whole row is a link to the patient's profile when this is absent; when present, only the patient's name links there instead, since a Link can't safely wrap the interactive buttons this slot renders. */
   renderActions?: (row: ScheduleRow) => ReactNode;
+  /** The viewer's language, for times. */
+  uiLocale: Locale;
 }) {
   if (rows.length === 0) {
     return (
@@ -88,7 +93,7 @@ export function TodaysSchedule({
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <span className="text-sm tabular-nums text-foreground">
-                {formatTime(row.scheduled_start)}–{formatTime(row.scheduled_end)}
+                {formatTime(row.scheduled_start, uiLocale)}–{formatTime(row.scheduled_end, uiLocale)}
               </span>
               <Badge variant={STATUS_BADGE_VARIANT[row.status]}><EnumLabel kind="appointmentStatus" value={row.status} /></Badge>
             </div>

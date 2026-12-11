@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildVisitTypesHref, type VisitTypesQueryParams } from "@/components/procedures/visit-types-query-params";
+import { useTx } from "@/components/locale-provider";
 
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
 
 export function VisitTypesFilters({ value }: { value: VisitTypesQueryParams }) {
+  const tx = useTx();
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -45,7 +47,7 @@ export function VisitTypesFilters({ value }: { value: VisitTypesQueryParams }) {
       <SearchInput
         value={searchText}
         onChange={handleSearchChange}
-        placeholder="Search procedures..."
+        placeholder={tx("Search procedures...")}
         className="sm:min-w-56 sm:max-w-sm sm:flex-1"
       />
 
@@ -58,9 +60,9 @@ export function VisitTypesFilters({ value }: { value: VisitTypesQueryParams }) {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All statuses</SelectItem>
-          <SelectItem value="active">Active</SelectItem>
-          <SelectItem value="inactive">Disabled</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All statuses")}</SelectItem>
+          <SelectItem value="active">{tx("Active")}</SelectItem>
+          <SelectItem value="inactive">{tx("Disabled")}</SelectItem>
         </SelectContent>
       </Select>
     </div>

@@ -9,13 +9,12 @@ import { RateSnapshotDisclosure } from "@/components/compensation/rate-snapshot-
 import { formatCurrency } from "@/lib/billing/format";
 import type { CompensationEntryType, CompensationRule, DoctorEarning, VisitType } from "@/types/domain";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useTx } from "@/components/locale-provider";
+import { msg } from "@/lib/i18n/ui-text";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
+import { useEnumLabels } from "@/components/enum-label";
 
-const ENTRY_TYPE_LABELS: Record<CompensationEntryType, string> = {
-  earning: "Earning",
-  reversal: "Reversal",
-  correction: "Correction",
-  unresolved: "Unresolved",
-};
 
 const ENTRY_TYPE_BADGE_VARIANT: Record<CompensationEntryType, "default" | "secondary" | "outline" | "destructive"> = {
   earning: "secondary",
@@ -24,8 +23,8 @@ const ENTRY_TYPE_BADGE_VARIANT: Record<CompensationEntryType, "default" | "secon
   unresolved: "destructive",
 };
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString();
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale));
 }
 
 /** Resolved via the doctor's own rule set, not a new query — a rule row already carries visit_type_id. */
@@ -33,14 +32,14 @@ function procedureNameFor(earning: DoctorEarning, rules: CompensationRule[], vis
   if (!earning.compensation_rule_id) return "—";
   const rule = rules.find((r) => r.id === earning.compensation_rule_id);
   if (!rule) return "—";
-  if (!rule.visit_type_id) return "All procedures";
+  if (!rule.visit_type_id) return msg("All procedures");
   return visitTypes.find((v) => v.id === rule.visit_type_id)?.name ?? "—";
 }
 
 function statusFor(earning: DoctorEarning): { label: string; variant: "default" | "secondary" | "outline" } {
-  if (earning.voided_at) return { label: "Voided", variant: "outline" };
-  if (earning.settlement_id) return { label: "Settled", variant: "secondary" };
-  return { label: "Pending", variant: "default" };
+  if (earning.voided_at) return { label: msg("Voided"), variant: "outline" };
+  if (earning.settlement_id) return { label: msg("Settled"), variant: "secondary" };
+  return { label: msg("Pending"), variant: "default" };
 }
 
 export function MyCompensationEarningsTable({
@@ -54,6 +53,8 @@ export function MyCompensationEarningsTable({
   visitTypes: VisitType[];
   emptyMessage: string;
 }) {
+  const tx = useTx();
+  const enumLabelMaps = useEnumLabels();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   function toggle(id: string) {
@@ -77,13 +78,13 @@ export function MyCompensationEarningsTable({
         <TableHeader>
           <TableRow>
             <TableHead className="w-10">
-              <span className="sr-only">Expand</span>
+              <span className="sr-only">{tx("Expand")}</span>
             </TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead>Procedure</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead>{tx("Date")}</TableHead>
+            <TableHead>{tx("Procedure")}</TableHead>
+            <TableHead>{tx("Type")}</TableHead>
+            <TableHead className="text-right">{tx("Amount")}</TableHead>
+            <TableHead>{tx("Status")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -98,17 +99,17 @@ export function MyCompensationEarningsTable({
                   <TableCell>
                     <Button variant="ghost" size="sm" onClick={() => toggle(earning.id)}>
                       {isExpanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-                      <span className="sr-only">Why this amount</span>
+                      <span className="sr-only">{tx("Why this amount")}</span>
                     </Button>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{formatDate(earning.created_at)}</TableCell>
-                  <TableCell>{procedureNameFor(earning, rules, visitTypes)}</TableCell>
+                  <TableCell className="text-muted-foreground">{formatDate(earning.created_at, tx.locale)}</TableCell>
+                  <TableCell>{tx(procedureNameFor(earning, rules, visitTypes))}</TableCell>
                   <TableCell>
-                    <Badge variant={ENTRY_TYPE_BADGE_VARIANT[entryType]}>{ENTRY_TYPE_LABELS[entryType]}</Badge>
+                    <Badge variant={ENTRY_TYPE_BADGE_VARIANT[entryType]}>{enumLabelMaps.compensationEntryType[entryType]}</Badge>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatCurrency(Number(earning.amount))}</TableCell>
                   <TableCell>
-                    <Badge variant={status.variant}>{status.label}</Badge>
+                    <Badge variant={status.variant}>{tx(status.label)}</Badge>
                   </TableCell>
                 </TableRow>
                 {isExpanded && (

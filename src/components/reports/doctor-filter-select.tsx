@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildReportsRangeHref, type ReportsRangeParams } from "@/components/reports/reports-query-params";
 import type { DoctorOption } from "@/lib/patients/queries";
+import { useTx } from "@/components/locale-provider";
 
 const ALL_VALUE = "all";
 
@@ -26,6 +27,7 @@ export function DoctorFilterSelect({
   value: ReportsRangeParams;
   doctors: DoctorOption[];
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [, startTransition] = useTransition();
 
@@ -48,13 +50,13 @@ export function DoctorFilterSelect({
   return (
     <Select items={items} value={value.doctor || ALL_VALUE} onValueChange={navigate}>
       <SelectTrigger className="w-full sm:w-44">
-        <SelectValue placeholder="Doctor" />
+        <SelectValue placeholder={tx("Doctor")} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL_VALUE}>All doctors</SelectItem>
+        <SelectItem value={ALL_VALUE}>{tx("All doctors")}</SelectItem>
         {doctors.map((doctor) => (
           <SelectItem key={doctor.id} value={doctor.id}>
-            Dr. {doctor.full_name}
+            {tx("Dr.")}{" "}{doctor.full_name}
           </SelectItem>
         ))}
       </SelectContent>

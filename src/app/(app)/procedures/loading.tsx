@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getTx } from "@/lib/i18n/server";
 
 const SKELETON_ROWS = 6;
 
-export default function ProceduresLoading() {
+export default async function ProceduresLoading() {
+  const tx = await getTx();
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -21,14 +23,14 @@ export default function ProceduresLoading() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
-                  <span className="sr-only">Color</span>
+                  <span className="sr-only">{tx("Color")}</span>
                 </TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Duration</TableHead>
-                <TableHead>Clinic</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{tx("Name")}</TableHead>
+                <TableHead>{tx("Duration")}</TableHead>
+                <TableHead>{tx("Clinic")}</TableHead>
+                <TableHead>{tx("Status")}</TableHead>
                 <TableHead className="text-right">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{tx("Actions")}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>

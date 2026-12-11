@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TodaysSchedule } from "@/components/appointments/todays-schedule";
 import { AppointmentRowActions } from "@/components/appointments/appointment-row-actions";
-import { useTranslation } from "@/components/locale-provider";
+import { useLocale, useTranslation } from "@/components/locale-provider";
 import type { ScheduleRow } from "@/lib/appointments/queries";
 import type { Chair, TreatmentRecord, VisitType } from "@/types/domain";
 import type { DoctorOption } from "@/lib/patients/queries";
@@ -63,6 +63,7 @@ export function ReceptionSchedule({
   permissions: string[];
 }) {
   const dict = useTranslation();
+  const { locale } = useLocale();
   const t = dict.reception;
   const tAppointments = dict.appointments;
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -95,6 +96,7 @@ export function ReceptionSchedule({
       </div>
 
       <TodaysSchedule
+        uiLocale={locale}
         rows={filteredRows}
         emptyMessage={t.filteredEmptyMessage}
         doctorPrefix={tAppointments.doctorPrefix}

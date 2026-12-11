@@ -18,14 +18,16 @@ import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 import { ClipboardList, ClockArrowUp, ListChecks, ListTodo } from "lucide-react";
 import { EnumLabel } from "@/components/enum-label";
+import { getTx } from "@/lib/i18n/server";
+import type { Tx } from "@/lib/i18n/ui-text";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function formatDays(value: number | null): string {
+function formatDays(value: number | null, tx: Tx): string {
   if (value === null) return "—";
-  return `${value.toFixed(1)} day${value === 1 ? "" : "s"}`;
+  return tx(value === 1 ? "{days} day" : "{days} days", { days: value.toFixed(1) });
 }
 
 /**
@@ -41,6 +43,7 @@ export default async function TreatmentPlansReportPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission([PERMISSIONS.REPORTS_VIEW, PERMISSIONS.CLINICAL_VIEW]);
 
   const sp = await searchParams;
@@ -61,41 +64,39 @@ export default async function TreatmentPlansReportPage({
   return (
     <div className="space-y-6">
       <div>
-        <BackLink href="/reports" label="Reports" />
-        <h1 className={cn("mt-1", typography.pageTitle)}>Treatment Plans</h1>
+        <BackLink href="/reports" label={tx("Reports")} />
+        <h1 className={cn("mt-1", typography.pageTitle)}>{tx("Treatment Plans")}</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Plan and item counts reflect their current status — this clinic doesn&apos;t keep a history of past status
-          changes, so these are current statuses for plans and items created or decided within the selected range,
-          not a snapshot as of a past date.
+          {tx("Plan and item counts reflect their current status — this clinic doesn't keep a history of past status changes, so these are current statuses for plans and items created or decided within the selected range, not a snapshot as of a past date.")}
         </p>
       </div>
 
       <ReportDateRangeFilter basePath="/reports/treatment-plans" value={range} />
 
       <div>
-        <h2 className="mb-2 text-sm font-medium">Treatment Plan Conversion</h2>
+        <h2 className="mb-2 text-sm font-medium">{tx("Treatment Plan Conversion")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Plans created" value={conversion.plansCreated} icon={ClipboardList} />
+          <StatCard label={tx("Plans created")} value={conversion.plansCreated} icon={ClipboardList} />
           <StatCard
-            label="Avg. time to decision"
-            value={formatDays(conversion.averageDaysToDecision)}
+            label={tx("Avg. time to decision")}
+            value={formatDays(conversion.averageDaysToDecision, tx)}
             icon={ClockArrowUp}
-            hint="Average days from an item being proposed to being accepted, postponed, or rejected"
+            hint={tx("Average days from an item being proposed to being accepted, postponed, or rejected")}
           />
         </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div>
-            <p className="mb-2 text-xs text-muted-foreground">Plans by current status</p>
+            <p className="mb-2 text-xs text-muted-foreground">{tx("Plans by current status")}</p>
             {conversion.plansCreated === 0 ? (
-              <EmptyState title="No treatment plans created in this period." />
+              <EmptyState title={tx("No treatment plans created in this period.")} />
             ) : (
               <div className="overflow-hidden rounded-xl border border-border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Plans</TableHead>
+                      <TableHead>{tx("Status")}</TableHead>
+                      <TableHead className="text-right">{tx("Plans")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -112,16 +113,16 @@ export default async function TreatmentPlansReportPage({
           </div>
 
           <div>
-            <p className="mb-2 text-xs text-muted-foreground">Item disposition</p>
+            <p className="mb-2 text-xs text-muted-foreground">{tx("Item disposition")}</p>
             {Object.keys(conversion.itemsByStatus).length === 0 ? (
-              <EmptyState title="No proposed or decided items in this period." />
+              <EmptyState title={tx("No proposed or decided items in this period.")} />
             ) : (
               <div className="overflow-hidden rounded-xl border border-border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Items</TableHead>
+                      <TableHead>{tx("Status")}</TableHead>
+                      <TableHead className="text-right">{tx("Items")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -140,25 +141,24 @@ export default async function TreatmentPlansReportPage({
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium">Planned vs. Performed Treatment</h2>
+        <h2 className="mb-2 text-sm font-medium">{tx("Planned vs. Performed Treatment")}</h2>
         <p className="mb-3 text-xs text-muted-foreground">
-          Items proposed in the selected period, and whether they&apos;ve since been fulfilled by at least one
-          treatment record. Rejected items are excluded — a declined item isn&apos;t remaining work.
+          {tx("Items proposed in the selected period, and whether they've since been fulfilled by at least one treatment record. Rejected items are excluded — a declined item isn't remaining work.")}
         </p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Items fulfilled" value={plannedVsPerformed.fulfilledCount} icon={ListChecks} />
-          <StatCard label="Items unfulfilled" value={plannedVsPerformed.unfulfilledCount} icon={ListTodo} />
+          <StatCard label={tx("Items fulfilled")} value={plannedVsPerformed.fulfilledCount} icon={ListChecks} />
+          <StatCard label={tx("Items unfulfilled")} value={plannedVsPerformed.unfulfilledCount} icon={ListTodo} />
           <StatCard
-            label="Estimated unfulfilled treatment"
+            label={tx("Estimated unfulfilled treatment")}
             value={formatCurrency(plannedVsPerformed.unfulfilledEstimatedValue)}
             icon={ClockArrowUp}
-            hint="Estimated — not billed"
+            hint={tx("Estimated — not billed")}
           />
           <StatCard
-            label="Ad-hoc performed treatment"
+            label={tx("Ad-hoc performed treatment")}
             value={plannedVsPerformed.adHocPerformedCount}
             icon={ClipboardList}
-            hint="Treatment records with no linked plan item — recorded separately, never counted as planned"
+            hint={tx("Treatment records with no linked plan item — recorded separately, never counted as planned")}
           />
         </div>
       </div>

@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EnumLabel } from "@/components/enum-label";
+import { useTx } from "@/components/locale-provider";
 
 const METHOD_OPTIONS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
@@ -47,6 +48,7 @@ export function RecordPaymentDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const enumLabelMaps = useEnumLabels();
   const [pending, startTransition] = useTransition();
@@ -61,7 +63,7 @@ export function RecordPaymentDialog({
         toast.error(result.error);
         setFieldErrors(result.fieldErrors ?? {});
       } else {
-        toast.success("Payment recorded");
+        toast.success(tx("Payment recorded"));
         setFieldErrors({});
         onOpenChange(false);
         router.refresh();
@@ -73,21 +75,21 @@ export function RecordPaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Record Payment</DialogTitle>
+          <DialogTitle>{tx("Record Payment")}</DialogTitle>
           <DialogDescription>
-            Log a payment collected against this invoice. Balance due: {formatCurrency(balanceDue)}.
+            {tx("Log a payment collected against this invoice. Balance due:")}{" "}{formatCurrency(balanceDue)}.
           </DialogDescription>
         </DialogHeader>
 
         <form action={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="payment-amount">Amount *</Label>
+            <Label htmlFor="payment-amount">{tx("Amount *")}</Label>
             <Input id="payment-amount" name="amount" type="number" min={0.01} max={balanceDue} step={0.01} required />
             <FieldError message={fieldErrors.amount} />
           </div>
 
           <div className="space-y-2">
-            <Label>Method *</Label>
+            <Label>{tx("Method *")}</Label>
             <Select
               items={Object.fromEntries(METHOD_OPTIONS.map((v) => [v, enumLabelMaps.paymentMethod[v]]))}
               value={method}
@@ -107,22 +109,22 @@ export function RecordPaymentDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="payment-reference">Reference</Label>
-            <Input id="payment-reference" name="reference" placeholder="Receipt / transaction #" />
+            <Label htmlFor="payment-reference">{tx("Reference")}</Label>
+            <Input id="payment-reference" name="reference" placeholder={tx("Receipt / transaction #")} />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="payment-notes">Notes</Label>
+            <Label htmlFor="payment-notes">{tx("Notes")}</Label>
             <Textarea id="payment-notes" name="notes" />
           </div>
 
           <DialogFooter>
             <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
-              Cancel
+              {tx("Cancel")}
             </Button>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Record payment
+              {tx("Record payment")}
             </Button>
           </DialogFooter>
         </form>

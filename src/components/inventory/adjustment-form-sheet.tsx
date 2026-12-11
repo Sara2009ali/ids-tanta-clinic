@@ -12,9 +12,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createAdjustment } from "@/lib/inventory/actions";
 import type { InventoryProduct } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 /** Manual stock correction — quantity is a single signed field (negative removes stock, positive adds it), gated by inventory.manage. No automatic treatment integration, per the approved architecture. */
 export function AdjustmentFormSheet({ products, defaultProductId }: { products: InventoryProduct[]; defaultProductId?: string }) {
+  const tx = useTx();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -39,7 +41,7 @@ export function AdjustmentFormSheet({ products, defaultProductId }: { products: 
         toast.error(result.error);
         setFieldErrors(result.fieldErrors ?? {});
       } else {
-        toast.success("Adjustment recorded");
+        toast.success(tx("Adjustment recorded"));
         setOpen(false);
         resetForm();
         router.refresh();
@@ -57,25 +59,25 @@ export function AdjustmentFormSheet({ products, defaultProductId }: { products: 
     >
       <SheetTrigger render={<Button variant="outline" />}>
         <Scale className="size-4" />
-        Adjust Stock
+        {tx("Adjust Stock")}
       </SheetTrigger>
       <SheetContent className="sm:max-w-md" side="right">
         <SheetHeader>
-          <SheetTitle>Adjust Stock</SheetTitle>
-          <SheetDescription>Correct a stock count — a damaged, lost, or found item.</SheetDescription>
+          <SheetTitle>{tx("Adjust Stock")}</SheetTitle>
+          <SheetDescription>{tx("Correct a stock count — a damaged, lost, or found item.")}</SheetDescription>
         </SheetHeader>
 
         <form action={handleSubmit} className="flex flex-1 flex-col gap-4 overflow-y-auto px-5">
           {!defaultProductId && (
             <div className="space-y-2">
-              <Label>Product *</Label>
+              <Label>{tx("Product *")}</Label>
               <Select
                 items={Object.fromEntries(products.map((p) => [p.id, p.name]))}
                 value={productId}
                 onValueChange={(v) => v && setProductId(v)}
               >
                 <SelectTrigger className="w-full" aria-invalid={!!fieldErrors.product_id}>
-                  <SelectValue placeholder="Select a product" />
+                  <SelectValue placeholder={tx("Select a product")} />
                 </SelectTrigger>
                 <SelectContent>
                   {products.map((product) => (
@@ -94,7 +96,7 @@ export function AdjustmentFormSheet({ products, defaultProductId }: { products: 
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="adjustment_quantity">Quantity *</Label>
+            <Label htmlFor="adjustment_quantity">{tx("Quantity *")}</Label>
             <Input
               id="adjustment_quantity"
               name="quantity"
@@ -105,7 +107,7 @@ export function AdjustmentFormSheet({ products, defaultProductId }: { products: 
               aria-invalid={!!fieldErrors.quantity}
             />
             <p className="text-xs text-muted-foreground">
-              Use a positive number to add stock (found), or negative to remove it (damaged, lost).
+              {tx("Use a positive number to add stock (found), or negative to remove it (damaged, lost).")}
             </p>
             {fieldErrors.quantity && (
               <p className="text-sm text-destructive" role="alert">
@@ -115,7 +117,7 @@ export function AdjustmentFormSheet({ products, defaultProductId }: { products: 
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="adjustment_notes">Reason *</Label>
+            <Label htmlFor="adjustment_notes">{tx("Reason *")}</Label>
             <Textarea
               id="adjustment_notes"
               name="notes"
@@ -132,10 +134,10 @@ export function AdjustmentFormSheet({ products, defaultProductId }: { products: 
           </div>
 
           <div className="mt-auto flex justify-end gap-2 pt-2 pb-4">
-            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>Cancel</SheetClose>
+            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>{tx("Cancel")}</SheetClose>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Record adjustment
+              {tx("Record adjustment")}
             </Button>
           </div>
         </form>

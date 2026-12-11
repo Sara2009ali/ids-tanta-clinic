@@ -8,12 +8,14 @@ import { formatPatientName } from "@/lib/patients/utils";
 import { requirePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
 export default async function EditPatientPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.PATIENTS_EDIT);
 
   const { id } = await params;
@@ -68,17 +70,17 @@ export default async function EditPatientPage({
     <div className="space-y-6">
       <Breadcrumb
         items={[
-          { label: "Patients", href: "/patients" },
+          { label: tx("Patients"), href: "/patients" },
           { label: formatPatientName(patient), href: `/patients/${id}` },
-          { label: "Edit" },
+          { label: tx("Edit") },
         ]}
       />
 
       <div>
         <h1 className={typography.pageTitle}>
-          Edit Patient — {formatPatientName(patient)}
+          {tx("Edit Patient —")}{" "}{formatPatientName(patient)}
         </h1>
-        <p className="text-sm text-muted-foreground">Update the patient&apos;s record.</p>
+        <p className="text-sm text-muted-foreground">{tx("Update the patient's record.")}</p>
       </div>
       <PatientForm
         mode="edit"

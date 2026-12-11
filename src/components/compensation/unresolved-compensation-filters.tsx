@@ -8,6 +8,7 @@ import {
   buildUnresolvedCompensationHref,
   type UnresolvedCompensationQueryParams,
 } from "@/components/compensation/unresolved-compensation-query-params";
+import { useTx } from "@/components/locale-provider";
 
 const ALL_VALUE = "all";
 
@@ -18,6 +19,7 @@ export function UnresolvedCompensationFilters({
   value: UnresolvedCompensationQueryParams;
   doctors: DoctorOption[];
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [, startTransition] = useTransition();
 
@@ -35,13 +37,13 @@ export function UnresolvedCompensationFilters({
       onValueChange={(v) => navigate({ doctorId: !v || v === ALL_VALUE ? undefined : v })}
     >
       <SelectTrigger className="w-full sm:w-48">
-        <SelectValue placeholder="Doctor" />
+        <SelectValue placeholder={tx("Doctor")} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL_VALUE}>All doctors</SelectItem>
+        <SelectItem value={ALL_VALUE}>{tx("All doctors")}</SelectItem>
         {doctors.map((doctor) => (
           <SelectItem key={doctor.id} value={doctor.id}>
-            Dr. {doctor.full_name}
+            {tx("Dr.")}{" "}{doctor.full_name}
           </SelectItem>
         ))}
       </SelectContent>

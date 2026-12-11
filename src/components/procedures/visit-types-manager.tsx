@@ -27,6 +27,7 @@ import {
 } from "@/lib/procedures/visit-type-actions";
 import type { VisitTypeForManagement } from "@/lib/appointments/queries";
 import { formatCurrency } from "@/lib/billing/format";
+import { useTx } from "@/components/locale-provider";
 
 const DEFAULT_COLOR = "#6366f1";
 const CATEGORY_LIST_ID = "visit-type-categories";
@@ -38,6 +39,7 @@ function VisitTypeRow({
   visitType: VisitTypeForManagement;
   onDeleteRequest: (visitType: VisitTypeForManagement) => void;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -115,7 +117,7 @@ function VisitTypeRow({
             value={color}
             onChange={(event) => setColor(event.target.value)}
             disabled={pending}
-            aria-label="Color"
+            aria-label={tx("Color")}
             className="size-7 cursor-pointer rounded border border-input bg-transparent p-0.5"
           />
         ) : (
@@ -134,7 +136,7 @@ function VisitTypeRow({
               onChange={(event) => setName(event.target.value)}
               disabled={pending}
               aria-invalid={!!error}
-              aria-label="Procedure name"
+              aria-label={tx("Procedure name")}
               className="h-8 w-44"
               autoFocus
             />
@@ -151,8 +153,8 @@ function VisitTypeRow({
             value={category}
             onChange={(event) => setCategory(event.target.value)}
             disabled={pending}
-            placeholder="e.g. Restorative"
-            aria-label="Category"
+            placeholder={tx("e.g. Restorative")}
+            aria-label={tx("Category")}
             className="h-8 w-36"
           />
         ) : (
@@ -168,11 +170,11 @@ function VisitTypeRow({
             value={duration}
             onChange={(event) => setDuration(event.target.value)}
             disabled={pending}
-            aria-label="Default duration in minutes"
+            aria-label={tx("Default duration in minutes")}
             className="h-8 w-20"
           />
         ) : (
-          `${visitType.default_duration_minutes} min`
+          tx("{defaultdurationminutes} min", { defaultdurationminutes: visitType.default_duration_minutes })
         )}
       </TableCell>
       <TableCell className="text-muted-foreground">
@@ -184,7 +186,7 @@ function VisitTypeRow({
             value={price}
             onChange={(event) => setPrice(event.target.value)}
             disabled={pending}
-            aria-label="Price"
+            aria-label={tx("Price")}
             className="h-8 w-24"
           />
         ) : (
@@ -198,7 +200,7 @@ function VisitTypeRow({
             onChange={(event) => setBillingCode(event.target.value)}
             disabled={pending}
             placeholder="e.g. D2740"
-            aria-label="Billing code"
+            aria-label={tx("Billing code")}
             className="h-8 w-28"
           />
         ) : (
@@ -214,8 +216,8 @@ function VisitTypeRow({
             value={recallInterval}
             onChange={(event) => setRecallInterval(event.target.value)}
             disabled={pending}
-            placeholder="None"
-            aria-label="Recall interval in months"
+            placeholder={tx("None")}
+            aria-label={tx("Recall interval in months")}
             className="h-8 w-20"
           />
         ) : visitType.recall_interval_months != null ? (
@@ -227,14 +229,14 @@ function VisitTypeRow({
       <TableCell className="text-muted-foreground">{visitType.clinic_name ?? "—"}</TableCell>
       <TableCell>
         <Badge variant={visitType.is_active ? "secondary" : "outline"}>
-          {visitType.is_active ? "Active" : "Disabled"}
+          {visitType.is_active ? tx("Active") : tx("Disabled")}
         </Badge>
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
           {editing ? (
             <>
-              <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleSave} aria-label="Save">
+              <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleSave} aria-label={tx("Save")}>
                 {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
               </Button>
               <Button
@@ -242,7 +244,7 @@ function VisitTypeRow({
                 variant="ghost"
                 disabled={pending}
                 onClick={handleCancelEdit}
-                aria-label="Cancel"
+                aria-label={tx("Cancel")}
               >
                 <X className="size-3.5" />
               </Button>
@@ -254,7 +256,7 @@ function VisitTypeRow({
                 variant="ghost"
                 disabled={pending}
                 onClick={() => setEditing(true)}
-                aria-label={`Edit ${visitType.name}`}
+                aria-label={tx("Edit {name}", { name: visitType.name })}
               >
                 <Pencil className="size-3.5" />
               </Button>
@@ -263,7 +265,7 @@ function VisitTypeRow({
                 variant="ghost"
                 disabled={pending}
                 onClick={handleToggle}
-                aria-label={visitType.is_active ? `Disable ${visitType.name}` : `Enable ${visitType.name}`}
+                aria-label={visitType.is_active ? tx("Disable {name}", { name: visitType.name }) : tx("Enable {name}", { name: visitType.name })}
               >
                 {visitType.is_active ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
               </Button>
@@ -272,7 +274,7 @@ function VisitTypeRow({
                 variant="ghost"
                 disabled={pending}
                 onClick={() => onDeleteRequest(visitType)}
-                aria-label={`Delete ${visitType.name}`}
+                aria-label={tx("Delete {name}", { name: visitType.name })}
                 className="hover:text-destructive"
               >
                 <Trash2 className="size-3.5" />
@@ -301,6 +303,7 @@ export function VisitTypesManager({
   hasFilters: boolean;
   categories: string[];
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [newName, setNewName] = useState("");
@@ -336,7 +339,7 @@ export function VisitTypesManager({
         setNewRecallInterval("");
         setNewColor(DEFAULT_COLOR);
         setCreateError(undefined);
-        toast.success("Procedure added");
+        toast.success(tx("Procedure added"));
         router.refresh();
       }
     });
@@ -349,7 +352,7 @@ export function VisitTypesManager({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`${deleteTarget.name} deleted`);
+        toast.success(tx("{name} deleted", { name: deleteTarget.name }));
         setDeleteTarget(null);
         router.refresh();
       }
@@ -361,7 +364,7 @@ export function VisitTypesManager({
       <form action={handleCreate} className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label htmlFor="new_visit_type_color" className="text-xs">
-            Color
+            {tx("Color")}
           </Label>
           <input
             id="new_visit_type_color"
@@ -375,14 +378,14 @@ export function VisitTypesManager({
         </div>
         <div className="space-y-1">
           <Label htmlFor="new_visit_type_name" className="text-xs">
-            New procedure name
+            {tx("New procedure name")}
           </Label>
           <Input
             id="new_visit_type_name"
             name="name"
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
-            placeholder="e.g. Root Canal"
+            placeholder={tx("e.g. Root Canal")}
             aria-invalid={!!createError}
             disabled={pending}
             className="h-8 w-48"
@@ -390,7 +393,7 @@ export function VisitTypesManager({
         </div>
         <div className="space-y-1">
           <Label htmlFor="new_visit_type_category" className="text-xs">
-            Category
+            {tx("Category")}
           </Label>
           <Input
             id="new_visit_type_category"
@@ -398,14 +401,14 @@ export function VisitTypesManager({
             list={CATEGORY_LIST_ID}
             value={newCategory}
             onChange={(event) => setNewCategory(event.target.value)}
-            placeholder="e.g. Restorative"
+            placeholder={tx("e.g. Restorative")}
             disabled={pending}
             className="h-8 w-36"
           />
         </div>
         <div className="space-y-1">
           <Label htmlFor="new_visit_type_duration" className="text-xs">
-            Duration (min)
+            {tx("Duration (min)")}
           </Label>
           <Input
             id="new_visit_type_duration"
@@ -421,7 +424,7 @@ export function VisitTypesManager({
         </div>
         <div className="space-y-1">
           <Label htmlFor="new_visit_type_price" className="text-xs">
-            Price
+            {tx("Price")}
           </Label>
           <Input
             id="new_visit_type_price"
@@ -437,7 +440,7 @@ export function VisitTypesManager({
         </div>
         <div className="space-y-1">
           <Label htmlFor="new_visit_type_billing_code" className="text-xs">
-            Billing code
+            {tx("Billing code")}
           </Label>
           <Input
             id="new_visit_type_billing_code"
@@ -451,7 +454,7 @@ export function VisitTypesManager({
         </div>
         <div className="space-y-1">
           <Label htmlFor="new_visit_type_recall_interval" className="text-xs">
-            Recall interval (months)
+            {tx("Recall interval (months)")}
           </Label>
           <Input
             id="new_visit_type_recall_interval"
@@ -461,7 +464,7 @@ export function VisitTypesManager({
             step={1}
             value={newRecallInterval}
             onChange={(event) => setNewRecallInterval(event.target.value)}
-            placeholder="None"
+            placeholder={tx("None")}
             disabled={pending}
             className="h-8 w-24"
           />
@@ -469,7 +472,7 @@ export function VisitTypesManager({
         {createError && <p className="text-xs text-destructive">{createError}</p>}
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-          Add procedure
+          {tx("Add procedure")}
         </Button>
       </form>
 
@@ -481,24 +484,24 @@ export function VisitTypesManager({
 
       {visitTypes.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {hasFilters ? "No procedures match these filters." : "No procedures yet. Add one above."}
+          {hasFilters ? tx("No procedures match these filters.") : tx("No procedures yet. Add one above.")}
         </p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-10">
-                <span className="sr-only">Color</span>
+                <span className="sr-only">{tx("Color")}</span>
               </TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Duration</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Billing code</TableHead>
-              <TableHead>Recall interval</TableHead>
-              <TableHead>Clinic</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-end">Actions</TableHead>
+              <TableHead>{tx("Name")}</TableHead>
+              <TableHead>{tx("Category")}</TableHead>
+              <TableHead>{tx("Duration")}</TableHead>
+              <TableHead>{tx("Price")}</TableHead>
+              <TableHead>{tx("Billing code")}</TableHead>
+              <TableHead>{tx("Recall interval")}</TableHead>
+              <TableHead>{tx("Clinic")}</TableHead>
+              <TableHead>{tx("Status")}</TableHead>
+              <TableHead className="text-end">{tx("Actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -512,17 +515,15 @@ export function VisitTypesManager({
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {deleteTarget?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Delete")}{" "}{deleteTarget?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the procedure. It can only be deleted if no appointments, invoices,
-              compensation rules, or treatment records reference it — otherwise, disable it instead. This
-              can&apos;t be undone from this UI.
+              {tx("This permanently removes the procedure. It can only be deleted if no appointments, invoices, compensation rules, or treatment records reference it — otherwise, disable it instead. This can't be undone from this UI.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
-              Delete
+              {tx("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

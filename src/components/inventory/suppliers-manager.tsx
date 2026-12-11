@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { createSupplier, deleteSupplier, toggleSupplierActive, updateSupplier } from "@/lib/inventory/actions";
 import type { SupplierForManagement } from "@/lib/inventory/queries";
+import { useTx } from "@/components/locale-provider";
 
 interface SupplierFields {
   name: string;
@@ -38,6 +39,7 @@ function SupplierRow({
   canManage: boolean;
   onDeleteRequest: (supplier: SupplierForManagement) => void;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -101,7 +103,7 @@ function SupplierRow({
               onChange={(event) => setFields((prev) => ({ ...prev, name: event.target.value }))}
               disabled={pending}
               aria-invalid={!!error}
-              aria-label="Supplier name"
+              aria-label={tx("Supplier name")}
               className="h-8 w-40"
               autoFocus
             />
@@ -117,7 +119,7 @@ function SupplierRow({
             value={fields.contact_name}
             onChange={(event) => setFields((prev) => ({ ...prev, contact_name: event.target.value }))}
             disabled={pending}
-            aria-label="Contact name"
+            aria-label={tx("Contact name")}
             className="h-8 w-32"
           />
         ) : (
@@ -130,7 +132,7 @@ function SupplierRow({
             value={fields.phone}
             onChange={(event) => setFields((prev) => ({ ...prev, phone: event.target.value }))}
             disabled={pending}
-            aria-label="Phone"
+            aria-label={tx("Phone")}
             className="h-8 w-28"
           />
         ) : (
@@ -143,7 +145,7 @@ function SupplierRow({
             value={fields.email}
             onChange={(event) => setFields((prev) => ({ ...prev, email: event.target.value }))}
             disabled={pending}
-            aria-label="Email"
+            aria-label={tx("Email")}
             className="h-8 w-40"
           />
         ) : (
@@ -151,17 +153,17 @@ function SupplierRow({
         )}
       </TableCell>
       <TableCell>
-        <Badge variant={supplier.is_active ? "secondary" : "outline"}>{supplier.is_active ? "Active" : "Disabled"}</Badge>
+        <Badge variant={supplier.is_active ? "secondary" : "outline"}>{supplier.is_active ? tx("Active") : tx("Disabled")}</Badge>
       </TableCell>
       {canManage && (
         <TableCell>
           <div className="flex items-center justify-end gap-1">
             {editing ? (
               <>
-                <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleSave} aria-label="Save">
+                <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleSave} aria-label={tx("Save")}>
                   {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
                 </Button>
-                <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleCancelEdit} aria-label="Cancel">
+                <Button size="icon-sm" variant="ghost" disabled={pending} onClick={handleCancelEdit} aria-label={tx("Cancel")}>
                   <X className="size-3.5" />
                 </Button>
               </>
@@ -172,7 +174,7 @@ function SupplierRow({
                   variant="ghost"
                   disabled={pending}
                   onClick={() => setEditing(true)}
-                  aria-label={`Edit ${supplier.name}`}
+                  aria-label={tx("Edit {name}", { name: supplier.name })}
                 >
                   <Pencil className="size-3.5" />
                 </Button>
@@ -181,7 +183,7 @@ function SupplierRow({
                   variant="ghost"
                   disabled={pending}
                   onClick={handleToggle}
-                  aria-label={supplier.is_active ? `Disable ${supplier.name}` : `Enable ${supplier.name}`}
+                  aria-label={supplier.is_active ? tx("Disable {name}", { name: supplier.name }) : tx("Enable {name}", { name: supplier.name })}
                 >
                   {supplier.is_active ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
                 </Button>
@@ -190,7 +192,7 @@ function SupplierRow({
                   variant="ghost"
                   disabled={pending}
                   onClick={() => onDeleteRequest(supplier)}
-                  aria-label={`Delete ${supplier.name}`}
+                  aria-label={tx("Delete {name}", { name: supplier.name })}
                   className="hover:text-destructive"
                 >
                   <Trash2 className="size-3.5" />
@@ -205,6 +207,7 @@ function SupplierRow({
 }
 
 export function SuppliersManager({ suppliers, canManage }: { suppliers: SupplierForManagement[]; canManage: boolean }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [newFields, setNewFields] = useState<SupplierFields>({ name: "", contact_name: "", phone: "", email: "" });
@@ -220,7 +223,7 @@ export function SuppliersManager({ suppliers, canManage }: { suppliers: Supplier
       } else {
         setNewFields({ name: "", contact_name: "", phone: "", email: "" });
         setCreateError(undefined);
-        toast.success("Supplier added");
+        toast.success(tx("Supplier added"));
         router.refresh();
       }
     });
@@ -233,7 +236,7 @@ export function SuppliersManager({ suppliers, canManage }: { suppliers: Supplier
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`${deleteTarget.name} deleted`);
+        toast.success(tx("{name} deleted", { name: deleteTarget.name }));
         setDeleteTarget(null);
         router.refresh();
       }
@@ -246,14 +249,14 @@ export function SuppliersManager({ suppliers, canManage }: { suppliers: Supplier
         <form action={handleCreate} className="flex flex-wrap items-end gap-2">
           <div className="space-y-1">
             <Label htmlFor="new_supplier_name" className="text-xs">
-              Name
+              {tx("Name")}
             </Label>
             <Input
               id="new_supplier_name"
               name="name"
               value={newFields.name}
               onChange={(event) => setNewFields((prev) => ({ ...prev, name: event.target.value }))}
-              placeholder="e.g. Dental Supply Co."
+              placeholder={tx("e.g. Dental Supply Co.")}
               aria-invalid={!!createError}
               disabled={pending}
               className="h-8 w-44"
@@ -261,7 +264,7 @@ export function SuppliersManager({ suppliers, canManage }: { suppliers: Supplier
           </div>
           <div className="space-y-1">
             <Label htmlFor="new_supplier_contact" className="text-xs">
-              Contact
+              {tx("Contact")}
             </Label>
             <Input
               id="new_supplier_contact"
@@ -274,7 +277,7 @@ export function SuppliersManager({ suppliers, canManage }: { suppliers: Supplier
           </div>
           <div className="space-y-1">
             <Label htmlFor="new_supplier_phone" className="text-xs">
-              Phone
+              {tx("Phone")}
             </Label>
             <Input
               id="new_supplier_phone"
@@ -287,7 +290,7 @@ export function SuppliersManager({ suppliers, canManage }: { suppliers: Supplier
           </div>
           <div className="space-y-1">
             <Label htmlFor="new_supplier_email" className="text-xs">
-              Email
+              {tx("Email")}
             </Label>
             <Input
               id="new_supplier_email"
@@ -301,23 +304,23 @@ export function SuppliersManager({ suppliers, canManage }: { suppliers: Supplier
           {createError && <p className="text-xs text-destructive">{createError}</p>}
           <Button type="submit" size="sm" disabled={pending}>
             {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-            Add supplier
+            {tx("Add supplier")}
           </Button>
         </form>
       )}
 
       {suppliers.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No suppliers yet. Add one above.</p>
+        <p className="text-sm text-muted-foreground">{tx("No suppliers yet. Add one above.")}</p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Contact</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Status</TableHead>
-              {canManage && <TableHead className="text-end">Actions</TableHead>}
+              <TableHead>{tx("Name")}</TableHead>
+              <TableHead>{tx("Contact")}</TableHead>
+              <TableHead>{tx("Phone")}</TableHead>
+              <TableHead>{tx("Email")}</TableHead>
+              <TableHead>{tx("Status")}</TableHead>
+              {canManage && <TableHead className="text-end">{tx("Actions")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -331,16 +334,15 @@ export function SuppliersManager({ suppliers, canManage }: { suppliers: Supplier
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {deleteTarget?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Delete")}{" "}{deleteTarget?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the supplier. It can only be deleted if no products or purchase orders
-              reference it — otherwise, disable it instead. This can&apos;t be undone from this UI.
+              {tx("This permanently removes the supplier. It can only be deleted if no products or purchase orders reference it — otherwise, disable it instead. This can't be undone from this UI.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
-              Delete
+              {tx("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

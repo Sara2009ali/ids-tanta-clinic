@@ -8,6 +8,7 @@ import { requirePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { listDoctorsForManagement, getDoctorAccessMap, type DoctorForManagement } from "@/lib/doctors/queries";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -30,6 +31,7 @@ export default async function DoctorsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   // Hard-gated, same as /appointments/visit-types and /appointments/chairs
   // — this is clinic configuration (and now account provisioning), not a
   // view every clinic staff member should reach.
@@ -50,10 +52,10 @@ export default async function DoctorsPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <BackLink href="/settings" ariaLabel="Back to settings" />
+          <BackLink href="/settings" ariaLabel={tx("Back to settings")} />
           <div>
-            <h1 className={typography.pageTitle}>Doctors</h1>
-            <p className="text-sm text-muted-foreground">Add and manage the doctors at your clinic.</p>
+            <h1 className={typography.pageTitle}>{tx("Doctors")}</h1>
+            <p className="text-sm text-muted-foreground">{tx("Add and manage the doctors at your clinic.")}</p>
           </div>
         </div>
         <DoctorFormSheet />
@@ -61,7 +63,7 @@ export default async function DoctorsPage({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">All doctors</CardTitle>
+          <CardTitle className="text-base">{tx("All doctors")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <DoctorsFilters value={filterValue} />

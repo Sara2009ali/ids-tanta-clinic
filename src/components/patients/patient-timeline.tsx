@@ -29,8 +29,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 import {
-  TOOTH_CONDITION_LABELS,
-  TOOTH_STATUS_LABELS,
   type AppointmentStatus,
   type AuditLogEntry,
   type PatientMedicalAlert,
@@ -41,46 +39,54 @@ import {
   type VisitType,
 } from "@/types/domain";
 import { EnumLabel } from "@/components/enum-label";
+import { getLocale, getTx } from "@/lib/i18n/server";
+import { enumLabel } from "@/lib/i18n/enum-labels";
+import { intlLocale } from "@/lib/i18n/format";
+import { msg, type Tx } from "@/lib/i18n/ui-text";
+import type { Locale } from "@/lib/i18n/types";
 
 /** Dental Chart's two v1 event types (0029_dental_chart.sql), in plain language for the whole-patient feed — the Tooth Sheet shows the same events scoped to one tooth; this is the cross-tooth view. */
-function dentalChartEventTitle(event: PatientToothEvent): string {
+function dentalChartEventTitle(event: PatientToothEvent, tx: Tx, locale: Locale): string {
+  const tooth = event.fdi_number;
   if (event.event_type === "observation") {
-    return `Tooth ${event.fdi_number}: ${event.notes ?? "Observation recorded"}`;
+    return tx("Tooth {tooth}: {notes}", { tooth, notes: event.notes ?? tx("Observation recorded") });
   }
   if (event.status && event.status !== event.previous_status) {
-    return `Tooth ${event.fdi_number}: marked ${TOOTH_STATUS_LABELS[event.status as ToothStatus]}`;
+    return tx("Tooth {tooth}: marked {status}", { tooth, status: enumLabel(locale, "toothStatus", event.status as ToothStatus) });
   }
-  const from = event.previous_condition ? TOOTH_CONDITION_LABELS[event.previous_condition as ToothCondition] : "Healthy";
-  const to = event.condition ? TOOTH_CONDITION_LABELS[event.condition as ToothCondition] : "Healthy";
-  return `Tooth ${event.fdi_number}: ${from} → ${to}`;
+  const healthy = enumLabel(locale, "toothCondition", "healthy");
+  const from = event.previous_condition ? enumLabel(locale, "toothCondition", event.previous_condition as ToothCondition) : healthy;
+  const to = event.condition ? enumLabel(locale, "toothCondition", event.condition as ToothCondition) : healthy;
+  return tx("Tooth {tooth}: {from} → {to}", { tooth, from, to });
 }
 
 /** Recall entries read directly from the recalls rows (created_at/decided_at), not from audit_log — same "the timeline reads the entity's own timestamps" convention treatment records/appointments/invoices already use here. */
-function recallStatusEventTitle(recall: RecallListRow): string {
+function recallStatusEventTitle(recall: RecallListRow, tx: Tx): string {
+  const reason = recall.reason;
   switch (recall.status) {
     case "scheduled":
-      return `Recall scheduled: ${recall.reason}`;
+      return tx("Recall scheduled: {reason}", { reason });
     case "completed":
-      return `Recall completed: ${recall.reason}`;
+      return tx("Recall completed: {reason}", { reason });
     case "dismissed":
-      return `Recall dismissed: ${recall.reason}`;
+      return tx("Recall dismissed: {reason}", { reason });
     default:
-      return `Recall updated: ${recall.reason}`;
+      return tx("Recall updated: {reason}", { reason });
   }
 }
 
 /** Human-readable label for an audit_log `action` string. Falls back to the raw value. */
-export function humanizeAuditAction(action: string): string {
+export function humanizeAuditAction(action: string, tx: Tx): string {
   const labels: Record<string, string> = {
-    "patient.created": "Patient record created",
-    "patient.updated": "Patient details updated",
-    "patient.archived": "Patient archived",
-    "patient.restored": "Patient restored",
-    "patient.deleted": "Patient deleted",
-    "patient.file_uploaded": "File uploaded",
-    "patient.file_deleted": "File removed",
+    "patient.created": msg("Patient record created"),
+    "patient.updated": msg("Patient details updated"),
+    "patient.archived": msg("Patient archived"),
+    "patient.restored": msg("Patient restored"),
+    "patient.deleted": msg("Patient deleted"),
+    "patient.file_uploaded": msg("File uploaded"),
+    "patient.file_deleted": msg("File removed"),
   };
-  return labels[action] ?? action;
+  return labels[action] ? tx(labels[action]) : action;
 }
 
 const ACTION_ICONS: Record<string, LucideIcon> = {
@@ -105,9 +111,9 @@ interface TimelineEntry {
   link?: string;
 }
 
-function formatTimestamp(iso: string): string {
+function formatTimestamp(iso: string, locale: Locale): string {
   const date = new Date(iso);
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(intlLocale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -116,39 +122,39 @@ function formatTimestamp(iso: string): string {
   });
 }
 
-function formatRelative(iso: string): string {
+function formatRelative(iso: string, tx: Tx, locale: Locale): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const diffSec = Math.round(diffMs / 1000);
   const diffMin = Math.round(diffSec / 60);
   const diffHour = Math.round(diffMin / 60);
   const diffDay = Math.round(diffHour / 24);
 
-  if (diffSec < 60) return "just now";
-  if (diffMin < 60) return `${diffMin} min${diffMin === 1 ? "" : "s"} ago`;
-  if (diffHour < 24) return `${diffHour} hour${diffHour === 1 ? "" : "s"} ago`;
-  if (diffDay < 30) return `${diffDay} day${diffDay === 1 ? "" : "s"} ago`;
-  return formatTimestamp(iso);
+  if (diffSec < 60) return tx("just now");
+  if (diffMin < 60) return tx(diffMin === 1 ? "1 min ago" : "{count} mins ago", { count: diffMin });
+  if (diffHour < 24) return tx(diffHour === 1 ? "1 hour ago" : "{count} hours ago", { count: diffHour });
+  if (diffDay < 30) return tx(diffDay === 1 ? "1 day ago" : "{count} days ago", { count: diffDay });
+  return formatTimestamp(iso, locale);
 }
 
 /** Groups an already-sorted (newest/most-future first) entry list into reverse-chronological day/week/month buckets for scanability — pure display grouping, doesn't touch how the entries themselves were built or ordered. */
-function periodLabel(iso: string): string {
+function periodLabel(iso: string, tx: Tx, locale: Locale): string {
   const date = new Date(iso);
   const now = new Date();
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diffDays = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
 
-  if (diffDays < 0) return "Upcoming";
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return "This week";
-  if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()) return "This month";
-  return date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  if (diffDays < 0) return tx("Upcoming");
+  if (diffDays === 0) return tx("Today");
+  if (diffDays === 1) return tx("Yesterday");
+  if (diffDays < 7) return tx("This week");
+  if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()) return tx("This month");
+  return date.toLocaleDateString(intlLocale(locale), { month: "long", year: "numeric" });
 }
 
-function groupByPeriod<T extends { date: string }>(entries: T[]): { label: string; entries: T[] }[] {
+function groupByPeriod<T extends { date: string }>(entries: T[], tx: Tx, locale: Locale): { label: string; entries: T[] }[] {
   const groups: { label: string; entries: T[] }[] = [];
   for (const entry of entries) {
-    const label = periodLabel(entry.date);
+    const label = periodLabel(entry.date, tx, locale);
     const current = groups[groups.length - 1];
     if (current && current.label === label) {
       current.entries.push(entry);
@@ -172,7 +178,7 @@ function groupByPeriod<T extends { date: string }>(entries: T[]): { label: strin
  * true), so this component can render every `link` unconditionally without
  * its own authorization check.
  */
-export function PatientTimeline({
+export async function PatientTimeline({
   auditEntries,
   alerts,
   treatmentRecords = [],
@@ -193,12 +199,14 @@ export function PatientTimeline({
   dentalChartEvents?: PatientToothEvent[];
   recalls?: RecallListRow[];
 }) {
+  const tx = await getTx();
+  const locale = await getLocale();
   const entries: TimelineEntry[] = [
     ...auditEntries.map((entry) => ({
       id: `audit-${entry.id}`,
       date: entry.created_at,
       icon: ACTION_ICONS[entry.action] ?? Pencil,
-      title: humanizeAuditAction(entry.action),
+      title: humanizeAuditAction(entry.action, tx),
       tone:
         entry.action === "patient.deleted"
           ? ("destructive" as const)
@@ -210,21 +218,21 @@ export function PatientTimeline({
       id: `alert-${alert.id}`,
       date: alert.created_at,
       icon: TriangleAlert,
-      title: `Medical alert added: ${alert.label}`,
+      title: tx("Medical alert added: {label}", { label: alert.label }),
       tone: alert.severity === "critical" ? ("destructive" as const) : ("warning" as const),
     })),
     ...treatmentRecords.map((record) => ({
       id: `treatment-${record.id}`,
       date: record.created_at,
       icon: Stethoscope,
-      title: `Treatment recorded: ${visitTypes.find((v) => v.id === record.visit_type_id)?.name ?? "Procedure"}`,
+      title: tx("Treatment recorded: {value}", { value: visitTypes.find((v) => v.id === record.visit_type_id)?.name ?? "Procedure" }),
       tone: "default" as const,
     })),
     ...appointments.map((appointment) => ({
       id: `appointment-${appointment.id}`,
       date: appointment.scheduled_start,
       icon: CalendarDays,
-      title: `Appointment: ${appointment.visit_type_name} with Dr. ${appointment.doctor_name}`,
+      title: tx("Appointment: {visittypename} with Dr. {doctorname}", { visittypename: appointment.visit_type_name, doctorname: appointment.doctor_name }),
       tone: "default" as const,
       badge: (
         <Badge variant={STATUS_BADGE_VARIANT[appointment.status as AppointmentStatus]}>
@@ -236,7 +244,7 @@ export function PatientTimeline({
       id: `invoice-${invoice.id}`,
       date: invoice.issued_date,
       icon: Receipt,
-      title: `Invoice ${invoice.invoice_number} issued — ${formatCurrency(invoice.total)}`,
+      title: tx("Invoice {invoicenumber} issued — {total}", { invoicenumber: invoice.invoice_number, total: formatCurrency(invoice.total) }),
       tone: "default" as const,
       badge: <InvoiceStatusBadge status={invoice.status} />,
       link: `/billing/invoices/${invoice.id}`,
@@ -245,14 +253,14 @@ export function PatientTimeline({
       id: `payment-${payment.id}`,
       date: payment.paid_at,
       icon: Wallet,
-      title: `Payment received: ${formatCurrency(Number(payment.amount))} (${payment.invoice_number})`,
+      title: tx("Payment received: {currency} ({invoicenumber})", { currency: formatCurrency(Number(payment.amount)), invoicenumber: payment.invoice_number }),
       tone: "default" as const,
     })),
     ...dentalChartEvents.map((event) => ({
       id: `tooth-event-${event.id}`,
       date: event.created_at,
       icon: MapPin,
-      title: dentalChartEventTitle(event),
+      title: dentalChartEventTitle(event, tx, locale),
       // caries and a newly-missing tooth are both clinically notable facts
       // worth standing out from routine entries; filling/crown/etc. and
       // observations stay neutral, same distinction toothNeedsAttention()
@@ -266,7 +274,7 @@ export function PatientTimeline({
       id: `recall-created-${recall.id}`,
       date: recall.created_at,
       icon: RotateCcw,
-      title: `Recall created: ${recall.reason}`,
+      title: tx("Recall created: {reason}", { reason: recall.reason }),
       tone: "default" as const,
       badge: <RecallStatusBadge status={recall.status} dueDate={recall.due_date} />,
     })),
@@ -279,7 +287,7 @@ export function PatientTimeline({
         id: `recall-status-${recall.id}`,
         date: recall.decided_at as string,
         icon: RotateCcw,
-        title: recallStatusEventTitle(recall),
+        title: recallStatusEventTitle(recall, tx),
         tone: "default" as const,
         badge: <RecallStatusBadge status={recall.status} dueDate={recall.due_date} />,
       })),
@@ -287,11 +295,11 @@ export function PatientTimeline({
 
   if (entries.length === 0) {
     return (
-      <EmptyState title={"No activity recorded for this patient yet."} />
+      <EmptyState title={tx("No activity recorded for this patient yet.")} />
     );
   }
 
-  const groups = groupByPeriod(entries);
+  const groups = groupByPeriod(entries, tx, locale);
 
   return (
     <div className="space-y-6">
@@ -307,8 +315,8 @@ export function PatientTimeline({
                     <p className="line-clamp-2 text-sm font-medium">{entry.title}</p>
                     {entry.badge}
                   </div>
-                  <p className="text-xs text-muted-foreground" title={formatTimestamp(entry.date)}>
-                    {formatRelative(entry.date)}
+                  <p className="text-xs text-muted-foreground" title={formatTimestamp(entry.date, locale)}>
+                    {formatRelative(entry.date, tx, locale)}
                   </p>
                 </div>
               );

@@ -8,13 +8,17 @@ import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 import type { TreatmentPlanListRow } from "@/lib/treatment-plans/queries";
 import type { TreatmentPlanStatus } from "@/types/domain";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
+import { makeTx, msg, type Tx } from "@/lib/i18n/ui-text";
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale), { month: "short", day: "numeric", year: "numeric" });
 }
 
-export function planTitle(plan: { title: string | null; created_at: string }): string {
-  return plan.title || `Treatment Plan · ${formatDate(plan.created_at)}`;
+export function planTitle(plan: { title: string | null; created_at: string }, locale: Locale): string {
+  return plan.title || makeTx(locale)(msg("Treatment Plan · {date}"), { date: formatDate(plan.created_at, locale) });
 }
 
 /** Active plans surface first, then draft, then the historical (completed/abandoned) ones — so "which plan is current" never depends on scanning dates. Ties keep the query's own most-recent-first order. */
@@ -26,10 +30,13 @@ function sortPlans(plans: TreatmentPlanListRow[]): TreatmentPlanListRow[] {
   );
 }
 
-function summaryLine(plan: TreatmentPlanListRow): string {
-  const procedureWord = plan.itemCount === 1 ? "procedure" : "procedures";
-  if (plan.itemCount === 0) return "No procedures yet";
-  return `${plan.itemCount} ${procedureWord} · ${plan.acceptedCount} accepted · ${plan.completedCount} completed`;
+function summaryLine(plan: TreatmentPlanListRow, tx: Tx): string {
+  if (plan.itemCount === 0) return tx("No procedures yet");
+  return tx(plan.itemCount === 1 ? "{count} procedure · {accepted} accepted · {completed} completed" : "{count} procedures · {accepted} accepted · {completed} completed", {
+    count: plan.itemCount,
+    accepted: plan.acceptedCount,
+    completed: plan.completedCount,
+  });
 }
 
 /**
@@ -40,7 +47,7 @@ function summaryLine(plan: TreatmentPlanListRow): string {
  * columns, and cards stack cleanly on mobile instead of forcing a
  * horizontal-scrolling table.
  */
-export function TreatmentPlansList({
+export async function TreatmentPlansList({
   patientId,
   plans,
   canEdit,
@@ -49,11 +56,12 @@ export function TreatmentPlansList({
   plans: TreatmentPlanListRow[];
   canEdit: boolean;
 }) {
+  const tx = await getTx();
   if (plans.length === 0) {
     return (
       <EmptyState
-        title="No treatment plans yet"
-        description="Treatment Plans let you propose, sequence, and track procedures for this patient before anything is performed."
+        title={tx("No treatment plans yet")}
+        description={tx("Treatment Plans let you propose, sequence, and track procedures for this patient before anything is performed.")}
         action={canEdit ? <NewTreatmentPlanButton patientId={patientId} /> : undefined}
       />
     );
@@ -83,17 +91,17 @@ export function TreatmentPlansList({
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate font-medium">{planTitle(plan)}</p>
+                  <p className="truncate font-medium">{planTitle(plan, tx.locale)}</p>
                   <TreatmentPlanStatusBadge status={status} />
                 </div>
-                <p className={typography.caption}>{summaryLine(plan)}</p>
+                <p className={typography.caption}>{summaryLine(plan, tx)}</p>
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <div className="text-end">
                   {plan.estimatedTotal > 0 && (
                     <p className="text-sm font-medium tabular-nums">{formatCurrency(plan.estimatedTotal)}</p>
                   )}
-                  <p className={typography.caption}>{formatDate(plan.created_at)}</p>
+                  <p className={typography.caption}>{formatDate(plan.created_at, tx.locale)}</p>
                 </div>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden="true" />
               </div>

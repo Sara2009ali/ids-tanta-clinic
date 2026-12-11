@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from "@/components/locale-provider";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * "Enable access" doubles as "reset password" once access is already on —
@@ -25,6 +26,7 @@ export function DoctorAccountPanel({
   email: string | null;
   hasAccess: boolean;
 }) {
+  const tx = useTx();
   const dict = useTranslation().doctors;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -48,7 +50,7 @@ export function DoctorAccountPanel({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Access revoked");
+        toast.success(tx("Access revoked"));
         router.refresh();
       }
     });
@@ -57,8 +59,8 @@ export function DoctorAccountPanel({
   function handleCopyPassword() {
     if (!temporaryPassword) return;
     navigator.clipboard.writeText(temporaryPassword).then(
-      () => toast.success("Password copied"),
-      () => toast.error("Couldn't copy — select and copy it manually."),
+      () => toast.success(tx("Password copied")),
+      () => toast.error(tx("Couldn't copy — select and copy it manually.")),
     );
   }
 
@@ -67,10 +69,10 @@ export function DoctorAccountPanel({
       <div className="space-y-3 rounded-xl border border-border p-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-medium">Application access</p>
-            <p className="text-xs text-muted-foreground">{email ?? "No login email on file"}</p>
+            <p className="text-sm font-medium">{tx("Application access")}</p>
+            <p className="text-xs text-muted-foreground">{email ?? tx("No login email on file")}</p>
           </div>
-          <Badge variant={hasAccess ? "secondary" : "outline"}>{hasAccess ? "Active access" : "No access"}</Badge>
+          <Badge variant={hasAccess ? "secondary" : "outline"}>{hasAccess ? tx("Active access") : tx("No access")}</Badge>
         </div>
         <p className="text-xs text-muted-foreground">{dict.accountAccessNote}</p>
         <div className="flex flex-wrap gap-2">
@@ -78,17 +80,17 @@ export function DoctorAccountPanel({
             <>
               <Button variant="outline" size="sm" disabled={pending} onClick={handleEnable}>
                 {pending ? <Loader2 className="size-3.5 animate-spin" /> : <KeyRound className="size-3.5" />}
-                Reset password
+                {tx("Reset password")}
               </Button>
               <Button variant="outline" size="sm" disabled={pending} onClick={handleRevoke}>
                 {pending ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldOff className="size-3.5" />}
-                Revoke access
+                {tx("Revoke access")}
               </Button>
             </>
           ) : (
             <Button size="sm" disabled={pending} onClick={handleEnable}>
               {pending ? <Loader2 className="size-3.5 animate-spin" /> : <KeyRound className="size-3.5" />}
-              Enable access
+              {tx("Enable access")}
             </Button>
           )}
         </div>
@@ -97,10 +99,9 @@ export function DoctorAccountPanel({
       <Dialog open={!!temporaryPassword} onOpenChange={(open) => !open && setTemporaryPassword(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Access enabled</DialogTitle>
+            <DialogTitle>{tx("Access enabled")}</DialogTitle>
             <DialogDescription>
-              Share this temporary password with the doctor directly — it won&apos;t be shown again. They can change
-              it after signing in.
+              {tx("Share this temporary password with the doctor directly — it won't be shown again. They can change it after signing in.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2">
@@ -110,7 +111,7 @@ export function DoctorAccountPanel({
               size="icon-sm"
               variant="ghost"
               onClick={handleCopyPassword}
-              aria-label="Copy password"
+              aria-label={tx("Copy password")}
             >
               <Copy className="size-3.5" />
             </Button>

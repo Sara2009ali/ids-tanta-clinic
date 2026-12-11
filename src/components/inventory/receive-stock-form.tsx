@@ -10,9 +10,11 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { receivePurchaseOrder } from "@/lib/inventory/actions";
 import type { PurchaseOrderItemDetail } from "@/lib/inventory/queries";
+import { useTx } from "@/components/locale-provider";
 
 /** Records how much of each line was actually received — one 'receive' movement per item with a positive delta, per the approved lifecycle (Purchase -> Receive is the only insertion point for new stock). */
 export function ReceiveStockForm({ purchaseOrderId, items }: { purchaseOrderId: string; items: PurchaseOrderItemDetail[] }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [quantities, setQuantities] = useState<Record<string, string>>(() =>
@@ -35,7 +37,7 @@ export function ReceiveStockForm({ purchaseOrderId, items }: { purchaseOrderId: 
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Stock received");
+        toast.success(tx("Stock received"));
         router.refresh();
       }
     });
@@ -47,10 +49,10 @@ export function ReceiveStockForm({ purchaseOrderId, items }: { purchaseOrderId: 
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Product</TableHead>
-              <TableHead>Ordered</TableHead>
-              <TableHead>Already received</TableHead>
-              <TableHead>Receive now</TableHead>
+              <TableHead>{tx("Product")}</TableHead>
+              <TableHead>{tx("Ordered")}</TableHead>
+              <TableHead>{tx("Already received")}</TableHead>
+              <TableHead>{tx("Receive now")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -64,7 +66,7 @@ export function ReceiveStockForm({ purchaseOrderId, items }: { purchaseOrderId: 
                   {item.quantity_received} {item.product_unit}
                 </TableCell>
                 <TableCell>
-                  <Label className="sr-only">Quantity to receive for {item.product_name}</Label>
+                  <Label className="sr-only">{tx("Quantity to receive for")}{" "}{item.product_name}</Label>
                   <Input
                     type="number"
                     min={0}
@@ -83,7 +85,7 @@ export function ReceiveStockForm({ purchaseOrderId, items }: { purchaseOrderId: 
       <div className="flex justify-end">
         <Button onClick={handleSubmit} disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <PackageCheck className="size-4" />}
-          Record received stock
+          {tx("Record received stock")}
         </Button>
       </div>
     </div>

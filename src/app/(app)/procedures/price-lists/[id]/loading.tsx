@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getTx } from "@/lib/i18n/server";
 
 const SKELETON_ROWS = 8;
 
-export default function PriceListDetailLoading() {
+export default async function PriceListDetailLoading() {
+  const tx = await getTx();
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -18,9 +20,9 @@ export default function PriceListDetailLoading() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Service</TableHead>
-                <TableHead>Normal price</TableHead>
-                <TableHead>This list&apos;s price</TableHead>
+                <TableHead>{tx("Service")}</TableHead>
+                <TableHead>{tx("Normal price")}</TableHead>
+                <TableHead>{tx("This list's price")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

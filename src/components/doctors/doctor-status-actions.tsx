@@ -7,6 +7,7 @@ import { Loader2, Power, PowerOff } from "lucide-react";
 import { setDoctorActive } from "@/lib/doctors/actions";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/components/locale-provider";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * Direct action, no confirm dialog — deactivating is reversible (unlike a
@@ -18,6 +19,7 @@ import { useTranslation } from "@/components/locale-provider";
  * assuming roster status and login access always move together.
  */
 export function DoctorStatusActions({ doctorId, isActive }: { doctorId: string; isActive: boolean }) {
+  const tx = useTx();
   const dict = useTranslation().doctors;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -43,7 +45,7 @@ export function DoctorStatusActions({ doctorId, isActive }: { doctorId: string; 
       ) : (
         <Power className="size-4" />
       )}
-      {isActive ? "Deactivate" : "Reactivate"}
+      {isActive ? tx("Deactivate") : tx("Reactivate")}
     </Button>
   );
 }

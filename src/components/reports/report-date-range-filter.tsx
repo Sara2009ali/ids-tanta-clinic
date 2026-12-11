@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { buildReportsRangeHref } from "@/components/reports/reports-query-params";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * The one genuinely new filter primitive this module needs (per the
@@ -22,6 +23,7 @@ export function ReportDateRangeFilter({
   basePath: string;
   value: { start: string; end: string };
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [, startTransition] = useTransition();
 
@@ -35,7 +37,7 @@ export function ReportDateRangeFilter({
   return (
     <div className="flex flex-wrap items-end gap-3" key={`${value.start}_${value.end}`}>
       <div className="space-y-1.5">
-        <Label htmlFor="report-from">From</Label>
+        <Label htmlFor="report-from">{tx("From")}</Label>
         <Input
           id="report-from"
           type="date"
@@ -45,7 +47,7 @@ export function ReportDateRangeFilter({
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="report-to">To</Label>
+        <Label htmlFor="report-to">{tx("To")}</Label>
         <Input
           id="report-to"
           type="date"

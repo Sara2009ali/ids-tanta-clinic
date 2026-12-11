@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Reset your password — Dentra",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: tx("Reset your password — Dentra") };
+}
 
 export default async function ForgotPasswordPage() {
   const dict = getDictionary(await getLocale()).auth.forgotPassword;

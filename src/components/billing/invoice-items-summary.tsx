@@ -2,8 +2,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatCurrency } from "@/lib/billing/format";
 import { aggregateInvoiceInsurance } from "@/lib/insurance/calculations";
 import type { InvoiceItem } from "@/types/domain";
+import { getTx } from "@/lib/i18n/server";
 
-export function InvoiceItemsSummary({
+export async function InvoiceItemsSummary({
   items,
   subtotal,
   taxPercent,
@@ -16,6 +17,7 @@ export function InvoiceItemsSummary({
   taxAmount: number;
   total: number;
 }) {
+  const tx = await getTx();
   // Reads only what was actually stored on each invoice_items row at
   // creation time — never re-resolves the patient's *current* insurance —
   // so this stays correct even if the patient's plan or coverage has since
@@ -32,13 +34,13 @@ export function InvoiceItemsSummary({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Qty</TableHead>
-              <TableHead className="text-right">Unit Price</TableHead>
-              <TableHead className="text-right">Discount</TableHead>
-              <TableHead className="text-right">Line Total</TableHead>
-              {insuranceTotals.applied && <TableHead className="text-right">Insurance</TableHead>}
-              {insuranceTotals.applied && <TableHead className="text-right">Patient Owes</TableHead>}
+              <TableHead>{tx("Description")}</TableHead>
+              <TableHead className="text-right">{tx("Qty")}</TableHead>
+              <TableHead className="text-right">{tx("Unit Price")}</TableHead>
+              <TableHead className="text-right">{tx("Discount")}</TableHead>
+              <TableHead className="text-right">{tx("Line Total")}</TableHead>
+              {insuranceTotals.applied && <TableHead className="text-right">{tx("Insurance")}</TableHead>}
+              {insuranceTotals.applied && <TableHead className="text-right">{tx("Patient Owes")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -71,30 +73,30 @@ export function InvoiceItemsSummary({
 
       <div className="ms-auto max-w-xs space-y-1 rounded-xl bg-muted p-3 text-sm">
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Subtotal</span>
+          <span className="text-muted-foreground">{tx("Subtotal")}</span>
           <span className="tabular-nums">{formatCurrency(subtotal)}</span>
         </div>
         {insuranceTotals.applied && (
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Insurance ({Number(coveragePercent ?? 0)}%)</span>
+            <span className="text-muted-foreground">{tx("Insurance (")}{Number(coveragePercent ?? 0)}%)</span>
             <span className="tabular-nums">−{formatCurrency(insuranceTotals.insuranceTotal)}</span>
           </div>
         )}
         {insuranceTotals.applied && (
           <div className="flex justify-between font-medium">
             <span>
-              Patient responsibility
-              {Number(taxPercent) > 0 && <span className="text-muted-foreground"> (before tax)</span>}
+              {tx("Patient responsibility")}
+              {Number(taxPercent) > 0 && <span className="text-muted-foreground"> {tx("(before tax)")}</span>}
             </span>
             <span className="tabular-nums">{formatCurrency(insuranceTotals.patientResponsibilityTotal)}</span>
           </div>
         )}
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Tax ({Number(taxPercent)}%)</span>
+          <span className="text-muted-foreground">{tx("Tax (")}{Number(taxPercent)}%)</span>
           <span className="tabular-nums">{formatCurrency(taxAmount)}</span>
         </div>
         <div className="flex justify-between border-t border-border pt-1 font-semibold">
-          <span>Total</span>
+          <span>{tx("Total")}</span>
           <span className="tabular-nums">{formatCurrency(total)}</span>
         </div>
       </div>

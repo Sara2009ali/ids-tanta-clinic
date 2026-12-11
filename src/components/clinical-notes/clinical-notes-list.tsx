@@ -23,11 +23,14 @@ import {
 import { createClinicalNote, deleteClinicalNote, updateClinicalNote } from "@/lib/clinical-notes/actions";
 import type { ClinicalNoteWithContext } from "@/lib/clinical-notes/queries";
 import type { ScheduleRow } from "@/lib/appointments/queries";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
 const NO_APPOINTMENT = "__none__";
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+function formatDateTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -36,8 +39,8 @@ function formatDateTime(iso: string): string {
   });
 }
 
-function appointmentLabel(appointment: ScheduleRow): string {
-  return `${formatDateTime(appointment.scheduled_start)} — ${appointment.visit_type_name}`;
+function appointmentLabel(appointment: ScheduleRow, locale: Locale): string {
+  return `${formatDateTime(appointment.scheduled_start, locale)} — ${appointment.visit_type_name}`;
 }
 
 function AppointmentPicker({
@@ -51,7 +54,8 @@ function AppointmentPicker({
   value: string;
   onValueChange: (value: string) => void;
 }) {
-  const items = { [NO_APPOINTMENT]: "No linked appointment", ...Object.fromEntries(appointments.map((a) => [a.id, appointmentLabel(a)])) };
+  const tx = useTx();
+  const items = { [NO_APPOINTMENT]: "No linked appointment", ...Object.fromEntries(appointments.map((a) => [a.id, appointmentLabel(a, tx.locale)])) };
 
   return (
     <Select items={items} value={value || NO_APPOINTMENT} onValueChange={(v) => v && onValueChange(v)}>
@@ -59,10 +63,10 @@ function AppointmentPicker({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NO_APPOINTMENT}>No linked appointment</SelectItem>
+        <SelectItem value={NO_APPOINTMENT}>{tx("No linked appointment")}</SelectItem>
         {appointments.map((appointment) => (
           <SelectItem key={appointment.id} value={appointment.id}>
-            {appointmentLabel(appointment)}
+            {appointmentLabel(appointment, tx.locale)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -89,6 +93,7 @@ export function ClinicalNotesList({
   canEdit: boolean;
   emptyMessage: string;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -116,7 +121,7 @@ export function ClinicalNotesList({
         setNewNote("");
         setNewAppointmentId("");
         setCreateError(undefined);
-        toast.success("Note added");
+        toast.success(tx("Note added"));
         router.refresh();
       }
     });
@@ -139,7 +144,7 @@ export function ClinicalNotesList({
         setEditError(result.fieldErrors?.note ?? result.error);
         toast.error(result.error);
       } else {
-        toast.success("Note updated");
+        toast.success(tx("Note updated"));
         setEditingId(null);
         router.refresh();
       }
@@ -152,7 +157,7 @@ export function ClinicalNotesList({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Note removed");
+        toast.success(tx("Note removed"));
         setDeletingId(null);
         router.refresh();
       }
@@ -164,12 +169,12 @@ export function ClinicalNotesList({
       {canEdit && (
         <div className="space-y-3 rounded-xl border border-border p-3">
           <div className="space-y-1.5">
-            <Label htmlFor="clinical_note_text">New note *</Label>
+            <Label htmlFor="clinical_note_text">{tx("New note *")}</Label>
             <Textarea
               id="clinical_note_text"
               value={newNote}
               onChange={(event) => setNewNote(event.target.value)}
-              placeholder="e.g. Reviewed panoramic X-ray. No obvious carious lesions. Monitor lower third molar."
+              placeholder={tx("e.g. Reviewed panoramic X-ray. No obvious carious lesions. Monitor lower third molar.")}
               rows={3}
               aria-invalid={!!createError}
             />
@@ -182,7 +187,7 @@ export function ClinicalNotesList({
 
           {appointments.length > 0 && (
             <div className="space-y-1.5">
-              <Label htmlFor="clinical_note_appointment">Linked appointment (optional)</Label>
+              <Label htmlFor="clinical_note_appointment">{tx("Linked appointment (optional)")}</Label>
               <AppointmentPicker
                 id="clinical_note_appointment"
                 appointments={appointments}
@@ -195,7 +200,7 @@ export function ClinicalNotesList({
           <div className="flex justify-end">
             <Button type="button" size="sm" disabled={pending || !newNote.trim()} onClick={handleCreate}>
               {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-              Add note
+              {tx("Add note")}
             </Button>
           </div>
         </div>
@@ -234,11 +239,11 @@ export function ClinicalNotesList({
                     )}
                     <div className="flex justify-end gap-2">
                       <Button variant="outline" size="sm" disabled={pending} onClick={() => setEditingId(null)}>
-                        Cancel
+                        {tx("Cancel")}
                       </Button>
                       <Button size="sm" disabled={pending || !editNote.trim()} onClick={() => handleSave(note.id)}>
                         {pending && <Loader2 className="size-3.5 animate-spin" />}
-                        Save
+                        {tx("Save")}
                       </Button>
                     </div>
                   </div>
@@ -246,18 +251,18 @@ export function ClinicalNotesList({
                   <>
                     <p className="text-sm whitespace-pre-wrap">{note.note}</p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-                      <span>{note.authorName ?? "Unknown author"}</span>
-                      <span>{formatDateTime(note.created_at)}</span>
-                      {wasEdited && <span>Edited {formatDateTime(note.updated_at)}</span>}
+                      <span>{note.authorName ?? tx("Unknown author")}</span>
+                      <span>{formatDateTime(note.created_at, tx.locale)}</span>
+                      {wasEdited && <span>{tx("Edited")}{" "}{formatDateTime(note.updated_at, tx.locale)}</span>}
                       {note.appointmentScheduledStart && (
-                        <Badge variant="secondary">Linked to appointment on {formatDateTime(note.appointmentScheduledStart)}</Badge>
+                        <Badge variant="secondary">{tx("Linked to appointment on")}{" "}{formatDateTime(note.appointmentScheduledStart, tx.locale)}</Badge>
                       )}
                     </div>
                     {canEdit && (
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="sm" onClick={() => startEdit(note)}>
                           <Pencil className="size-3.5" />
-                          Edit
+                          {tx("Edit")}
                         </Button>
                         <Button
                           variant="ghost"
@@ -280,17 +285,16 @@ export function ClinicalNotesList({
       <AlertDialog open={!!deletingId} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove this note?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Remove this note?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes it from the patient&apos;s clinical notes. It can only be restored by a database
-              administrator.
+              {tx("This removes it from the patient's clinical notes. It can only be restored by a database administrator.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={() => deletingId && handleDelete(deletingId)}>
               {pending && <Loader2 className="size-3.5 animate-spin" />}
-              Remove
+              {tx("Remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -24,9 +24,12 @@ import { ToothSelect } from "@/components/dental-chart/tooth-select";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { TreatmentRecord, VisitType } from "@/types/domain";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString();
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale));
 }
 
 /**
@@ -49,6 +52,7 @@ export function TreatmentRecordsList({
   canEdit: boolean;
   emptyMessage: string;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
@@ -85,7 +89,7 @@ export function TreatmentRecordsList({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Treatment record updated");
+        toast.success(tx("Treatment record updated"));
         setEditingId(null);
         router.refresh();
       }
@@ -98,7 +102,7 @@ export function TreatmentRecordsList({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Treatment record removed");
+        toast.success(tx("Treatment record removed"));
         setDeletingId(null);
         router.refresh();
       }
@@ -119,14 +123,14 @@ export function TreatmentRecordsList({
         <TableHeader>
           <TableRow>
             <TableHead className="w-10">
-              <span className="sr-only">Expand</span>
+              <span className="sr-only">{tx("Expand")}</span>
             </TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead>Procedure</TableHead>
-            <TableHead>Doctor</TableHead>
+            <TableHead>{tx("Date")}</TableHead>
+            <TableHead>{tx("Procedure")}</TableHead>
+            <TableHead>{tx("Doctor")}</TableHead>
             {canEdit && (
               <TableHead className="text-end">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{tx("Actions")}</span>
               </TableHead>
             )}
           </TableRow>
@@ -144,28 +148,28 @@ export function TreatmentRecordsList({
                   <TableCell>
                     <Button variant="ghost" size="sm" onClick={() => toggle(record.id)}>
                       {isExpanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-                      <span className="sr-only">Details</span>
+                      <span className="sr-only">{tx("Details")}</span>
                     </Button>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{formatDate(record.created_at)}</TableCell>
+                  <TableCell className="text-muted-foreground">{formatDate(record.created_at, tx.locale)}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap items-center gap-1">
                       <Badge variant="secondary">{procedureName}</Badge>
                       {record.tooth_id != null && (
                         <Badge variant="outline">
                           <MapPin className="size-3" />
-                          Tooth {record.tooth_id}
+                          {tx("Tooth")}{" "}{record.tooth_id}
                         </Badge>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell>Dr. {doctorName}</TableCell>
+                  <TableCell>{tx("Dr.")}{" "}{doctorName}</TableCell>
                   {canEdit && (
                     <TableCell className="text-end">
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="sm" onClick={() => startEdit(record)}>
                           <Pencil className="size-3.5" />
-                          Edit
+                          {tx("Edit")}
                         </Button>
                         <Button
                           variant="ghost"
@@ -204,21 +208,21 @@ export function TreatmentRecordsList({
                           <Textarea
                             value={editNotes}
                             onChange={(event) => setEditNotes(event.target.value)}
-                            placeholder="Notes"
+                            placeholder={tx("Notes")}
                             rows={3}
                           />
                           <div className="flex justify-end gap-2">
                             <Button variant="outline" size="sm" disabled={pending} onClick={() => setEditingId(null)}>
-                              Cancel
+                              {tx("Cancel")}
                             </Button>
                             <Button size="sm" disabled={pending} onClick={() => handleSave(record.id)}>
                               {pending && <Loader2 className="size-3.5 animate-spin" />}
-                              Save
+                              {tx("Save")}
                             </Button>
                           </div>
                         </div>
                       ) : (
-                        <p className="py-2 text-sm whitespace-pre-wrap">{record.notes || "No notes recorded."}</p>
+                        <p className="py-2 text-sm whitespace-pre-wrap">{record.notes || tx("No notes recorded.")}</p>
                       )}
                     </TableCell>
                   </TableRow>
@@ -232,21 +236,20 @@ export function TreatmentRecordsList({
       <AlertDialog open={!!deletingId} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove this treatment record?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Remove this treatment record?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes it from the patient&apos;s treatment history. It can only be restored by a database
-              administrator.
+              {tx("This removes it from the patient's treatment history. It can only be restored by a database administrator.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={pending}
               onClick={() => deletingId && handleDelete(deletingId)}
             >
               {pending && <Loader2 className="size-3.5 animate-spin" />}
-              Remove
+              {tx("Remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -6,9 +6,12 @@ import { MyCompensationEarningsTable } from "@/components/compensation/my-compen
 import { formatCurrency } from "@/lib/billing/format";
 import type { CompensationRule, DoctorEarning, DoctorSettlement, VisitType } from "@/types/domain";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString();
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale));
 }
 
 export function MyStatementsTable({
@@ -23,6 +26,7 @@ export function MyStatementsTable({
   rules: CompensationRule[];
   visitTypes: VisitType[];
 }) {
+  const tx = useTx();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   function toggle(id: string) {
@@ -36,7 +40,7 @@ export function MyStatementsTable({
 
   if (settlements.length === 0) {
     return (
-      <EmptyState title={"No settlement statements yet. Your first statement will appear here once your earnings are settled."} />
+      <EmptyState title={tx("No settlement statements yet. Your first statement will appear here once your earnings are settled.")} />
     );
   }
 
@@ -55,10 +59,10 @@ export function MyStatementsTable({
             >
               <div className="flex items-center gap-2 text-sm font-medium">
                 {isExpanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-                {formatDate(settlement.period_start)} – {formatDate(settlement.period_end)}
+                {formatDate(settlement.period_start, tx.locale)} – {formatDate(settlement.period_end, tx.locale)}
               </div>
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                <span>Settled {formatDate(settlement.settled_at)}</span>
+                <span>{tx("Settled")}{" "}{formatDate(settlement.settled_at, tx.locale)}</span>
                 <span className="font-medium text-foreground tabular-nums">
                   {formatCurrency(Number(settlement.total_amount))}
                 </span>
@@ -70,7 +74,7 @@ export function MyStatementsTable({
                   earnings={sweptEntries}
                   rules={rules}
                   visitTypes={visitTypes}
-                  emptyMessage="No entries recorded for this statement."
+                  emptyMessage={tx("No entries recorded for this statement.")}
                 />
               </div>
             )}

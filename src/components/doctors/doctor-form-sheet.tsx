@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { FormField } from "@/components/ui/form-field";
+import { useTx } from "@/components/locale-provider";
 
 const DEFAULT_COLOR = "#6366f1";
 
@@ -43,6 +44,7 @@ export interface DoctorFormSheetProps {
  * over one long form.
  */
 export function DoctorFormSheet({ doctor, className, open: controlledOpen, onOpenChange: controlledOnOpenChange }: DoctorFormSheetProps) {
+  const tx = useTx();
   const router = useRouter();
   const isEdit = !!doctor;
   const isControlled = controlledOpen !== undefined;
@@ -90,58 +92,58 @@ export function DoctorFormSheet({ doctor, className, open: controlledOpen, onOpe
       {!isControlled && (
         <SheetTrigger render={<Button variant={isEdit ? "outline" : "default"} className={className} />}>
           {isEdit ? <Pencil className="size-4" /> : <UserPlus className="size-4" />}
-          {isEdit ? "Edit" : "Add Doctor"}
+          {isEdit ? tx("Edit") : tx("Add Doctor")}
         </SheetTrigger>
       )}
       <SheetContent className="sm:max-w-lg" side="right">
         <SheetHeader>
-          <SheetTitle>{isEdit ? "Edit Doctor" : "Add Doctor"}</SheetTitle>
+          <SheetTitle>{isEdit ? tx("Edit Doctor") : tx("Add Doctor")}</SheetTitle>
           <SheetDescription>
             {isEdit
-              ? "Update this doctor's profile details."
-              : "The doctor is added to your clinic right away. Application access stays off until you turn it on from their profile."}
+              ? tx("Update this doctor's profile details.")
+              : tx("The doctor is added to your clinic right away. Application access stays off until you turn it on from their profile.")}
           </SheetDescription>
         </SheetHeader>
 
         <form action={handleSubmit} className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
-          <FormField label="Full name" htmlFor="full_name" required error={fieldErrors.full_name}>
+          <FormField label={tx("Full name")} htmlFor="full_name" required error={fieldErrors.full_name}>
             <Input
               id="full_name"
               name="full_name"
               defaultValue={doctor?.full_name ?? ""}
-              placeholder="e.g. Dr. Karim Youssef"
+              placeholder={tx("e.g. Dr. Karim Youssef")}
               aria-invalid={!!fieldErrors.full_name}
               autoFocus
             />
           </FormField>
 
-          <FormField label="Phone" htmlFor="phone" error={fieldErrors.phone}>
+          <FormField label={tx("Phone")} htmlFor="phone" error={fieldErrors.phone}>
             <Input id="phone" name="phone" defaultValue={doctor?.phone ?? ""} aria-invalid={!!fieldErrors.phone} />
           </FormField>
 
           {!isEdit && (
             <FormField
-              label="Login email"
+              label={tx("Login email")}
               htmlFor="email"
               required
-              description="Used only if this doctor needs application access — you can turn that on later from their profile."
+              description={tx("Used only if this doctor needs application access — you can turn that on later from their profile.")}
               error={fieldErrors.email}
             >
               <Input id="email" name="email" type="email" placeholder="doctor@clinic.com" aria-invalid={!!fieldErrors.email} />
             </FormField>
           )}
 
-          <FormField label="Specialty" htmlFor="specialty" error={fieldErrors.specialty}>
+          <FormField label={tx("Specialty")} htmlFor="specialty" error={fieldErrors.specialty}>
             <Input
               id="specialty"
               name="specialty"
               defaultValue={doctor?.specialty ?? ""}
-              placeholder="e.g. Orthodontics"
+              placeholder={tx("e.g. Orthodontics")}
               aria-invalid={!!fieldErrors.specialty}
             />
           </FormField>
 
-          <FormField label="License number" htmlFor="license_number" error={fieldErrors.license_number}>
+          <FormField label={tx("License number")} htmlFor="license_number" error={fieldErrors.license_number}>
             <Input
               id="license_number"
               name="license_number"
@@ -152,12 +154,12 @@ export function DoctorFormSheet({ doctor, className, open: controlledOpen, onOpe
 
           {isEdit && (
             <>
-              <FormField label="Bio" htmlFor="bio" error={fieldErrors.bio}>
+              <FormField label={tx("Bio")} htmlFor="bio" error={fieldErrors.bio}>
                 <Textarea id="bio" name="bio" defaultValue={doctor?.bio ?? ""} rows={3} />
               </FormField>
 
               <div className="space-y-2">
-                <Label htmlFor="color">Calendar color</Label>
+                <Label htmlFor="color">{tx("Calendar color")}</Label>
                 <input
                   id="color"
                   name="color"
@@ -171,10 +173,10 @@ export function DoctorFormSheet({ doctor, className, open: controlledOpen, onOpe
           )}
 
           <div className="mt-auto flex justify-end gap-2 pt-2">
-            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>Cancel</SheetClose>
+            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>{tx("Cancel")}</SheetClose>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              {isEdit ? "Save changes" : "Add doctor"}
+              {isEdit ? tx("Save changes") : tx("Add doctor")}
             </Button>
           </div>
         </form>

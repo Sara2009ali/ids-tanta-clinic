@@ -11,6 +11,7 @@ import { archiveNotification, dismissNotification, markNotificationRead } from "
 import { NOTIFICATION_TYPE_META, formatNotificationTime } from "@/components/notifications/notification-format";
 import type { NotificationListItem } from "@/lib/notifications/queries";
 import type { NotificationRecipientStatus, NotificationType } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 type NotificationRowAction = "read" | "dismiss" | "archive";
 type PendingAction = { recipientId: string; action: NotificationRowAction } | null;
@@ -31,6 +32,7 @@ export function NotificationList({
   emptyMessage: string;
   onItemUpdated: (recipientId: string, status: NotificationRecipientStatus) => void;
 }) {
+  const tx = useTx();
   const [pending, startTransition] = useTransition();
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
@@ -110,7 +112,7 @@ export function NotificationList({
                     onClick={() => runAction(item.recipientId, "read", "read", () => markNotificationRead(item.recipientId))}
                   >
                     {isPending("read") ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-                    Mark read
+                    {tx("Mark read")}
                   </Button>
                 )}
                 {(item.status === "unread" || item.status === "read") && (
@@ -121,7 +123,7 @@ export function NotificationList({
                     onClick={() => runAction(item.recipientId, "dismiss", "dismissed", () => dismissNotification(item.recipientId))}
                   >
                     {isPending("dismiss") ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-3.5" />}
-                    Dismiss
+                    {tx("Dismiss")}
                   </Button>
                 )}
                 <Button
@@ -129,7 +131,7 @@ export function NotificationList({
                   size="sm"
                   disabled={pending}
                   onClick={() => runAction(item.recipientId, "archive", "archived", () => archiveNotification(item.recipientId))}
-                  aria-label="Archive"
+                  aria-label={tx("Archive")}
                 >
                   {isPending("archive") ? <Loader2 className="size-3.5 animate-spin" /> : <Archive className="size-3.5" />}
                 </Button>

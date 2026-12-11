@@ -17,6 +17,7 @@ import {
 } from "@/components/layout/nav-items";
 import { useTranslation } from "@/components/locale-provider";
 import type { StaffRole } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * Sheet-based drawer for viewports below `md`, where Sidebar (sidebar.tsx)
@@ -26,6 +27,7 @@ import type { StaffRole } from "@/types/domain";
  * dismiss a Sheet.
  */
 export function MobileNav({ permissions, role }: { permissions: string[]; role: StaffRole }) {
+  const tx = useTx();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { nav: dict } = useTranslation();
@@ -43,7 +45,7 @@ export function MobileNav({ permissions, role }: { permissions: string[]; role: 
             <span className="flex size-7 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">
               D
             </span>
-            Dentra
+            {tx("Dentra")}
           </SheetTitle>
         </SheetHeader>
         <nav className="flex-1 space-y-5 overflow-y-auto p-3">

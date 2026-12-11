@@ -7,13 +7,14 @@ import { ProductRowActions } from "@/components/inventory/product-row-actions";
 import { type InventoryCategory, type InventorySupplier } from "@/types/domain";
 import type { ProductForManagement } from "@/lib/inventory/queries";
 import { EnumLabel } from "@/components/enum-label";
+import { getTx } from "@/lib/i18n/server";
 
 /**
  * Plain server component — read-only rows render without hydrating; only
  * ProductRowActions (a small per-row island) ships as client JS, matching
  * the same split PatientRowActions already established for patients-table.tsx.
  */
-export function ProductsTable({
+export async function ProductsTable({
   products,
   categories,
   suppliers,
@@ -27,16 +28,17 @@ export function ProductsTable({
   /** inventory.view alone reaches this table read-only — same "hide the Actions column" pattern CompensationRulesTable's own canManage prop already established. */
   canManage: boolean;
 }) {
+  const tx = await getTx();
   if (products.length === 0) {
     return (
       <EmptyState
         icon={hasFilters ? Package : undefined}
         illustration={hasFilters ? undefined : "boxes"}
-        title={hasFilters ? "No products match these filters" : "No products yet"}
+        title={hasFilters ? tx("No products match these filters") : tx("No products yet")}
         description={
           hasFilters
-            ? "Try a different category or clear your search to see more results."
-            : "Add your first product above to start tracking stock levels, purchase orders, and low-stock alerts."
+            ? tx("Try a different category or clear your search to see more results.")
+            : tx("Add your first product above to start tracking stock levels, purchase orders, and low-stock alerts.")
         }
       />
     );
@@ -47,12 +49,12 @@ export function ProductsTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Category</TableHead>
-            <TableHead>Stock</TableHead>
-            <TableHead>Supplier</TableHead>
-            <TableHead>Status</TableHead>
-            {canManage && <TableHead className="text-end">Actions</TableHead>}
+            <TableHead>{tx("Name")}</TableHead>
+            <TableHead>{tx("Category")}</TableHead>
+            <TableHead>{tx("Stock")}</TableHead>
+            <TableHead>{tx("Supplier")}</TableHead>
+            <TableHead>{tx("Status")}</TableHead>
+            {canManage && <TableHead className="text-end">{tx("Actions")}</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -72,14 +74,14 @@ export function ProductsTable({
                   </span>
                   {isLow && (
                     <Badge variant="destructive" className="ms-2">
-                      Low
+                      {tx("Low")}
                     </Badge>
                   )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">{product.supplier_name ?? "—"}</TableCell>
                 <TableCell>
                   <Badge variant={product.is_active ? "secondary" : "outline"}>
-                    {product.is_active ? "Active" : "Disabled"}
+                    {product.is_active ? tx("Active") : tx("Disabled")}
                   </Badge>
                 </TableCell>
                 {canManage && (

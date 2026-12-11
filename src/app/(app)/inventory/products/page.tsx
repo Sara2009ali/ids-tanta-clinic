@@ -7,6 +7,7 @@ import { listCategories, listProductsForManagement, listSuppliers, type ProductF
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -31,6 +32,7 @@ export default async function ProductsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.INVENTORY_VIEW);
   const permissions = await getCurrentPermissions();
   const canManage = hasPermission(permissions, PERMISSIONS.INVENTORY_MANAGE);
@@ -55,10 +57,10 @@ export default async function ProductsPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <BackLink href="/inventory" ariaLabel="Back to inventory" />
+          <BackLink href="/inventory" ariaLabel={tx("Back to inventory")} />
           <div>
-            <h1 className={typography.pageTitle}>Products</h1>
-            <p className="text-sm text-muted-foreground">The clinic&apos;s inventory catalog.</p>
+            <h1 className={typography.pageTitle}>{tx("Products")}</h1>
+            <p className="text-sm text-muted-foreground">{tx("The clinic's inventory catalog.")}</p>
           </div>
         </div>
         {canManage && <ProductFormSheet categories={categories} suppliers={suppliers} />}

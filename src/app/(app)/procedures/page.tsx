@@ -10,6 +10,7 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { listVisitTypesForManagement, type VisitTypeForManagement } from "@/lib/appointments/queries";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -40,6 +41,7 @@ export default async function ProceduresPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   // Hard-gated (redirects non-admins to /dashboard), same as
   // /appointments/chairs and /appointments/doctor-schedule — this is
   // clinic configuration, not a view every clinic staff member should reach,
@@ -68,9 +70,9 @@ export default async function ProceduresPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className={typography.pageTitle}>Procedures</h1>
+          <h1 className={typography.pageTitle}>{tx("Procedures")}</h1>
           <p className="text-sm text-muted-foreground">
-            Add, rename, enable/disable, or remove the procedures your clinic offers.
+            {tx("Add, rename, enable/disable, or remove the procedures your clinic offers.")}
           </p>
         </div>
         <Button size="sm" variant="outline" render={<Link href="/procedures/price-lists" />}>
@@ -81,7 +83,7 @@ export default async function ProceduresPage({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">All procedures</CardTitle>
+          <CardTitle className="text-base">{tx("All procedures")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <VisitTypesFilters value={filterValue} />

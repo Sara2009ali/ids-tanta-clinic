@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getTx } from "@/lib/i18n/server";
 
 const SKELETON_ROWS = 5;
 
-export default function ReferralSourcesLoading() {
+export default async function ReferralSourcesLoading() {
+  const tx = await getTx();
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -18,9 +20,9 @@ export default function ReferralSourcesLoading() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Referral source</TableHead>
-              <TableHead className="text-end">Patients</TableHead>
-              <TableHead className="text-end">% of total</TableHead>
+              <TableHead>{tx("Referral source")}</TableHead>
+              <TableHead className="text-end">{tx("Patients")}</TableHead>
+              <TableHead className="text-end">{tx("% of total")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

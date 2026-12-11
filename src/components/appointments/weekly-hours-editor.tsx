@@ -8,13 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { addWeeklyHoursBlock, removeWeeklyHoursBlock } from "@/lib/appointments/doctor-schedule-actions";
 import type { DoctorWeeklyHours } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
+import { msg } from "@/lib/i18n/ui-text";
 
-const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAY_LABELS = [msg("Sunday"), msg("Monday"), msg("Tuesday"), msg("Wednesday"), msg("Thursday"), msg("Friday"), msg("Saturday")];
 
-function minutesToLabel(minutes: number) {
+function minutesToLabel(minutes: number, locale: Locale) {
   const date = new Date();
   date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
 }
 
 function DayColumn({
@@ -26,6 +30,7 @@ function DayColumn({
   dayOfWeek: number;
   blocks: DoctorWeeklyHours[];
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -35,7 +40,7 @@ function DayColumn({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Block added");
+        toast.success(tx("Block added"));
         router.refresh();
       }
     });
@@ -54,23 +59,23 @@ function DayColumn({
 
   return (
     <div className="flex min-h-48 flex-col gap-2 rounded-xl border border-border p-2">
-      <p className="text-xs font-medium text-muted-foreground">{DAY_LABELS[dayOfWeek]}</p>
+      <p className="text-xs font-medium text-muted-foreground">{tx(DAY_LABELS[dayOfWeek])}</p>
       <div className="flex flex-1 flex-col gap-1.5">
-        {blocks.length === 0 && <p className="text-xs text-muted-foreground/60">Closed</p>}
+        {blocks.length === 0 && <p className="text-xs text-muted-foreground/60">{tx("Closed")}</p>}
         {blocks.map((block) => (
           <div
             key={block.id}
             className="flex items-center justify-between gap-1 rounded-lg bg-card px-2 py-1 text-xs ring-1 ring-foreground/10"
           >
             <span>
-              {minutesToLabel(block.start_minutes)}–{minutesToLabel(block.end_minutes)}
+              {minutesToLabel(block.start_minutes, tx.locale)}–{minutesToLabel(block.end_minutes, tx.locale)}
             </span>
             <button
               type="button"
               onClick={() => handleRemove(block.id)}
               disabled={pending}
               className="text-muted-foreground hover:text-destructive disabled:pointer-events-none disabled:opacity-50"
-              aria-label={`Remove ${DAY_LABELS[dayOfWeek]} ${minutesToLabel(block.start_minutes)}–${minutesToLabel(block.end_minutes)} block`}
+              aria-label={tx("Remove {value} {startminutes}–{endminutes} block", { value: tx(DAY_LABELS[dayOfWeek]), startminutes: minutesToLabel(block.start_minutes, tx.locale), endminutes: minutesToLabel(block.end_minutes, tx.locale) })}
             >
               <X className="size-3" />
             </button>
@@ -80,11 +85,11 @@ function DayColumn({
       <form action={handleAdd} className="flex flex-col gap-1">
         <input type="hidden" name="doctor_id" value={doctorId} />
         <input type="hidden" name="day_of_week" value={dayOfWeek} />
-        <Input type="time" name="start_time" required className="h-7 text-xs" aria-label="Start time" />
-        <Input type="time" name="end_time" required className="h-7 text-xs" aria-label="End time" />
+        <Input type="time" name="start_time" required className="h-7 text-xs" aria-label={tx("Start time")} />
+        <Input type="time" name="end_time" required className="h-7 text-xs" aria-label={tx("End time")} />
         <Button type="submit" size="sm" variant="outline" disabled={pending} className="h-7">
           {pending ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
-          Add
+          {tx("Add")}
         </Button>
       </form>
     </div>

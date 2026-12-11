@@ -10,14 +10,16 @@ import { requirePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { getTx } from "@/lib/i18n/server";
+import type { Tx } from "@/lib/i18n/ui-text";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function formatDays(value: number | null): string {
+function formatDays(value: number | null, tx: Tx): string {
   if (value === null) return "—";
-  return `${value.toFixed(1)} day${value === 1 ? "" : "s"}`;
+  return tx(value === 1 ? "{days} day" : "{days} days", { days: value.toFixed(1) });
 }
 
 /**
@@ -34,6 +36,7 @@ export default async function RecallsReportPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission([PERMISSIONS.REPORTS_VIEW, PERMISSIONS.CLINICAL_VIEW]);
 
   const sp = await searchParams;
@@ -55,12 +58,10 @@ export default async function RecallsReportPage({
   return (
     <div className="space-y-6">
       <div>
-        <BackLink href="/reports" label="Reports" />
-        <h1 className={cn("mt-1", typography.pageTitle)}>Recalls</h1>
+        <BackLink href="/reports" label={tx("Reports")} />
+        <h1 className={cn("mt-1", typography.pageTitle)}>{tx("Recalls")}</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Due/scheduled/completed/dismissed reflect current recall status for recalls created or decided within the
-          selected period. Overdue and average days overdue are always as of today, independent of the date range —
-          a recall&apos;s status is never inferred from a linked appointment&apos;s status.
+          {tx("Due/scheduled/completed/dismissed reflect current recall status for recalls created or decided within the selected period. Overdue and average days overdue are always as of today, independent of the date range — a recall's status is never inferred from a linked appointment's status.")}
         </p>
       </div>
 
@@ -70,33 +71,33 @@ export default async function RecallsReportPage({
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium">Status (this period)</h2>
+        <h2 className="mb-2 text-sm font-medium">{tx("Status (this period)")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Due" value={summary.statusCounts.due ?? 0} icon={Clock} />
-          <StatCard label="Scheduled" value={summary.statusCounts.scheduled ?? 0} icon={CalendarClock} />
-          <StatCard label="Completed" value={summary.completedCount} icon={CheckCircle2} />
-          <StatCard label="Dismissed" value={summary.dismissedCount} icon={CircleSlash} />
+          <StatCard label={tx("Due")} value={summary.statusCounts.due ?? 0} icon={Clock} />
+          <StatCard label={tx("Scheduled")} value={summary.statusCounts.scheduled ?? 0} icon={CalendarClock} />
+          <StatCard label={tx("Completed")} value={summary.completedCount} icon={CheckCircle2} />
+          <StatCard label={tx("Dismissed")} value={summary.dismissedCount} icon={CircleSlash} />
         </div>
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium">Overdue (as of today)</h2>
+        <h2 className="mb-2 text-sm font-medium">{tx("Overdue (as of today)")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Currently overdue" value={summary.overdueCount} icon={TriangleAlert} />
+          <StatCard label={tx("Currently overdue")} value={summary.overdueCount} icon={TriangleAlert} />
           <StatCard
-            label="Avg. days overdue"
-            value={formatDays(summary.averageDaysOverdue)}
+            label={tx("Avg. days overdue")}
+            value={formatDays(summary.averageDaysOverdue, tx)}
             icon={RotateCcw}
-            hint="Average across currently-overdue recalls only"
+            hint={tx("Average across currently-overdue recalls only")}
           />
           <StatCard
-            label="Completion rate"
+            label={tx("Completion rate")}
             value={summary.completionRate !== null ? `${Math.round(summary.completionRate * 100)}%` : "—"}
             icon={CheckCircle2}
             hint={
               decidedCount > 0
-                ? `${summary.completedCount} of ${decidedCount} decided recalls completed`
-                : "No recalls decided in this period"
+                ? tx("{completedCount} of {decidedCount} decided recalls completed", { completedCount: summary.completedCount, decidedCount: decidedCount })
+                : tx("No recalls decided in this period")
             }
           />
         </div>

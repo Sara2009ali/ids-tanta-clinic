@@ -15,9 +15,12 @@ import { TreatmentPlanItemsList } from "@/components/treatment-plans/treatment-p
 import { TreatmentPlanTitle } from "@/components/treatment-plans/treatment-plan-title";
 import { TreatmentPlanProgressSummary } from "@/components/treatment-plans/treatment-plan-progress-summary";
 import type { TreatmentPlanStatus } from "@/types/domain";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale), { month: "short", day: "numeric", year: "numeric" });
 }
 
 export default async function TreatmentPlanDetailPage({
@@ -25,6 +28,7 @@ export default async function TreatmentPlanDetailPage({
 }: {
   params: Promise<{ id: string; planId: string }>;
 }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.CLINICAL_VIEW);
 
   const { id: patientId, planId } = await params;
@@ -65,14 +69,14 @@ export default async function TreatmentPlanDetailPage({
   // here.
   const canBill = hasPermission(permissions, PERMISSIONS.BILLING_EDIT);
   const planStatus = plan.status as TreatmentPlanStatus;
-  const title = plan.title || `Treatment Plan · ${formatDate(plan.created_at)}`;
+  const title = plan.title || `Treatment Plan · ${formatDate(plan.created_at, tx.locale)}`;
   const estimatedTotal = computeEstimatedTotal(plan.items);
 
   return (
     <div className="space-y-6">
       <Breadcrumb
         items={[
-          { label: "Patients", href: "/patients" },
+          { label: tx("Patients"), href: "/patients" },
           { label: plan.patientName, href: `/patients/${patientId}` },
           { label: title },
         ]}
@@ -89,7 +93,7 @@ export default async function TreatmentPlanDetailPage({
               <Link href={`/patients/${patientId}`} className="hover:underline">
                 {plan.patientName}
               </Link>
-              {plan.patientNumber ? ` · #${plan.patientNumber}` : ""} · Created {formatDate(plan.created_at)}
+              {plan.patientNumber ? ` · #${plan.patientNumber}` : ""} {tx("· Created")}{" "}{formatDate(plan.created_at, tx.locale)}
             </p>
           </div>
           <TreatmentPlanProgressSummary items={plan.items} estimatedTotal={estimatedTotal} />

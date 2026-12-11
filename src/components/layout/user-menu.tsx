@@ -14,6 +14,7 @@ import { type StaffRole } from "@/types/domain";
 import { initials } from "@/lib/utils";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
 import { EnumLabel } from "@/components/enum-label";
+import { getTx } from "@/lib/i18n/server";
 
 /**
  * Theme and language each have exactly one control now: Settings →
@@ -23,6 +24,7 @@ import { EnumLabel } from "@/components/enum-label";
  * both happen to write the same cookie/localStorage key.
  */
 export async function UserMenu({ fullName, role }: { fullName: string; role: StaffRole }) {
+  const tx = await getTx();
   const locale = await getLocale();
   const dict = getDictionary(locale).settings;
 
@@ -58,7 +60,7 @@ export async function UserMenu({ fullName, role }: { fullName: string; role: Sta
         <form action={logout}>
           <DropdownMenuItem render={<button type="submit" className="w-full cursor-pointer" />}>
             <LogOut />
-            Log out
+            {tx("Log out")}
           </DropdownMenuItem>
         </form>
       </DropdownMenuContent>

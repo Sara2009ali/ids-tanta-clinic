@@ -5,9 +5,12 @@ import { formatCurrency } from "@/lib/billing/format";
 import type { PatientPaymentRow } from "@/lib/billing/queries";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EnumLabel } from "@/components/enum-label";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatTimestamp(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+function formatTimestamp(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -21,10 +24,11 @@ function formatTimestamp(iso: string): string {
  * (invoice-detail page), there's no single invoiceId to scope a Void action
  * to here, so no actions column. Corrections happen from the linked invoice.
  */
-export function PatientPaymentsHistory({ payments }: { payments: PatientPaymentRow[] }) {
+export async function PatientPaymentsHistory({ payments }: { payments: PatientPaymentRow[] }) {
+  const tx = await getTx();
   if (payments.length === 0) {
     return (
-      <EmptyState title={"No payments recorded yet."} />
+      <EmptyState title={tx("No payments recorded yet.")} />
     );
   }
 
@@ -33,11 +37,11 @@ export function PatientPaymentsHistory({ payments }: { payments: PatientPaymentR
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Invoice</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead>Method</TableHead>
-            <TableHead className="text-end">Amount</TableHead>
-            <TableHead>Date</TableHead>
+            <TableHead>{tx("Invoice")}</TableHead>
+            <TableHead>{tx("Type")}</TableHead>
+            <TableHead>{tx("Method")}</TableHead>
+            <TableHead className="text-end">{tx("Amount")}</TableHead>
+            <TableHead>{tx("Date")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -55,7 +59,7 @@ export function PatientPaymentsHistory({ payments }: { payments: PatientPaymentR
               </TableCell>
               <TableCell><EnumLabel kind="paymentMethod" value={payment.method} /></TableCell>
               <TableCell className="text-end tabular-nums">{formatCurrency(Number(payment.amount))}</TableCell>
-              <TableCell className="text-muted-foreground">{formatTimestamp(payment.paid_at)}</TableCell>
+              <TableCell className="text-muted-foreground">{formatTimestamp(payment.paid_at, tx.locale)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

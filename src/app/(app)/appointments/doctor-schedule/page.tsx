@@ -13,6 +13,7 @@ import {
   listDoctorWeeklyHours,
 } from "@/lib/appointments/queries";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -23,6 +24,7 @@ export default async function DoctorSchedulePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   // Hard-gated (redirects non-admins to /dashboard), unlike /appointments
   // itself — this is clinic configuration, not a view every clinic staff
   // member should reach.
@@ -46,10 +48,10 @@ export default async function DoctorSchedulePage({
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <BackLink href="/appointments" ariaLabel="Back to appointments" />
+        <BackLink href="/appointments" ariaLabel={tx("Back to appointments")} />
         <div>
-          <h1 className={typography.pageTitle}>Doctor Schedules</h1>
-          <p className="text-sm text-muted-foreground">Weekly hours, vacations, and one-off exceptions.</p>
+          <h1 className={typography.pageTitle}>{tx("Doctor Schedules")}</h1>
+          <p className="text-sm text-muted-foreground">{tx("Weekly hours, vacations, and one-off exceptions.")}</p>
         </div>
       </div>
 
@@ -59,7 +61,7 @@ export default async function DoctorSchedulePage({
         <>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Weekly hours</CardTitle>
+              <CardTitle className="text-base">{tx("Weekly hours")}</CardTitle>
             </CardHeader>
             <CardContent>
               <WeeklyHoursEditor doctorId={doctorId} weeklyHours={weeklyHours} />
@@ -69,7 +71,7 @@ export default async function DoctorSchedulePage({
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Vacations</CardTitle>
+                <CardTitle className="text-base">{tx("Vacations")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <VacationsManager doctorId={doctorId} vacations={vacations} />
@@ -78,7 +80,7 @@ export default async function DoctorSchedulePage({
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Exceptions</CardTitle>
+                <CardTitle className="text-base">{tx("Exceptions")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <ExceptionsManager doctorId={doctorId} exceptions={exceptions} />

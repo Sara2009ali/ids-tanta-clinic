@@ -1,6 +1,19 @@
 "use client";
 
 import { useEffect } from "react";
+import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, isLocale } from "@/lib/i18n/cookie";
+
+const TEXT = {
+  en: { title: "Something went wrong.", body: "The application couldn't load. Please try again.", retry: "Try again" },
+  ar: { title: "حدث خطأ ما.", body: "تعذّر تحميل التطبيق. حاول مرة أخرى.", retry: "حاول مرة أخرى" },
+} as const;
+
+/** The root layout (and its locale provider) may be what crashed, so read the language cookie directly. */
+function cookieLocale() {
+  if (typeof document === "undefined") return DEFAULT_LOCALE;
+  const value = document.cookie.split("; ").find((c) => c.startsWith(`${LOCALE_COOKIE_NAME}=`))?.split("=")[1];
+  return isLocale(value) ? value : DEFAULT_LOCALE;
+}
 
 /**
  * Last-resort boundary for failures in the root layout itself (where even
@@ -10,12 +23,14 @@ import { useEffect } from "react";
  * the themed ui/* components every other error.tsx uses.
  */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const locale = cookieLocale();
+  const text = TEXT[locale];
   useEffect(() => {
     console.error("Root layout failed to render", error);
   }, [error]);
 
   return (
-    <html lang="en">
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif" }}>
         <div
           style={{
@@ -31,16 +46,9 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             backgroundColor: "#fafaf8",
           }}
         >
-          {/* Bilingual: no locale provider (or cookie read) is safe to rely on here. */}
-          <p style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>Something went wrong.</p>
-          <p dir="rtl" lang="ar" style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>
-            حدث خطأ ما.
-          </p>
+          <p style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>{text.title}</p>
           <p style={{ fontSize: "0.875rem", color: "#79726b", margin: 0 }}>
-            The application couldn&apos;t load. Please try again.
-          </p>
-          <p dir="rtl" lang="ar" style={{ fontSize: "0.875rem", color: "#79726b", margin: 0 }}>
-            تعذّر تحميل التطبيق. حاول مرة أخرى.
+            {text.body}
           </p>
           <button
             onClick={reset}
@@ -56,7 +64,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
               cursor: "pointer",
             }}
           >
-            Try again · حاول مرة أخرى
+            {text.retry}
           </button>
         </div>
       </body>

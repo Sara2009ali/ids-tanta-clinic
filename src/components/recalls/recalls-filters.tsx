@@ -8,12 +8,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RECALL_STATUS_LABELS, type RecallStatus } from "@/types/domain";
 import { buildRecallsHref, type RecallsQueryParams } from "@/components/recalls/recalls-query-params";
 import type { DoctorOption } from "@/lib/patients/queries";
+import { useTx } from "@/components/locale-provider";
 
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
 
 /** Same shape as InvoicesFilters: debounced text search (reason), status Select, plus a doctor Select — no overdue filter (see recalls-query-params.ts). */
 export function RecallsFilters({ value, doctors }: { value: RecallsQueryParams; doctors: DoctorOption[] }) {
+  const tx = useTx();
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,7 +63,7 @@ export function RecallsFilters({ value, doctors }: { value: RecallsQueryParams; 
       <SearchInput
         value={searchText}
         onChange={handleSearchChange}
-        placeholder="Search by reason..."
+        placeholder={tx("Search by reason...")}
         className="sm:min-w-56 sm:max-w-sm sm:flex-1"
       />
 
@@ -71,10 +73,10 @@ export function RecallsFilters({ value, doctors }: { value: RecallsQueryParams; 
         onValueChange={(v) => navigate({ status: !v || v === ALL_VALUE ? undefined : v })}
       >
         <SelectTrigger className="w-full sm:w-40">
-          <SelectValue placeholder="Status" />
+          <SelectValue placeholder={tx("Status")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All statuses</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All statuses")}</SelectItem>
           {STATUS_OPTIONS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
@@ -90,13 +92,13 @@ export function RecallsFilters({ value, doctors }: { value: RecallsQueryParams; 
           onValueChange={(v) => navigate({ doctor: !v || v === ALL_VALUE ? undefined : v })}
         >
           <SelectTrigger className="w-full sm:w-44">
-            <SelectValue placeholder="Doctor" />
+            <SelectValue placeholder={tx("Doctor")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL_VALUE}>All doctors</SelectItem>
+            <SelectItem value={ALL_VALUE}>{tx("All doctors")}</SelectItem>
             {doctors.map((doctor) => (
               <SelectItem key={doctor.id} value={doctor.id}>
-                Dr. {doctor.full_name}
+                {tx("Dr.")}{" "}{doctor.full_name}
               </SelectItem>
             ))}
           </SelectContent>

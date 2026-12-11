@@ -8,6 +8,7 @@ import { recordPatientFile, deletePatientFile } from "@/lib/patients/actions";
 import { buildPatientFilePath } from "@/lib/patients/utils";
 import { Button } from "@/components/ui/button";
 import type { PatientFileType } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 export interface ExistingPatientFile {
   id: string;
@@ -35,6 +36,7 @@ export function FileUploadZone({
   setAsProfilePhoto?: boolean;
   existingFiles?: ExistingPatientFile[];
 }) {
+  const tx = useTx();
   const [uploading, setUploading] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -50,7 +52,7 @@ export function FileUploadZone({
       const { error: uploadError } = await supabase.storage.from("patient-files").upload(path, file);
 
       if (uploadError) {
-        toast.error(`Failed to upload ${file.name}`);
+        toast.error(tx("Failed to upload {name}", { name: file.name }));
         continue;
       }
 
@@ -65,7 +67,7 @@ export function FileUploadZone({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`${file.name} uploaded`);
+        toast.success(tx("{name} uploaded", { name: file.name }));
       }
     }
 
@@ -81,7 +83,7 @@ export function FileUploadZone({
     if (result.error) {
       toast.error(result.error);
     } else {
-      toast.success("File removed");
+      toast.success(tx("File removed"));
     }
   }
 
@@ -97,7 +99,7 @@ export function FileUploadZone({
           onClick={() => inputRef.current?.click()}
         >
           {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-          Upload
+          {tx("Upload")}
         </Button>
         <input
           ref={inputRef}
@@ -131,7 +133,7 @@ export function FileUploadZone({
                 size="icon"
                 disabled={pendingDeleteId === file.id}
                 onClick={() => handleDelete(file.id)}
-                aria-label={`Remove ${file.name}`}
+                aria-label={tx("Remove {name}", { name: file.name })}
               >
                 {pendingDeleteId === file.id ? (
                   <Loader2 className="size-4 animate-spin" />
@@ -143,7 +145,7 @@ export function FileUploadZone({
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-muted-foreground">No files uploaded yet.</p>
+        <p className="text-xs text-muted-foreground">{tx("No files uploaded yet.")}</p>
       )}
     </div>
   );

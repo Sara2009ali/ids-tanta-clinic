@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { InvoiceStatusBadge } from "@/components/billing/invoice-status-badge";
 import { formatCurrency } from "@/lib/billing/format";
 import type { InvoiceListRow } from "@/lib/billing/queries";
+import { useTx } from "@/components/locale-provider";
+import { intlLocale } from "@/lib/i18n/format";
 
 type SortColumn = "invoice_number" | "patient_name" | "issued_date" | "total" | "balance_due";
 type SortDirection = "asc" | "desc";
@@ -56,6 +58,7 @@ function SortableHead({
 }
 
 export function InvoicesTable({ rows, hasFilters }: { rows: InvoiceListRow[]; hasFilters: boolean }) {
+  const tx = useTx();
   const [sort, setSort] = useState<{ column: SortColumn; direction: SortDirection }>({
     column: "issued_date",
     direction: "desc",
@@ -82,14 +85,14 @@ export function InvoicesTable({ rows, hasFilters }: { rows: InvoiceListRow[]; ha
   if (rows.length === 0) {
     return hasFilters ? (
       <EmptyState
-        title="No invoices match these filters"
-        description="Try a different date range or status to see more results."
+        title={tx("No invoices match these filters")}
+        description={tx("Try a different date range or status to see more results.")}
       />
     ) : (
       <EmptyState
         illustration="documents"
-        title="No invoices yet"
-        description="Create an invoice from a patient's profile or an appointment, and it will show up here with its full payment history."
+        title={tx("No invoices yet")}
+        description={tx("Create an invoice from a patient's profile or an appointment, and it will show up here with its full payment history.")}
       />
     );
   }
@@ -99,12 +102,12 @@ export function InvoicesTable({ rows, hasFilters }: { rows: InvoiceListRow[]; ha
       <Table>
         <TableHeader>
           <TableRow>
-            <SortableHead label="Invoice #" column="invoice_number" sort={sort} onSort={handleSort} />
-            <SortableHead label="Patient" column="patient_name" sort={sort} onSort={handleSort} />
-            <SortableHead label="Date" column="issued_date" sort={sort} onSort={handleSort} />
-            <TableHead>Status</TableHead>
-            <SortableHead label="Total" column="total" sort={sort} onSort={handleSort} align="right" />
-            <SortableHead label="Balance Due" column="balance_due" sort={sort} onSort={handleSort} align="right" />
+            <SortableHead label={tx("Invoice #")} column="invoice_number" sort={sort} onSort={handleSort} />
+            <SortableHead label={tx("Patient")} column="patient_name" sort={sort} onSort={handleSort} />
+            <SortableHead label={tx("Date")} column="issued_date" sort={sort} onSort={handleSort} />
+            <TableHead>{tx("Status")}</TableHead>
+            <SortableHead label={tx("Total")} column="total" sort={sort} onSort={handleSort} align="right" />
+            <SortableHead label={tx("Balance Due")} column="balance_due" sort={sort} onSort={handleSort} align="right" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -117,7 +120,7 @@ export function InvoicesTable({ rows, hasFilters }: { rows: InvoiceListRow[]; ha
               </TableCell>
               <TableCell>{row.patient_name}</TableCell>
               <TableCell className="text-muted-foreground">
-                {new Date(row.issued_date).toLocaleDateString()}
+                {new Date(row.issued_date).toLocaleDateString(intlLocale(tx.locale))}
               </TableCell>
               <TableCell>
                 <InvoiceStatusBadge status={row.status} />

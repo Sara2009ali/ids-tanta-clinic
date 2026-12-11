@@ -24,6 +24,7 @@ import { TreatmentPlanRecordTreatmentDialog } from "@/components/treatment-plans
 import type { TreatmentPlanItemWithContext } from "@/lib/treatment-plans/queries";
 import type { ScheduleRow } from "@/lib/appointments/queries";
 import type { TreatmentPlanStatus, VisitType } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 export function TreatmentPlanItemsList({
   planId,
@@ -40,6 +41,7 @@ export function TreatmentPlanItemsList({
   appointments: ScheduleRow[];
   canEdit: boolean;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [addOpen, setAddOpen] = useState(false);
@@ -88,7 +90,7 @@ export function TreatmentPlanItemsList({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Procedure removed");
+        toast.success(tx("Procedure removed"));
         setDeletingId(null);
         router.refresh();
       }
@@ -101,20 +103,20 @@ export function TreatmentPlanItemsList({
         <div className="flex justify-end">
           <Button size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="size-4" />
-            Add Procedure
+            {tx("Add Procedure")}
           </Button>
         </div>
       )}
 
       {items.length === 0 ? (
         <EmptyState
-          title="This plan is empty"
-          description="Add the procedures this patient needs — you can sequence, price, and prioritize them as you go."
+          title={tx("This plan is empty")}
+          description={tx("Add the procedures this patient needs — you can sequence, price, and prioritize them as you go.")}
           action={
             canEdit ? (
               <Button size="sm" onClick={() => setAddOpen(true)}>
                 <Plus className="size-4" />
-                Add Procedure
+                {tx("Add Procedure")}
               </Button>
             ) : undefined
           }
@@ -175,16 +177,16 @@ export function TreatmentPlanItemsList({
       <AlertDialog open={!!deletingId} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove this procedure?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Remove this procedure?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes it from this draft plan. It hasn&apos;t been shown to the patient yet.
+              {tx("This permanently removes it from this draft plan. It hasn't been shown to the patient yet.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={() => deletingId && handleDelete(deletingId)}>
               {pending && <Loader2 className="size-3.5 animate-spin" />}
-              Remove
+              {tx("Remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -7,11 +7,13 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { INVOICE_STATUS_LABELS, type InvoiceStatus } from "@/types/domain";
 import { buildInvoicesHref, type InvoicesQueryParams } from "@/components/billing/invoices-query-params";
+import { useTx } from "@/components/locale-provider";
 
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
 
 export function InvoicesFilters({ value }: { value: InvoicesQueryParams }) {
+  const tx = useTx();
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -58,7 +60,7 @@ export function InvoicesFilters({ value }: { value: InvoicesQueryParams }) {
       <SearchInput
         value={searchText}
         onChange={handleSearchChange}
-        placeholder="Search by invoice number..."
+        placeholder={tx("Search by invoice number...")}
         className="sm:min-w-56 sm:max-w-sm sm:flex-1"
       />
 
@@ -68,10 +70,10 @@ export function InvoicesFilters({ value }: { value: InvoicesQueryParams }) {
         onValueChange={(v) => navigate({ status: !v || v === ALL_VALUE ? undefined : v })}
       >
         <SelectTrigger className="w-full sm:w-44">
-          <SelectValue placeholder="Status" />
+          <SelectValue placeholder={tx("Status")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All statuses</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All statuses")}</SelectItem>
           {STATUS_OPTIONS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}

@@ -3,8 +3,10 @@ import { CalendarCheck2, Receipt, Users2 } from "lucide-react";
 import { AuthLocaleSwitch } from "@/components/auth/auth-locale-switch";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  const tx = await getTx();
   const dict = getDictionary(await getLocale()).auth.layout;
   const highlights = [
     { icon: Users2, text: dict.highlightRecords },
@@ -38,7 +40,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           <div className="flex size-9 items-center justify-center rounded-xl bg-gold text-lg font-heading font-medium text-gold-foreground shadow-elevation-low">
             D
           </div>
-          <span className="font-heading text-xl font-medium">Dentra</span>
+          <span className="font-heading text-xl font-medium">{tx("Dentra")}</span>
         </Link>
 
         <div className="relative flex max-w-md flex-col justify-center space-y-8">
@@ -75,7 +77,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
             <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-lg font-heading font-medium text-primary-foreground shadow-elevation-low">
               D
             </div>
-            <span className={typography.sectionTitle}>Dentra</span>
+            <span className={typography.sectionTitle}>{tx("Dentra")}</span>
           </Link>
 
           {children}

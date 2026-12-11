@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { abandonTreatmentPlan, activateTreatmentPlan, completeTreatmentPlan, deleteTreatmentPlan } from "@/lib/treatment-plans/actions";
 import type { TreatmentPlanStatus } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * Plan-level actions, gated by current status so a completed/abandoned plan
@@ -37,6 +38,7 @@ export function TreatmentPlanActions({
   status: TreatmentPlanStatus;
   canEdit: boolean;
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -49,7 +51,7 @@ export function TreatmentPlanActions({
       const result = await activateTreatmentPlan(planId);
       if (result.error) toast.error(result.error);
       else {
-        toast.success("Plan proposed to patient");
+        toast.success(tx("Plan proposed to patient"));
         router.refresh();
       }
     });
@@ -60,7 +62,7 @@ export function TreatmentPlanActions({
       const result = await completeTreatmentPlan(planId);
       if (result.error) toast.error(result.error);
       else {
-        toast.success("Plan marked complete");
+        toast.success(tx("Plan marked complete"));
         router.refresh();
       }
     });
@@ -71,7 +73,7 @@ export function TreatmentPlanActions({
       const result = await abandonTreatmentPlan(planId);
       if (result.error) toast.error(result.error);
       else {
-        toast.success("Plan abandoned");
+        toast.success(tx("Plan abandoned"));
         setAbandonOpen(false);
         router.refresh();
       }
@@ -83,7 +85,7 @@ export function TreatmentPlanActions({
       const result = await deleteTreatmentPlan(planId);
       if (result.error) toast.error(result.error);
       else {
-        toast.success("Draft plan deleted");
+        toast.success(tx("Draft plan deleted"));
         router.push(`/patients/${patientId}`);
       }
     });
@@ -94,45 +96,44 @@ export function TreatmentPlanActions({
       {status === "draft" && (
         <Button disabled={pending} onClick={handleActivate}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-          Activate Plan
+          {tx("Activate Plan")}
         </Button>
       )}
 
       {status === "active" && (
         <Button disabled={pending} onClick={handleComplete}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <CircleCheck className="size-4" />}
-          Complete Plan
+          {tx("Complete Plan")}
         </Button>
       )}
 
       {status === "active" && (
         <Button variant="outline" disabled={pending} onClick={() => setAbandonOpen(true)}>
           <Ban className="size-4" />
-          Abandon Plan
+          {tx("Abandon Plan")}
         </Button>
       )}
 
       {status === "draft" && (
         <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={pending} onClick={() => setDeleteOpen(true)}>
           <Trash2 className="size-4" />
-          Delete draft
+          {tx("Delete draft")}
         </Button>
       )}
 
       <AlertDialog open={abandonOpen} onOpenChange={setAbandonOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Abandon this treatment plan?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Abandon this treatment plan?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              It stays on the patient&apos;s record as an abandoned plan — this doesn&apos;t delete it, and can&apos;t
-              be undone from here.
+              {tx("It stays on the patient's record as an abandoned plan — this doesn't delete it, and can't be undone from here.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Keep it active</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Keep it active")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={handleAbandon}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Abandon plan
+              {tx("Abandon plan")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -141,16 +142,16 @@ export function TreatmentPlanActions({
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this draft plan?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Delete this draft plan?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              It was never shown to the patient. This removes it and its items from the patient&apos;s record.
+              {tx("It was never shown to the patient. This removes it and its items from the patient's record.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Delete draft
+              {tx("Delete draft")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

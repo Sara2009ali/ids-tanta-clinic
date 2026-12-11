@@ -5,6 +5,9 @@ import { type InventoryMovementType } from "@/types/domain";
 import type { MovementForHistory } from "@/lib/inventory/queries";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EnumLabel } from "@/components/enum-label";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
 // receive is a gain (secondary/positive), consumption/expiration are a
 // loss (outline/destructive), adjustment can go either way so it stays
@@ -17,8 +20,8 @@ const MOVEMENT_TYPE_VARIANT: Record<InventoryMovementType, "default" | "secondar
   expiration: "destructive",
 };
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -27,7 +30,7 @@ function formatDate(iso: string): string {
   });
 }
 
-export function MovementsTable({
+export async function MovementsTable({
   movements,
   emptyMessage = "No stock movements recorded yet.",
   showProductLink = true,
@@ -37,6 +40,7 @@ export function MovementsTable({
   /** Off on the product detail page's own history tab, where the product is already the whole context — on everywhere else (clinic-wide ledger, dashboard). */
   showProductLink?: boolean;
 }) {
+  const tx = await getTx();
   if (movements.length === 0) {
     return (
       <EmptyState title={emptyMessage} />
@@ -48,11 +52,11 @@ export function MovementsTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Date</TableHead>
-            {showProductLink && <TableHead>Product</TableHead>}
-            <TableHead>Type</TableHead>
-            <TableHead className="text-right">Quantity</TableHead>
-            <TableHead>Notes</TableHead>
+            <TableHead>{tx("Date")}</TableHead>
+            {showProductLink && <TableHead>{tx("Product")}</TableHead>}
+            <TableHead>{tx("Type")}</TableHead>
+            <TableHead className="text-right">{tx("Quantity")}</TableHead>
+            <TableHead>{tx("Notes")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -61,7 +65,7 @@ export function MovementsTable({
             const quantity = Number(movement.quantity);
             return (
               <TableRow key={movement.id}>
-                <TableCell className="text-muted-foreground">{formatDate(movement.created_at)}</TableCell>
+                <TableCell className="text-muted-foreground">{formatDate(movement.created_at, tx.locale)}</TableCell>
                 {showProductLink && (
                   <TableCell>
                     <Link href={`/inventory/products/${movement.product_id}`} className="hover:underline">

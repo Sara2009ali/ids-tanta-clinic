@@ -19,6 +19,7 @@ import {
 import { previewDoctorSettlement, runDoctorSettlement, type SettlementPreview } from "@/lib/compensation/actions";
 import { formatCurrency } from "@/lib/billing/format";
 import { localIsoDate } from "@/lib/time/local-date";
+import { useTx } from "@/components/locale-provider";
 
 function today(): string {
   return localIsoDate();
@@ -35,6 +36,7 @@ function today(): string {
  * invalidates an already-fetched preview.
  */
 export function RunSettlementSheet({ doctorId, doctorName }: { doctorId: string; doctorName: string }) {
+  const tx = useTx();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [previewPending, startPreviewTransition] = useTransition();
@@ -78,7 +80,7 @@ export function RunSettlementSheet({ doctorId, doctorName }: { doctorId: string;
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Settlement run");
+        toast.success(tx("Settlement run"));
         setOpen(false);
         resetForm();
         router.refresh();
@@ -96,21 +98,20 @@ export function RunSettlementSheet({ doctorId, doctorName }: { doctorId: string;
     >
       <SheetTrigger render={<Button />}>
         <HandCoins className="size-4" />
-        Run Settlement
+        {tx("Run Settlement")}
       </SheetTrigger>
       <SheetContent className="sm:max-w-md" side="right">
         <SheetHeader>
-          <SheetTitle>Run Settlement</SheetTitle>
+          <SheetTitle>{tx("Run Settlement")}</SheetTitle>
           <SheetDescription>
-            Sweeps every pending, resolved earning for Dr. {doctorName} into one statement. This is immutable — it
-            cannot be undone once run.
+            {tx("Sweeps every pending, resolved earning for Dr.")}{" "}{doctorName} {tx("into one statement. This is immutable — it cannot be undone once run.")}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="period_start">Period start *</Label>
+              <Label htmlFor="period_start">{tx("Period start *")}</Label>
               <Input
                 id="period_start"
                 type="date"
@@ -119,7 +120,7 @@ export function RunSettlementSheet({ doctorId, doctorName }: { doctorId: string;
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="period_end">Period end *</Label>
+              <Label htmlFor="period_end">{tx("Period end *")}</Label>
               <Input
                 id="period_end"
                 type="date"
@@ -131,7 +132,7 @@ export function RunSettlementSheet({ doctorId, doctorName }: { doctorId: string;
 
           <Button type="button" variant="outline" disabled={pending} onClick={handlePreview}>
             {previewPending && <Loader2 className="size-4 animate-spin" />}
-            Preview pending total
+            {tx("Preview pending total")}
           </Button>
 
           {previewError && (
@@ -142,16 +143,16 @@ export function RunSettlementSheet({ doctorId, doctorName }: { doctorId: string;
 
           {preview && (
             <div className="rounded-xl bg-muted p-3 text-sm">
-              {preview.entries.length} pending entr{preview.entries.length === 1 ? "y" : "ies"} totalling{" "}
+              {preview.entries.length} {tx("pending entr")}{preview.entries.length === 1 ? "y" : "ies"} totalling{" "}
               <span className="font-semibold tabular-nums">{formatCurrency(preview.total)}</span>.
             </div>
           )}
 
           <div className="mt-auto flex justify-end gap-2 pt-2 pb-4">
-            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>Cancel</SheetClose>
+            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>{tx("Cancel")}</SheetClose>
             <Button type="button" disabled={pending || !preview || !periodValid} onClick={handleConfirm}>
               {runPending && <Loader2 className="size-4 animate-spin" />}
-              Confirm & Run Settlement
+              {tx("Confirm & Run Settlement")}
             </Button>
           </div>
         </div>

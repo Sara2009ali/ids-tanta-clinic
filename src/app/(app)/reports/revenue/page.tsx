@@ -14,6 +14,9 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { EmptyState } from "@/components/ui/empty-state";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Tx } from "@/lib/i18n/ui-text";
 
 const VALID_BUCKETS: RevenueBucketGranularity[] = ["day", "week", "month", "year"];
 
@@ -21,12 +24,13 @@ function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function formatBucketLabel(bucketStart: string, bucket: RevenueBucketGranularity): string {
+function formatBucketLabel(bucketStart: string, bucket: RevenueBucketGranularity, tx: Tx): string {
+  const locale = tx.locale;
   const date = new Date(`${bucketStart}T00:00:00Z`);
-  if (bucket === "year") return date.toLocaleDateString(undefined, { year: "numeric" });
-  if (bucket === "month") return date.toLocaleDateString(undefined, { year: "numeric", month: "long" });
-  if (bucket === "week") return `Week of ${date.toLocaleDateString()}`;
-  return date.toLocaleDateString();
+  if (bucket === "year") return date.toLocaleDateString(intlLocale(locale), { year: "numeric" });
+  if (bucket === "month") return date.toLocaleDateString(intlLocale(locale), { year: "numeric", month: "long" });
+  if (bucket === "week") return tx("Week of {date}", { date: date.toLocaleDateString(intlLocale(locale)) });
+  return date.toLocaleDateString(intlLocale(locale));
 }
 
 export default async function RevenueReportPage({
@@ -34,6 +38,7 @@ export default async function RevenueReportPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   const staff = await requirePermission([PERMISSIONS.REPORTS_VIEW, PERMISSIONS.BILLING_VIEW]);
 
   const sp = await searchParams;
@@ -56,32 +61,32 @@ export default async function RevenueReportPage({
   return (
     <div className="space-y-6">
       <div>
-        <BackLink href="/reports" label="Reports" />
-        <h1 className={cn("mt-1", typography.pageTitle)}>Revenue</h1>
-        <p className="text-sm text-muted-foreground">Completed payments and outstanding balances.</p>
+        <BackLink href="/reports" label={tx("Reports")} />
+        <h1 className={cn("mt-1", typography.pageTitle)}>{tx("Revenue")}</h1>
+        <p className="text-sm text-muted-foreground">{tx("Completed payments and outstanding balances.")}</p>
       </div>
 
       <ReportDateRangeFilter basePath="/reports/revenue" value={range} />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <StatCard label="Revenue" value={formatCurrency(revenueTotal)} icon={Wallet} highlight="gold" />
-        <StatCard label="Outstanding" value={formatCurrency(billingCounts.outstandingTotal)} icon={Receipt} />
+        <StatCard label={tx("Revenue")} value={formatCurrency(revenueTotal)} icon={Wallet} highlight="gold" />
+        <StatCard label={tx("Outstanding")} value={formatCurrency(billingCounts.outstandingTotal)} icon={Receipt} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">Revenue over time</h2>
+        <h2 className="text-sm font-medium">{tx("Revenue over time")}</h2>
         <RevenueBucketSelect range={range} value={bucket} />
       </div>
 
       {!staff.clinic_id ? (
-        <EmptyState title="Your account isn't assigned to a clinic yet." />
+        <EmptyState title={tx("Your account isn't assigned to a clinic yet.")} />
       ) : series.length === 0 ? (
-        <EmptyState icon={LineChart} title={"No revenue recorded in this period."} />
+        <EmptyState icon={LineChart} title={tx("No revenue recorded in this period.")} />
       ) : (
         <div className="space-y-4">
           <RevenueChart
             data={series.map((point) => ({
-              label: formatBucketLabel(point.bucketStart, bucket),
+              label: formatBucketLabel(point.bucketStart, bucket, tx),
               revenue: point.revenue,
             }))}
           />
@@ -89,14 +94,14 @@ export default async function RevenueReportPage({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Period</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
+                  <TableHead>{tx("Period")}</TableHead>
+                  <TableHead className="text-right">{tx("Revenue")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {series.map((point) => (
                   <TableRow key={point.bucketStart}>
-                    <TableCell>{formatBucketLabel(point.bucketStart, bucket)}</TableCell>
+                    <TableCell>{formatBucketLabel(point.bucketStart, bucket, tx)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatCurrency(point.revenue)}</TableCell>
                   </TableRow>
                 ))}

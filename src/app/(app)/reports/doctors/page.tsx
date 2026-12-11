@@ -11,6 +11,7 @@ import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { EmptyState } from "@/components/ui/empty-state";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { getTx } from "@/lib/i18n/server";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -39,6 +40,7 @@ export default async function DoctorsReportPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission([PERMISSIONS.REPORTS_VIEW, PERMISSIONS.BILLING_VIEW]);
   const permissions = await getCurrentPermissions();
   // Doctor rows would otherwise link to /compensation/doctors/[id], which
@@ -64,7 +66,7 @@ export default async function DoctorsReportPage({
   const rows: DoctorRow[] = Array.from(merged.entries())
     .map(([doctorId, amounts]) => ({
       doctorId,
-      name: doctorId ? `Dr. ${doctors.find((d) => d.id === doctorId)?.full_name ?? "—"}` : "Unattributed",
+      name: doctorId ? tx("Dr. {name}", { name: doctors.find((d) => d.id === doctorId)?.full_name ?? "—" }) : tx("Unattributed"),
       production: amounts.production,
       collections: amounts.collections,
     }))
@@ -73,26 +75,25 @@ export default async function DoctorsReportPage({
   return (
     <div className="space-y-6">
       <div>
-        <BackLink href="/reports" label="Reports" />
-        <h1 className={cn("mt-1", typography.pageTitle)}>Doctors</h1>
+        <BackLink href="/reports" label={tx("Reports")} />
+        <h1 className={cn("mt-1", typography.pageTitle)}>{tx("Doctors")}</h1>
         <p className="text-sm text-muted-foreground">
-          Production and collections by doctor, ranked highest first. &quot;Unattributed&quot; covers invoices with no
-          linked appointment.
+          {tx("Production and collections by doctor, ranked highest first. \"Unattributed\" covers invoices with no linked appointment.")}
         </p>
       </div>
 
       <ReportDateRangeFilter basePath="/reports/doctors" value={range} />
 
       {rows.length === 0 ? (
-        <EmptyState title={"No billing activity in this period."} />
+        <EmptyState title={tx("No billing activity in this period.")} />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Doctor</TableHead>
-                <TableHead className="text-right">Production</TableHead>
-                <TableHead className="text-right">Collections</TableHead>
+                <TableHead>{tx("Doctor")}</TableHead>
+                <TableHead className="text-right">{tx("Production")}</TableHead>
+                <TableHead className="text-right">{tx("Collections")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

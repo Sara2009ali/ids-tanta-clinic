@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getTx } from "@/lib/i18n/server";
 
 const SKELETON_ROWS = 6;
 
-export default function DoctorsReportLoading() {
+export default async function DoctorsReportLoading() {
+  const tx = await getTx();
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -18,9 +20,9 @@ export default function DoctorsReportLoading() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Doctor</TableHead>
-              <TableHead className="text-right">Production</TableHead>
-              <TableHead className="text-right">Collections</TableHead>
+              <TableHead>{tx("Doctor")}</TableHead>
+              <TableHead className="text-right">{tx("Production")}</TableHead>
+              <TableHead className="text-right">{tx("Collections")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

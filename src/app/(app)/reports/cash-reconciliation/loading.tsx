@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getTx } from "@/lib/i18n/server";
 
 const SKELETON_ROWS = 4;
 
-export default function CashReconciliationLoading() {
+export default async function CashReconciliationLoading() {
+  const tx = await getTx();
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -18,11 +20,11 @@ export default function CashReconciliationLoading() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Payment method</TableHead>
-              <TableHead className="text-end">Transactions</TableHead>
-              <TableHead className="text-end">Gross</TableHead>
-              <TableHead className="text-end">Refunds</TableHead>
-              <TableHead className="text-end">Net</TableHead>
+              <TableHead>{tx("Payment method")}</TableHead>
+              <TableHead className="text-end">{tx("Transactions")}</TableHead>
+              <TableHead className="text-end">{tx("Gross")}</TableHead>
+              <TableHead className="text-end">{tx("Refunds")}</TableHead>
+              <TableHead className="text-end">{tx("Net")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

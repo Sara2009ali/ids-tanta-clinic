@@ -15,8 +15,11 @@ import { InvoiceAuditHistory } from "@/components/billing/invoice-audit-history"
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
 
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.BILLING_VIEW);
 
   const { id } = await params;
@@ -38,8 +41,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     <div className="space-y-6">
       <Breadcrumb
         items={[
-          { label: "Billing", href: "/billing" },
-          { label: "Invoices", href: "/billing/invoices" },
+          { label: tx("Billing"), href: "/billing" },
+          { label: tx("Invoices"), href: "/billing/invoices" },
           { label: invoice.invoice_number },
         ]}
       />
@@ -57,9 +60,9 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             {invoice.patient_number ? ` · #${invoice.patient_number}` : ""}
           </p>
           <p className="text-sm text-muted-foreground">
-            Issued {new Date(invoice.issued_date).toLocaleDateString()}
+            {tx("Issued")}{" "}{new Date(invoice.issued_date).toLocaleDateString(intlLocale(tx.locale))}
             {invoice.appointment_scheduled_start
-              ? ` · Appointment ${new Date(invoice.appointment_scheduled_start).toLocaleString()}`
+              ? tx(" · Appointment {toLocaleString}", { toLocaleString: new Date(invoice.appointment_scheduled_start).toLocaleString(intlLocale(tx.locale)) })
               : ""}
           </p>
         </div>
@@ -68,25 +71,25 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-border p-4">
-          <p className="text-xs text-muted-foreground">Total</p>
+          <p className="text-xs text-muted-foreground">{tx("Total")}</p>
           <p className="text-lg font-semibold tabular-nums">{formatCurrency(Number(invoice.total))}</p>
         </div>
         <div className="rounded-xl border border-border p-4">
-          <p className="text-xs text-muted-foreground">Paid</p>
+          <p className="text-xs text-muted-foreground">{tx("Paid")}</p>
           <p className="text-lg font-semibold tabular-nums">{formatCurrency(Number(invoice.paid_amount))}</p>
         </div>
         <div className="rounded-xl border border-border p-4">
-          <p className="text-xs text-muted-foreground">Balance Due</p>
+          <p className="text-xs text-muted-foreground">{tx("Balance Due")}</p>
           <p className="text-lg font-semibold tabular-nums">{formatCurrency(Number(invoice.balance_due))}</p>
         </div>
       </div>
 
       <Tabs defaultValue="items">
         <TabsList>
-          <TabsTrigger value="items">Items</TabsTrigger>
-          <TabsTrigger value="payments">Payments</TabsTrigger>
+          <TabsTrigger value="items">{tx("Items")}</TabsTrigger>
+          <TabsTrigger value="payments">{tx("Payments")}</TabsTrigger>
           <TabsTrigger value="installments">{t.tabTitle}</TabsTrigger>
-          <TabsTrigger value="audit">Audit History</TabsTrigger>
+          <TabsTrigger value="audit">{tx("Audit History")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="items" className="space-y-4 pt-6">
@@ -99,7 +102,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           />
           {invoice.notes && (
             <div>
-              <p className="mb-1 text-xs text-muted-foreground">Notes</p>
+              <p className="mb-1 text-xs text-muted-foreground">{tx("Notes")}</p>
               <p className="rounded-xl border border-border p-4 text-sm whitespace-pre-wrap">{invoice.notes}</p>
             </div>
           )}

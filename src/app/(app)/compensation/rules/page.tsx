@@ -16,6 +16,7 @@ import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import type { CompensationRule, VisitType } from "@/types/domain";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { getTx } from "@/lib/i18n/server";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -69,6 +70,7 @@ export default async function CompensationRulesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.COMPENSATION_VIEW);
 
   const sp = await searchParams;
@@ -98,9 +100,9 @@ export default async function CompensationRulesPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <BackLink href="/compensation" label="Compensation" />
-          <h1 className={cn("mt-1", typography.pageTitle)}>Compensation Rules</h1>
-          <p className="text-sm text-muted-foreground">What each doctor earns, per procedure.</p>
+          <BackLink href="/compensation" label={tx("Compensation")} />
+          <h1 className={cn("mt-1", typography.pageTitle)}>{tx("Compensation Rules")}</h1>
+          <p className="text-sm text-muted-foreground">{tx("What each doctor earns, per procedure.")}</p>
         </div>
         {canManage && <SetCompensationRuleSheet doctors={doctors} visitTypes={visitTypes} />}
       </div>
@@ -109,8 +111,8 @@ export default async function CompensationRulesPage({
 
       <Tabs defaultValue="active">
         <TabsList>
-          <TabsTrigger value="active">Active</TabsTrigger>
-          <TabsTrigger value="history">History</TabsTrigger>
+          <TabsTrigger value="active">{tx("Active")}</TabsTrigger>
+          <TabsTrigger value="history">{tx("History")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="active" className="pt-6">

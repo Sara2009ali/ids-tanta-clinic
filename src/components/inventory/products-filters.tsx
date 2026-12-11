@@ -6,11 +6,13 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildProductsHref, type ProductsQueryParams } from "@/components/inventory/products-query-params";
 import type { InventoryCategory } from "@/types/domain";
+import { useTx } from "@/components/locale-provider";
 
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
 
 export function ProductsFilters({ value, categories }: { value: ProductsQueryParams; categories: InventoryCategory[] }) {
+  const tx = useTx();
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -43,7 +45,7 @@ export function ProductsFilters({ value, categories }: { value: ProductsQueryPar
       <SearchInput
         value={searchText}
         onChange={handleSearchChange}
-        placeholder="Search products..."
+        placeholder={tx("Search products...")}
         className="sm:min-w-56 sm:max-w-sm sm:flex-1"
       />
 
@@ -53,10 +55,10 @@ export function ProductsFilters({ value, categories }: { value: ProductsQueryPar
         onValueChange={(v) => navigate({ categoryId: !v || v === ALL_VALUE ? undefined : v })}
       >
         <SelectTrigger className="w-full sm:w-48">
-          <SelectValue placeholder="Category" />
+          <SelectValue placeholder={tx("Category")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All categories</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All categories")}</SelectItem>
           {categories.map((category) => (
             <SelectItem key={category.id} value={category.id}>
               {category.name}
@@ -71,12 +73,12 @@ export function ProductsFilters({ value, categories }: { value: ProductsQueryPar
         onValueChange={(v) => navigate({ status: !v || v === ALL_VALUE ? undefined : (v as "active" | "inactive") })}
       >
         <SelectTrigger className="w-full sm:w-40">
-          <SelectValue placeholder="Status" />
+          <SelectValue placeholder={tx("Status")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All statuses</SelectItem>
-          <SelectItem value="active">Active</SelectItem>
-          <SelectItem value="inactive">Disabled</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All statuses")}</SelectItem>
+          <SelectItem value="active">{tx("Active")}</SelectItem>
+          <SelectItem value="inactive">{tx("Disabled")}</SelectItem>
         </SelectContent>
       </Select>
 
@@ -86,11 +88,11 @@ export function ProductsFilters({ value, categories }: { value: ProductsQueryPar
         onValueChange={(v) => navigate({ lowStock: !v || v === ALL_VALUE ? undefined : "1" })}
       >
         <SelectTrigger className="w-full sm:w-40">
-          <SelectValue placeholder="Stock" />
+          <SelectValue placeholder={tx("Stock")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All stock levels</SelectItem>
-          <SelectItem value="1">Low stock only</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All stock levels")}</SelectItem>
+          <SelectItem value="1">{tx("Low stock only")}</SelectItem>
         </SelectContent>
       </Select>
     </div>

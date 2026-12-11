@@ -46,6 +46,8 @@ import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 import type { PatientFileType, PatientToothEvent, TreatmentRecord } from "@/types/domain";
 import type { ScheduleRow } from "@/lib/appointments/queries";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
 /** Kept as its own top-level helper (rather than inline in the component body) so the `Date.now()` call reads as an ordinary function call, not an impure read during render. */
 function selectNextAppointment(appointments: ScheduleRow[]): ScheduleRow | undefined {
@@ -65,12 +67,12 @@ function selectActiveTreatmentPlan(plans: TreatmentPlanListRow[]): TreatmentPlan
   return plans.find((plan) => plan.status === "active");
 }
 
-function formatDateLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+function formatDateLabel(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale), { year: "numeric", month: "short", day: "numeric" });
 }
 
-function formatDateTimeLabel(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+function formatDateTimeLabel(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(intlLocale(locale), {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -221,14 +223,14 @@ export default async function PatientProfilePage({
   const summaryItems: SummaryRailItem[] = [
     {
       label: t.summaryRail.lastVisit,
-      value: patient.last_visit_at ? formatDateLabel(patient.last_visit_at) : t.summaryRail.noVisitsYet,
+      value: patient.last_visit_at ? formatDateLabel(patient.last_visit_at, locale) : t.summaryRail.noVisitsYet,
       href: "?tab=timeline",
     },
     ...(canViewAppointments
       ? [
           {
             label: t.summaryRail.nextAppointment,
-            value: nextAppointment ? formatDateTimeLabel(nextAppointment.scheduled_start) : t.summaryRail.noneScheduled,
+            value: nextAppointment ? formatDateTimeLabel(nextAppointment.scheduled_start, locale) : t.summaryRail.noneScheduled,
             href: "?tab=appointments",
           } satisfies SummaryRailItem,
         ]
@@ -238,14 +240,14 @@ export default async function PatientProfilePage({
           {
             label: t.summaryRail.activeTreatment,
             value: activeTreatmentPlan
-              ? `${planTitle(activeTreatmentPlan)} · ${activeTreatmentPlan.completedPercent}%`
+              ? `${planTitle(activeTreatmentPlan, locale)} · ${activeTreatmentPlan.completedPercent}%`
               : t.summaryRail.noActiveTreatment,
             href: "?tab=treatment-plans",
           } satisfies SummaryRailItem,
           {
             label: t.summaryRail.nextRecall,
             value: nextRecall
-              ? `${formatDateLabel(nextRecall.due_date)}${isRecallOverdue(nextRecall) ? t.summaryRail.overdueSuffix : ""}`
+              ? `${formatDateLabel(nextRecall.due_date, locale)}${isRecallOverdue(nextRecall) ? t.summaryRail.overdueSuffix : ""}`
               : t.summaryRail.noneDue,
             tone: nextRecall && isRecallOverdue(nextRecall) ? ("warning" as const) : undefined,
             href: "?tab=recalls",
@@ -441,7 +443,7 @@ export default async function PatientProfilePage({
                             <p className="truncate text-sm font-medium">{procedureName}</p>
                             <p className="truncate text-xs text-muted-foreground">{t.overview.doctorPrefix} {doctorName}</p>
                           </div>
-                          <p className="shrink-0 text-xs text-muted-foreground">{formatDateLabel(record.created_at)}</p>
+                          <p className="shrink-0 text-xs text-muted-foreground">{formatDateLabel(record.created_at, locale)}</p>
                         </div>
                       );
                     })}
@@ -561,7 +563,7 @@ export default async function PatientProfilePage({
         )}
         {canViewAppointments && (
           <TabsContent value="appointments" className="pt-6">
-            <TodaysSchedule rows={appointments} emptyMessage={t.appointmentsEmpty} />
+            <TodaysSchedule rows={appointments} emptyMessage={t.appointmentsEmpty} uiLocale={locale} />
           </TabsContent>
         )}
         {canViewBilling && (

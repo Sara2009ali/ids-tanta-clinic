@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EnumLabel } from "@/components/enum-label";
+import { useTx } from "@/components/locale-provider";
 
 const ALL_DOCTORS = "all";
 const ALL_PROCEDURES = "all";
@@ -58,6 +59,7 @@ export function SetCompensationRuleSheet({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: SetCompensationRuleSheetProps) {
+  const tx = useTx();
   const router = useRouter();
   const enumLabelMaps = useEnumLabels();
   const isReplacing = !!existingRule;
@@ -128,27 +130,27 @@ export function SetCompensationRuleSheet({
       {!isControlled && (
         <SheetTrigger render={<Button className={className} />}>
           <Plus className="size-4" />
-          Set Rule
+          {tx("Set Rule")}
         </SheetTrigger>
       )}
       <SheetContent className="sm:max-w-md" side="right">
         <SheetHeader>
-          <SheetTitle>{isReplacing ? "Replace Rate" : "Set Rate"}</SheetTitle>
+          <SheetTitle>{isReplacing ? tx("Replace Rate") : tx("Set Rate")}</SheetTitle>
           <SheetDescription>
             {isReplacing
-              ? "Saving replaces the current rate as of the effective date below. The old rate is preserved in History."
-              : "Applies to future payments only — nothing already earned is recalculated."}
+              ? tx("Saving replaces the current rate as of the effective date below. The old rate is preserved in History.")
+              : tx("Applies to future payments only — nothing already earned is recalculated.")}
           </SheetDescription>
         </SheetHeader>
 
         <form action={handleSubmit} className="flex flex-1 flex-col gap-4 overflow-y-auto px-5">
           <div className="space-y-2">
-            <Label>Doctor</Label>
+            <Label>{tx("Doctor")}</Label>
             {isReplacing ? (
               <div className="rounded-lg border border-input bg-muted/50 px-2.5 py-1.5 text-sm">
                 {existingRule?.doctor_id
                   ? `Dr. ${doctors.find((d) => d.id === existingRule.doctor_id)?.full_name ?? "—"}`
-                  : "All doctors (clinic-wide)"}
+                  : tx("All doctors (clinic-wide)")}
               </div>
             ) : (
               <Select
@@ -163,10 +165,10 @@ export function SetCompensationRuleSheet({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={ALL_DOCTORS}>All doctors (clinic-wide)</SelectItem>
+                  <SelectItem value={ALL_DOCTORS}>{tx("All doctors (clinic-wide)")}</SelectItem>
                   {doctors.map((doctor) => (
                     <SelectItem key={doctor.id} value={doctor.id}>
-                      Dr. {doctor.full_name}
+                      {tx("Dr.")}{" "}{doctor.full_name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -175,12 +177,12 @@ export function SetCompensationRuleSheet({
           </div>
 
           <div className="space-y-2">
-            <Label>Procedure</Label>
+            <Label>{tx("Procedure")}</Label>
             {isReplacing ? (
               <div className="rounded-lg border border-input bg-muted/50 px-2.5 py-1.5 text-sm">
                 {existingRule?.visit_type_id
                   ? (visitTypes.find((v) => v.id === existingRule.visit_type_id)?.name ?? "—")
-                  : "All procedures"}
+                  : tx("All procedures")}
               </div>
             ) : (
               <Select
@@ -195,7 +197,7 @@ export function SetCompensationRuleSheet({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={ALL_PROCEDURES}>All procedures</SelectItem>
+                  <SelectItem value={ALL_PROCEDURES}>{tx("All procedures")}</SelectItem>
                   {visitTypes.map((visitType) => (
                     <SelectItem key={visitType.id} value={visitType.id}>
                       {visitType.name}
@@ -208,13 +210,13 @@ export function SetCompensationRuleSheet({
 
           {isReplacing && existingRule && (
             <p className="text-sm text-muted-foreground">
-              Currently: <EnumLabel kind="compensationRuleType" value={existingRule.type} /> —{" "}
+              {tx("Currently:")}{" "}<EnumLabel kind="compensationRuleType" value={existingRule.type} /> —{" "}
               {describeConfig(existingRule.type as CompensationRuleType, existingRule.config as CompensationRuleConfig)}
             </p>
           )}
 
           <div className="space-y-2">
-            <Label>Type *</Label>
+            <Label>{tx("Type *")}</Label>
             <Select
               items={enumLabelMaps.compensationRuleType}
               value={type}
@@ -233,7 +235,7 @@ export function SetCompensationRuleSheet({
 
           {(type === "percentage" || type === "hybrid") && (
             <div className="space-y-2">
-              <Label htmlFor="rate">Rate (%) *</Label>
+              <Label htmlFor="rate">{tx("Rate (%) *")}</Label>
               <Input
                 id="rate"
                 name="rate"
@@ -254,7 +256,7 @@ export function SetCompensationRuleSheet({
 
           {type === "fixed" && (
             <div className="space-y-2">
-              <Label htmlFor="amount">Fixed amount *</Label>
+              <Label htmlFor="amount">{tx("Fixed amount *")}</Label>
               <Input
                 id="amount"
                 name="amount"
@@ -274,7 +276,7 @@ export function SetCompensationRuleSheet({
 
           {type === "hybrid" && (
             <div className="space-y-2">
-              <Label htmlFor="base_amount">Base amount</Label>
+              <Label htmlFor="base_amount">{tx("Base amount")}</Label>
               <Input
                 id="base_amount"
                 name="base_amount"
@@ -293,20 +295,20 @@ export function SetCompensationRuleSheet({
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="effective_from">Effective from</Label>
+            <Label htmlFor="effective_from">{tx("Effective from")}</Label>
             <Input id="effective_from" name="effective_from" type="date" />
           </div>
 
           <div className="rounded-xl bg-muted p-3 text-sm">
-            On a {formatCurrency(EXAMPLE_SUBTOTAL)} invoice, this doctor would earn{" "}
+            {tx("On a")}{" "}{formatCurrency(EXAMPLE_SUBTOTAL)} {tx("invoice, this doctor would earn")}{" "}
             <span className="font-semibold tabular-nums">{formatCurrency(example)}</span>.
           </div>
 
           <div className="mt-auto flex justify-end gap-2 pt-2 pb-4">
-            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>Cancel</SheetClose>
+            <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>{tx("Cancel")}</SheetClose>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              {isReplacing ? "Save changes" : "Set rate"}
+              {isReplacing ? tx("Save changes") : tx("Set rate")}
             </Button>
           </div>
         </form>

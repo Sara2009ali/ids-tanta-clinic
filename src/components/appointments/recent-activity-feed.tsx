@@ -29,19 +29,6 @@ export interface RecentActivityDict {
   daysAgo: string;
 }
 
-/** English fallback for callers outside the localized Reception Workspace (currently just the Dashboard). */
-const DEFAULT_DICT: RecentActivityDict = {
-  emptyTitle: "No recent activity",
-  emptyDescription: "Appointment status changes will show up here as they happen.",
-  created: "Created",
-  justNow: "just now",
-  minuteAgo: "1 min ago",
-  minutesAgo: "{count} mins ago",
-  hourAgo: "1 hour ago",
-  hoursAgo: "{count} hours ago",
-  dayAgo: "1 day ago",
-  daysAgo: "{count} days ago",
-};
 
 function formatRelative(iso: string, dict: RecentActivityDict): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -56,7 +43,7 @@ function formatRelative(iso: string, dict: RecentActivityDict): string {
   return (diffDay === 1 ? dict.dayAgo : dict.daysAgo).replace("{count}", String(diffDay));
 }
 
-export function RecentActivityFeed({ rows, dict = DEFAULT_DICT }: { rows: RecentActivityRow[]; dict?: RecentActivityDict }) {
+export function RecentActivityFeed({ rows, dict }: { rows: RecentActivityRow[]; dict: RecentActivityDict }) {
   if (rows.length === 0) {
     return (
       <EmptyState

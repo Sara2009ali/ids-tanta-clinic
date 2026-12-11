@@ -3,10 +3,12 @@ import { LoginForm } from "@/components/auth/login-form";
 import { isPublicSignUpEnabled } from "@/lib/onboarding/signup-mode";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
+import { getTx } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Sign in — Dentra",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: tx("Sign in — Dentra") };
+}
 
 export default async function LoginPage() {
   const dict = getDictionary(await getLocale()).auth.login;

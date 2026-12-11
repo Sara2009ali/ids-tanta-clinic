@@ -106,13 +106,14 @@ export default async function DoctorSchedulePage({
 
           {view === "day" ? (
             <DoctorScheduleDayView
+              uiLocale={await getLocale()}
               rows={doctorRows}
               availability={describeDoctorAvailability(anchor.toISOString(), scheduleInput)}
               locale={locale}
               dict={dict}
             />
           ) : (
-            <DoctorScheduleWeekView rows={doctorRows} start={start} schedule={scheduleInput} locale={locale} dict={dict} />
+            <DoctorScheduleWeekView uiLocale={await getLocale()} rows={doctorRows} start={start} schedule={scheduleInput} locale={locale} dict={dict} />
           )}
         </>
       ) : (

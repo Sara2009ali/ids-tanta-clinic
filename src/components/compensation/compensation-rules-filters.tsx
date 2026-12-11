@@ -14,6 +14,7 @@ import {
   VISIT_TYPE_FILTER_ALL_PROCEDURES,
   type CompensationRulesQueryParams,
 } from "@/components/compensation/compensation-rules-query-params";
+import { useTx } from "@/components/locale-provider";
 
 const ALL_VALUE = "all";
 const SEARCH_DEBOUNCE_MS = 300;
@@ -27,6 +28,7 @@ export function CompensationRulesFilters({
   doctors: DoctorOption[];
   visitTypes: VisitType[];
 }) {
+  const tx = useTx();
   const router = useRouter();
   const [, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -69,7 +71,7 @@ export function CompensationRulesFilters({
       <SearchInput
         value={searchText}
         onChange={handleSearchChange}
-        placeholder="Search by doctor or procedure..."
+        placeholder={tx("Search by doctor or procedure...")}
         className="sm:min-w-56 sm:max-w-sm sm:flex-1"
       />
 
@@ -83,14 +85,14 @@ export function CompensationRulesFilters({
         onValueChange={(v) => navigate({ doctorId: !v || v === ALL_VALUE ? undefined : v })}
       >
         <SelectTrigger className="w-full sm:w-48">
-          <SelectValue placeholder="Doctor" />
+          <SelectValue placeholder={tx("Doctor")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All doctors</SelectItem>
-          <SelectItem value={DOCTOR_FILTER_CLINIC_WIDE}>Clinic-wide only</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All doctors")}</SelectItem>
+          <SelectItem value={DOCTOR_FILTER_CLINIC_WIDE}>{tx("Clinic-wide only")}</SelectItem>
           {doctors.map((doctor) => (
             <SelectItem key={doctor.id} value={doctor.id}>
-              Dr. {doctor.full_name}
+              {tx("Dr.")}{" "}{doctor.full_name}
             </SelectItem>
           ))}
         </SelectContent>
@@ -106,11 +108,11 @@ export function CompensationRulesFilters({
         onValueChange={(v) => navigate({ visitTypeId: !v || v === ALL_VALUE ? undefined : v })}
       >
         <SelectTrigger className="w-full sm:w-48">
-          <SelectValue placeholder="Procedure" />
+          <SelectValue placeholder={tx("Procedure")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All procedures</SelectItem>
-          <SelectItem value={VISIT_TYPE_FILTER_ALL_PROCEDURES}>Applies to every procedure</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All procedures")}</SelectItem>
+          <SelectItem value={VISIT_TYPE_FILTER_ALL_PROCEDURES}>{tx("Applies to every procedure")}</SelectItem>
           {visitTypes.map((visitType) => (
             <SelectItem key={visitType.id} value={visitType.id}>
               {visitType.name}
@@ -125,10 +127,10 @@ export function CompensationRulesFilters({
         onValueChange={(v) => navigate({ type: !v || v === ALL_VALUE ? undefined : v })}
       >
         <SelectTrigger className="w-full sm:w-40">
-          <SelectValue placeholder="Type" />
+          <SelectValue placeholder={tx("Type")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_VALUE}>All types</SelectItem>
+          <SelectItem value={ALL_VALUE}>{tx("All types")}</SelectItem>
           {RULE_TYPE_OPTIONS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}

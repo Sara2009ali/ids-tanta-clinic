@@ -1,6 +1,10 @@
+"use client";
+
 import { formatCurrency } from "@/lib/billing/format";
 import { type CompensationEntryType, type CompensationRuleType } from "@/types/domain";
 import { EnumLabel } from "@/components/enum-label";
+import { useTx } from "@/components/locale-provider";
+import type { Tx } from "@/lib/i18n/ui-text";
 
 interface RateSnapshot {
   rule_type: CompensationRuleType;
@@ -14,10 +18,10 @@ function isRateSnapshot(value: unknown): value is RateSnapshot {
   return !!value && typeof value === "object" && "rule_type" in value && "computed_amount" in value;
 }
 
-function describeRule(type: CompensationRuleType, config: Record<string, number>): string {
-  if (type === "percentage") return `${config.rate ?? 0}% of the invoice subtotal`;
-  if (type === "fixed") return `a fixed ${formatCurrency(config.amount ?? 0)} per invoice`;
-  return `${formatCurrency(config.base_amount ?? 0)} plus ${config.rate ?? 0}% of the invoice subtotal`;
+function describeRule(type: CompensationRuleType, config: Record<string, number>, tx: Tx): string {
+  if (type === "percentage") return tx("{rate}% of the invoice subtotal", { rate: config.rate ?? 0 });
+  if (type === "fixed") return tx("a fixed {amount} per invoice", { amount: formatCurrency(config.amount ?? 0) });
+  return tx("{amount} plus {rate}% of the invoice subtotal", { amount: formatCurrency(config.base_amount ?? 0), rate: config.rate ?? 0 });
 }
 
 /**
@@ -32,11 +36,11 @@ export function RateSnapshotDisclosure({
   entryType: CompensationEntryType;
   rateSnapshot: unknown;
 }) {
+  const tx = useTx();
   if (entryType === "unresolved" || !isRateSnapshot(rateSnapshot)) {
     return (
       <p className="text-sm text-muted-foreground">
-        No compensation rate was configured for this procedure at the time of payment. Contact an admin or accountant
-        to have it resolved.
+        {tx("No compensation rate was configured for this procedure at the time of payment. Contact an admin or accountant to have it resolved.")}
       </p>
     );
   }
@@ -47,12 +51,11 @@ export function RateSnapshotDisclosure({
     <div className="space-y-1 text-sm text-muted-foreground">
       <p>
         <span className="font-medium text-foreground"><EnumLabel kind="compensationRuleType" value={rule_type} /></span> —{" "}
-        {describeRule(rule_type, rule_config)}.
+        {describeRule(rule_type, rule_config, tx)}.
       </p>
       <p>
-        Invoice subtotal {formatCurrency(invoice_subtotal)}, this payment covered {formatCurrency(payment_amount)} of
-        it, which computed to{" "}
-        <span className="font-medium text-foreground">{formatCurrency(computed_amount)}</span> for this entry.
+        {tx("Invoice subtotal")}{" "}{formatCurrency(invoice_subtotal)}{tx(", this payment covered")}{" "}{formatCurrency(payment_amount)} {tx("of it, which computed to")}{" "}
+        <span className="font-medium text-foreground">{formatCurrency(computed_amount)}</span> {tx("for this entry.")}
       </p>
     </div>
   );

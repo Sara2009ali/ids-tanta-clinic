@@ -18,9 +18,12 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { typography } from "@/lib/typography";
 import { interactiveRowCard } from "@/lib/interactive-styles";
 import { cn } from "@/lib/utils";
+import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/types";
 
-function formatExpirationDate(iso: string): string {
-  return new Date(iso).toLocaleDateString();
+function formatExpirationDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale));
 }
 
 /**
@@ -30,6 +33,7 @@ function formatExpirationDate(iso: string): string {
  * separate table and gets its own boundary so it can stream independently.
  */
 async function InventoryOverviewSection() {
+  const tx = await getTx();
   const [lowStock, expiringSoon, stockValueSummary] = await Promise.all([
     getLowStockProducts(),
     getExpiringSoonItems(30),
@@ -44,19 +48,19 @@ async function InventoryOverviewSection() {
   return (
     <>
       <div className="space-y-3">
-        <h2 className={typography.eyebrow}>Overview</h2>
+        <h2 className={typography.eyebrow}>{tx("Overview")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Active Products" value={summary.activeProductCount} icon={Package} />
-          <StatCard label="Low Stock" value={summary.lowStockCount} icon={AlertTriangle} />
-          <StatCard label="Expiring Soon" value={summary.expiringSoonCount} icon={CalendarClock} />
-          <StatCard label="Estimated Stock Value" value={formatCurrency(summary.estimatedStockValue)} icon={Warehouse} highlight="gold" />
+          <StatCard label={tx("Active Products")} value={summary.activeProductCount} icon={Package} />
+          <StatCard label={tx("Low Stock")} value={summary.lowStockCount} icon={AlertTriangle} />
+          <StatCard label={tx("Expiring Soon")} value={summary.expiringSoonCount} icon={CalendarClock} />
+          <StatCard label={tx("Estimated Stock Value")} value={formatCurrency(summary.estimatedStockValue)} icon={Warehouse} highlight="gold" />
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Low stock</CardTitle>
+            <CardTitle>{tx("Low stock")}</CardTitle>
           </CardHeader>
           <CardContent>
             {lowStock.length > 0 ? (
@@ -75,14 +79,14 @@ async function InventoryOverviewSection() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Nothing is running low right now.</p>
+              <p className="text-sm text-muted-foreground">{tx("Nothing is running low right now.")}</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Expiring within 30 days</CardTitle>
+            <CardTitle>{tx("Expiring within 30 days")}</CardTitle>
           </CardHeader>
           <CardContent>
             {expiringSoon.length > 0 ? (
@@ -95,13 +99,13 @@ async function InventoryOverviewSection() {
                   >
                     <span className="font-medium">{item.product_name}</span>
                     <span className="tabular-nums text-muted-foreground">
-                      {item.quantity_remaining} · {formatExpirationDate(item.expiration_date)}
+                      {item.quantity_remaining} · {formatExpirationDate(item.expiration_date, tx.locale)}
                     </span>
                   </Link>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Nothing is expiring soon.</p>
+              <p className="text-sm text-muted-foreground">{tx("Nothing is expiring soon.")}</p>
             )}
           </CardContent>
         </Card>
@@ -111,8 +115,9 @@ async function InventoryOverviewSection() {
 }
 
 async function RecentMovementsSection() {
+  const tx = await getTx();
   const recentMovements = await getInventoryMovements(10);
-  return <MovementsTable movements={recentMovements} emptyMessage="No stock movements recorded yet." />;
+  return <MovementsTable movements={recentMovements} emptyMessage={tx("No stock movements recorded yet.")} />;
 }
 
 function InventoryOverviewSkeleton() {
@@ -136,21 +141,22 @@ function InventoryOverviewSkeleton() {
 
 /** Mirrors /compensation's own dashboard shape exactly: a KPI row, two side-by-side "needs attention" cards, and a recent-activity list. */
 export default async function InventoryDashboardPage() {
+  const tx = await getTx();
   await requirePermission(PERMISSIONS.INVENTORY_VIEW);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className={typography.pageTitle}>Inventory</h1>
-          <p className="text-sm text-muted-foreground">Products, purchasing, and stock levels.</p>
+          <h1 className={typography.pageTitle}>{tx("Inventory")}</h1>
+          <p className="text-sm text-muted-foreground">{tx("Products, purchasing, and stock levels.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" render={<Link href="/inventory/products" />}>
-            Products
+            {tx("Products")}
           </Button>
           <Button variant="outline" render={<Link href="/inventory/purchase-orders" />}>
-            Purchase Orders
+            {tx("Purchase Orders")}
           </Button>
         </div>
       </div>
@@ -161,10 +167,10 @@ export default async function InventoryDashboardPage() {
 
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-medium">Recent movements</h2>
+          <h2 className="text-sm font-medium">{tx("Recent movements")}</h2>
           <Button variant="ghost" size="sm" render={<Link href="/inventory/movements" />}>
             <Boxes className="size-4" />
-            View all
+            {tx("View all")}
           </Button>
         </div>
         <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>

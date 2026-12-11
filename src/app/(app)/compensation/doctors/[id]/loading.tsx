@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getTx } from "@/lib/i18n/server";
 
 const SKELETON_ROWS = 6;
 
-export default function DoctorCompensationDetailLoading() {
+export default async function DoctorCompensationDetailLoading() {
+  const tx = await getTx();
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -28,13 +30,13 @@ export default function DoctorCompensationDetailLoading() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-10">
-                <span className="sr-only">Expand</span>
+                <span className="sr-only">{tx("Expand")}</span>
               </TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Procedure</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>{tx("Date")}</TableHead>
+              <TableHead>{tx("Procedure")}</TableHead>
+              <TableHead>{tx("Type")}</TableHead>
+              <TableHead className="text-right">{tx("Amount")}</TableHead>
+              <TableHead>{tx("Status")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

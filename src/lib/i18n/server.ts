@@ -5,6 +5,7 @@ import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
 import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, isLocale } from "@/lib/i18n/cookie";
 import type { Dictionary, Locale } from "@/lib/i18n/types";
+import { makeTx, type Tx } from "@/lib/i18n/ui-text";
 
 const DICTIONARIES: Record<Locale, Dictionary> = { en, ar };
 
@@ -17,4 +18,9 @@ export async function getLocale(): Promise<Locale> {
 
 export function getDictionary(locale: Locale): Dictionary {
   return DICTIONARIES[locale];
+}
+
+/** Server-component version of useTx(): tx("English text") in the viewer's language. */
+export async function getTx(): Promise<Tx> {
+  return makeTx(await getLocale());
 }
