@@ -18,9 +18,10 @@ import {
 } from "@/components/ui/sheet";
 import { previewDoctorSettlement, runDoctorSettlement, type SettlementPreview } from "@/lib/compensation/actions";
 import { formatCurrency } from "@/lib/billing/format";
+import { localIsoDate } from "@/lib/time/local-date";
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localIsoDate();
 }
 
 /**

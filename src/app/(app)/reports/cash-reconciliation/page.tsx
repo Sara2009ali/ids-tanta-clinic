@@ -11,13 +11,14 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import { localIsoDate } from "@/lib/time/local-date";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
 function todayDateString(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localIsoDate();
 }
 
 /**

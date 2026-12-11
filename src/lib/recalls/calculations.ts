@@ -1,3 +1,5 @@
+import { localIsoDate } from "@/lib/time/local-date";
+
 /**
  * Pure recall logic — no I/O, kept out of queries.ts/actions.ts (which have
  * `import "server-only"` for their real Supabase calls, and that guard
@@ -16,7 +18,7 @@ export interface OverdueCheckInput {
 }
 
 function todayDateString(today: Date): string {
-  return today.toISOString().slice(0, 10);
+  return localIsoDate(today);
 }
 
 /**
@@ -64,9 +66,10 @@ export function canDeleteRecall(status: string): boolean {
 // service with no interval configured simply produces no recall.
 // ---------------------------------------------------------------------------
 
-/** Adds whole months to a date, returned as a YYYY-MM-DD string matching recalls.due_date's column type. Uses UTC date parts throughout so this is independent of the server's local timezone. */
+/** Adds whole months to a date, returned as a YYYY-MM-DD string matching recalls.due_date's column type. Starts from the treatment's local (Cairo) calendar day, so a treatment at 00:30 counts on that day, not the previous UTC day. */
 export function computeRecallDueDate(treatmentDate: Date, intervalMonths: number): string {
-  const due = new Date(Date.UTC(treatmentDate.getUTCFullYear(), treatmentDate.getUTCMonth(), treatmentDate.getUTCDate()));
+  const [year, month, day] = localIsoDate(treatmentDate).split("-").map(Number);
+  const due = new Date(Date.UTC(year, month - 1, day));
   due.setUTCMonth(due.getUTCMonth() + intervalMonths);
   return due.toISOString().slice(0, 10);
 }

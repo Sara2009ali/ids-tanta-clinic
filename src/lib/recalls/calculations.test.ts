@@ -81,10 +81,15 @@ describe("computeRecallDueDate", () => {
     expect(computeRecallDueDate(new Date("2026-11-01T00:00:00.000Z"), 3)).toBe("2027-02-01");
   });
 
-  it("is independent of the time-of-day component", () => {
-    const morning = computeRecallDueDate(new Date("2026-03-10T00:05:00.000Z"), 1);
-    const evening = computeRecallDueDate(new Date("2026-03-10T23:55:00.000Z"), 1);
+  it("is independent of the time-of-day component (within the clinic's local day)", () => {
+    const morning = computeRecallDueDate(new Date("2026-03-10T00:05:00+02:00"), 1);
+    const evening = computeRecallDueDate(new Date("2026-03-10T23:55:00+02:00"), 1);
     expect(morning).toBe(evening);
+    expect(morning).toBe("2026-04-10");
+  });
+
+  it("counts a treatment just after midnight in Cairo on that Cairo day, not the previous UTC day", () => {
+    expect(computeRecallDueDate(new Date("2026-03-10T00:30:00+02:00"), 1)).toBe("2026-04-10");
   });
 });
 

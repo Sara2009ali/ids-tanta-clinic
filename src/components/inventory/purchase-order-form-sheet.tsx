@@ -13,13 +13,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createPurchaseOrder } from "@/lib/inventory/actions";
 import type { PurchaseOrderItemInputValues } from "@/lib/inventory/schema";
 import type { InventoryProduct, InventorySupplier } from "@/types/domain";
+import { localIsoDate } from "@/lib/time/local-date";
 
 function emptyItem(): PurchaseOrderItemInputValues {
   return { product_id: "", quantity_ordered: 1, unit_cost: 0, expiration_date: "" };
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localIsoDate();
 }
 
 /** Header + dynamic line items in one submission — mirrors InvoiceFormSheet exactly: items are React state, serialized to JSON in one hidden field on submit, same as createInvoice()'s own items array. */

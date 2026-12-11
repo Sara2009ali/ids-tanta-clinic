@@ -26,6 +26,7 @@ import {
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { RecallListRow } from "@/lib/recalls/queries";
 import type { VisitType } from "@/types/domain";
+import { localIsoDate } from "@/lib/time/local-date";
 
 const NO_DOCTOR = "__none__";
 const NO_PROCEDURE = "__none__";
@@ -34,7 +35,7 @@ const NO_PROCEDURE = "__none__";
 function addToToday(months: number): string {
   const date = new Date();
   date.setMonth(date.getMonth() + months);
-  return date.toISOString().slice(0, 10);
+  return localIsoDate(date);
 }
 
 const QUICK_FILL_OPTIONS: { label: string; months: number }[] = [

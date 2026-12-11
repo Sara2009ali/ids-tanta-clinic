@@ -1,3 +1,5 @@
+import { localIsoDate } from "@/lib/time/local-date";
+
 // Plain date-math utility, no "server-only" — pure functions, safe to call
 // from Server Components (defaults) and shared with client filter
 // components (formatting) alike.
@@ -10,7 +12,7 @@ export interface ReportDateRange {
 }
 
 function toDateString(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  return localIsoDate(date);
 }
 
 /** This calendar month to date — the same default window Compensation's and Billing's own dashboards already use ("this month"). */

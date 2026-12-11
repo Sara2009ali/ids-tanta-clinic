@@ -9,6 +9,7 @@ import type {
   PurchaseOrder,
   PurchaseOrderItem,
 } from "@/types/domain";
+import { localIsoDate } from "@/lib/time/local-date";
 
 /**
  * Inventory & Stock Management data layer. Every table shape here mirrors
@@ -268,7 +269,7 @@ export async function getExpiringSoonItems(days = 30): Promise<ExpiringItem[]> {
     .select("id, product_id, expiration_date, quantity_received, inventory_products ( name )")
     .not("expiration_date", "is", null)
     .gt("quantity_received", 0)
-    .lte("expiration_date", cutoff.toISOString().slice(0, 10))
+    .lte("expiration_date", localIsoDate(cutoff))
     .order("expiration_date", { ascending: true });
 
   if (error) {

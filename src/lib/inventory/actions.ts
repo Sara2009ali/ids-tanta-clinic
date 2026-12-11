@@ -21,6 +21,7 @@ import {
   supplierFormSchema,
   supplierFormValuesFromFormData,
 } from "@/lib/inventory/schema";
+import { localIsoDate } from "@/lib/time/local-date";
 
 export interface InventoryActionState {
   error?: string;
@@ -679,7 +680,7 @@ export async function receivePurchaseOrder(
 
   const { error: statusError } = await supabase
     .from("purchase_orders")
-    .update({ status: nextStatus, received_date: fullyReceived ? new Date().toISOString().slice(0, 10) : null })
+    .update({ status: nextStatus, received_date: fullyReceived ? localIsoDate() : null })
     .eq("id", purchaseOrderId);
 
   if (statusError) {

@@ -16,6 +16,7 @@ import { getDoctorEarnings } from "@/lib/compensation/queries";
 import type { CompensationRuleConfig } from "@/lib/compensation/calculations";
 import type { DoctorEarning } from "@/types/domain";
 import type { Database } from "@/types/database.generated";
+import { localIsoDate } from "@/lib/time/local-date";
 
 export interface CompensationRuleActionState {
   error?: string;
@@ -65,7 +66,7 @@ function buildConfig(values: CompensationRuleFormValues): CompensationRuleConfig
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localIsoDate();
 }
 
 /**
