@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useLocale } from "@/components/locale-provider";
 import { saveInvoiceInstallments } from "@/lib/billing/actions";
 import { formatCurrency } from "@/lib/billing/format";
 import {
@@ -21,7 +22,6 @@ import {
 } from "@/lib/billing/installments";
 import type { InvoiceInstallmentRow } from "@/lib/billing/queries";
 import { formatShortDate } from "@/lib/i18n/format";
-import { en } from "@/lib/i18n/en";
 import { localIsoDate } from "@/lib/time/local-date";
 
 interface DraftRow {
@@ -57,10 +57,8 @@ export function InvoiceInstallments({
   /** Issued and not fully paid: the only state the database accepts a plan in. */
   canHavePlan: boolean;
 }) {
-  // English for now, like the rest of the invoice page; the Arabic text is
-  // already in the dictionary for when this screen is switched over.
-  const locale = "en";
-  const t = en.installments;
+  const { dict, locale } = useLocale();
+  const t = dict.installments;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
