@@ -7,7 +7,7 @@ import type { AppointmentStatus, RecallStatus } from "@/types/domain";
 const RECALL_SELECT =
   "id, patient_id, doctor_id, visit_type_id, appointment_id, treatment_record_id, reason, due_date, status, decided_at, notes, dismissed_reason, created_at, " +
   "patients ( full_name, patient_number ), " +
-  "staff_profiles ( full_name ), " +
+  "staff_profiles!recalls_doctor_id_fkey ( full_name ), " +
   "visit_types ( name ), " +
   "appointments ( scheduled_start, status )";
 
