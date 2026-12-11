@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePermission } from "@/lib/authz/session";
@@ -23,26 +24,16 @@ export interface DoctorScheduleActionState {
 const EXCLUSION_VIOLATION = "23P01";
 const SCHEDULE_PATH = "/appointments/doctor-schedule";
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 export async function addWeeklyHoursBlock(formData: FormData): Promise<DoctorScheduleActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = weeklyHoursBlockSchema.safeParse(weeklyHoursBlockValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -54,10 +45,10 @@ export async function addWeeklyHoursBlock(formData: FormData): Promise<DoctorSch
 
   if (error || !data) {
     if (error?.code === EXCLUSION_VIOLATION) {
-      return { error: "This overlaps with another block already configured for that day." };
+      return { error: await tr("This overlaps with another block already configured for that day.") };
     }
     console.error("addWeeklyHoursBlock: insert failed", error);
-    return { error: "Couldn't save the schedule block. Please try again." };
+    return { error: await tr("Couldn't save the schedule block. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -74,16 +65,16 @@ export async function addWeeklyHoursBlock(formData: FormData): Promise<DoctorSch
 
 export async function removeWeeklyHoursBlock(id: string): Promise<DoctorScheduleActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("doctor_weekly_hours").delete().eq("id", id);
 
   if (error) {
     console.error("removeWeeklyHoursBlock: delete failed", error);
-    return { error: "Couldn't remove the schedule block. Please try again." };
+    return { error: await tr("Couldn't remove the schedule block. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -100,13 +91,13 @@ export async function removeWeeklyHoursBlock(id: string): Promise<DoctorSchedule
 
 export async function addVacation(formData: FormData): Promise<DoctorScheduleActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = vacationSchema.safeParse(vacationValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -125,7 +116,7 @@ export async function addVacation(formData: FormData): Promise<DoctorScheduleAct
 
   if (error || !data) {
     console.error("addVacation: insert failed", error);
-    return { error: "Couldn't save the vacation. Please try again." };
+    return { error: await tr("Couldn't save the vacation. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -142,16 +133,16 @@ export async function addVacation(formData: FormData): Promise<DoctorScheduleAct
 
 export async function removeVacation(id: string): Promise<DoctorScheduleActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("doctor_vacations").delete().eq("id", id);
 
   if (error) {
     console.error("removeVacation: delete failed", error);
-    return { error: "Couldn't remove the vacation. Please try again." };
+    return { error: await tr("Couldn't remove the vacation. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -168,13 +159,13 @@ export async function removeVacation(id: string): Promise<DoctorScheduleActionSt
 
 export async function addScheduleException(formData: FormData): Promise<DoctorScheduleActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = scheduleExceptionSchema.safeParse(scheduleExceptionValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -186,7 +177,7 @@ export async function addScheduleException(formData: FormData): Promise<DoctorSc
 
   if (error || !data) {
     console.error("addScheduleException: insert failed", error);
-    return { error: "Couldn't save the exception. Please try again." };
+    return { error: await tr("Couldn't save the exception. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -203,16 +194,16 @@ export async function addScheduleException(formData: FormData): Promise<DoctorSc
 
 export async function removeScheduleException(id: string): Promise<DoctorScheduleActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("doctor_schedule_exceptions").delete().eq("id", id);
 
   if (error) {
     console.error("removeScheduleException: delete failed", error);
-    return { error: "Couldn't remove the exception. Please try again." };
+    return { error: await tr("Couldn't remove the exception. Please try again.") };
   }
 
   await writeAuditLog(supabase, {

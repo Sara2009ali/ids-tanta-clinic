@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePermission } from "@/lib/authz/session";
@@ -48,16 +49,6 @@ export interface ResolveActionState {
   correctionId?: string;
 }
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 function buildConfig(values: CompensationRuleFormValues): CompensationRuleConfig {
   if (values.type === "percentage") return { rate: values.rate ?? 0 };
@@ -82,16 +73,16 @@ function today(): string {
 export async function setCompensationRule(formData: FormData): Promise<CompensationRuleActionState> {
   const authz = await ensurePermission(PERMISSIONS.COMPENSATION_MANAGE);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const parsed = compensationRuleFormSchema.safeParse(compensationRuleFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
   const effectiveFrom = values.effective_from ?? today();
@@ -119,7 +110,7 @@ export async function setCompensationRule(formData: FormData): Promise<Compensat
       .eq("id", existing.id);
     if (closeError) {
       console.error("setCompensationRule: closing previous rule failed", closeError);
-      return { error: "Couldn't update the previous rate. Please try again." };
+      return { error: await tr("Couldn't update the previous rate. Please try again.") };
     }
   }
 
@@ -154,7 +145,7 @@ export async function setCompensationRule(formData: FormData): Promise<Compensat
         };
       }
     }
-    return { error: "Couldn't save the new rate. Please try again." };
+    return { error: await tr("Couldn't save the new rate. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -181,16 +172,16 @@ export async function setCompensationRule(formData: FormData): Promise<Compensat
 export async function closeCompensationRule(ruleId: string, formData: FormData): Promise<CompensationRuleActionState> {
   const authz = await ensurePermission(PERMISSIONS.COMPENSATION_MANAGE);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const parsed = closeCompensationRuleFormSchema.safeParse(closeCompensationRuleFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -203,21 +194,21 @@ export async function closeCompensationRule(ruleId: string, formData: FormData):
     .maybeSingle();
 
   if (!existing) {
-    return { error: "Active compensation rule not found." };
+    return { error: await tr("Active compensation rule not found.") };
   }
 
   const effectiveTo = parsed.data.effective_to ?? today();
   if (effectiveTo <= existing.effective_from) {
     return {
-      error: "Close date must be after the rule's start date.",
-      fieldErrors: { effective_to: "Must be after the rule's start date." },
+      error: await tr("Close date must be after the rule's start date."),
+      fieldErrors: { effective_to: await tr("Must be after the rule's start date.") },
     };
   }
 
   const { error } = await supabase.from("compensation_rules").update({ effective_to: effectiveTo }).eq("id", ruleId);
   if (error) {
     console.error("closeCompensationRule: update failed", error);
-    return { error: "Couldn't close the rate. Please try again." };
+    return { error: await tr("Couldn't close the rate. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -243,7 +234,7 @@ export async function closeCompensationRule(ruleId: string, formData: FormData):
 export async function previewDoctorSettlement(doctorId: string): Promise<SettlementPreviewState> {
   const authz = await ensurePermission(PERMISSIONS.COMPENSATION_VIEW);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
 
   const entries = await getDoctorEarnings({ doctorId, pendingOnly: true });
@@ -253,12 +244,12 @@ export async function previewDoctorSettlement(doctorId: string): Promise<Settlem
   return { success: true, preview: { entries: relevant, total } };
 }
 
-function friendlySettlementError(message?: string): string {
-  if (message?.includes("nothing to settle")) return "There's nothing pending to settle for this doctor.";
-  if (message?.includes("invalid period range")) return "The settlement period is invalid.";
-  if (message?.includes("insufficient permission")) return "You don't have permission to run settlements.";
-  if (message?.includes("doctor not found")) return "Doctor not found.";
-  return "Couldn't run the settlement. Please try again.";
+async function friendlySettlementError(message?: string): Promise<string> {
+  if (message?.includes("nothing to settle")) return tr("There's nothing pending to settle for this doctor.");
+  if (message?.includes("invalid period range")) return tr("The settlement period is invalid.");
+  if (message?.includes("insufficient permission")) return tr("You don't have permission to run settlements.");
+  if (message?.includes("doctor not found")) return tr("Doctor not found.");
+  return tr("Couldn't run the settlement. Please try again.");
 }
 
 /** Executes via run_doctor_settlement() (0015) — the sole write path for doctor_settlements and doctor_earnings.settlement_id. Immutable once created: there is no rollback action. */
@@ -269,11 +260,11 @@ export async function runDoctorSettlement(
 ): Promise<SettlementActionState> {
   const authz = await ensurePermission(PERMISSIONS.COMPENSATION_MANAGE);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -285,7 +276,7 @@ export async function runDoctorSettlement(
 
   if (error || !settlementId) {
     console.error("runDoctorSettlement: RPC failed", error);
-    return { error: friendlySettlementError(error?.message) };
+    return { error: await friendlySettlementError(error?.message) };
   }
 
   await writeAuditLog(supabase, {
@@ -301,15 +292,15 @@ export async function runDoctorSettlement(
   return { success: true, settlementId };
 }
 
-function friendlyResolveError(message?: string): string {
+async function friendlyResolveError(message?: string): Promise<string> {
   if (message?.includes("still no matching compensation rule")) {
-    return "No matching compensation rule exists yet — add one first.";
+    return tr("No matching compensation rule exists yet — add one first.");
   }
-  if (message?.includes("does not require resolution")) return "This entry doesn't need resolving.";
-  if (message?.includes("already exists")) return "This entry has already been resolved.";
-  if (message?.includes("insufficient permission")) return "You don't have permission to resolve compensation entries.";
-  if (message?.includes("not found")) return "Compensation entry not found.";
-  return "Couldn't resolve this entry. Please try again.";
+  if (message?.includes("does not require resolution")) return tr("This entry doesn't need resolving.");
+  if (message?.includes("already exists")) return tr("This entry has already been resolved.");
+  if (message?.includes("insufficient permission")) return tr("You don't have permission to resolve compensation entries.");
+  if (message?.includes("not found")) return tr("Compensation entry not found.");
+  return tr("Couldn't resolve this entry. Please try again.");
 }
 
 /**
@@ -322,11 +313,11 @@ function friendlyResolveError(message?: string): string {
 export async function resolveUnresolvedEarning(earningId: string): Promise<ResolveActionState> {
   const authz = await ensurePermission(PERMISSIONS.COMPENSATION_MANAGE);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -336,7 +327,7 @@ export async function resolveUnresolvedEarning(earningId: string): Promise<Resol
 
   if (error || !correctionId) {
     console.error("resolveUnresolvedEarning: RPC failed", error);
-    return { error: friendlyResolveError(error?.message) };
+    return { error: await friendlyResolveError(error?.message) };
   }
 
   await writeAuditLog(supabase, {

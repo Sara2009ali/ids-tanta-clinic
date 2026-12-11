@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -8,7 +9,6 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { writeAuditLog } from "@/lib/audit/log";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
 import { getAppOrigin } from "@/lib/http/origin";
-import { fieldErrorsFromZod } from "@/lib/forms/zod-errors";
 import {
   staffCreateFormSchema,
   staffCreateFormValuesFromFormData,
@@ -44,18 +44,18 @@ const PERMANENT_BAN = "876000h";
  */
 export async function inviteStaffMember(formData: FormData): Promise<StaffActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = staffCreateFormSchema.safeParse(staffCreateFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
   if (!isStaffAssignableRole(values.role)) {
-    return { error: "Choose a valid role.", fieldErrors: { role: "Choose a valid role" } };
+    return { error: await tr("Choose a valid role."), fieldErrors: { role: await tr("Choose a valid role") } };
   }
 
   let admin;
@@ -63,7 +63,7 @@ export async function inviteStaffMember(formData: FormData): Promise<StaffAction
     admin = createAdminClient();
   } catch (error) {
     console.error("inviteStaffMember: admin client unavailable", error);
-    return { error: "Staff accounts aren't configured in this environment yet. Contact your administrator." };
+    return { error: await tr("Staff accounts aren't configured in this environment yet. Contact your administrator.") };
   }
 
   const origin = await getAppOrigin();
@@ -74,10 +74,10 @@ export async function inviteStaffMember(formData: FormData): Promise<StaffAction
 
   if (inviteError || !created?.user) {
     if (isDuplicateAuthError(inviteError)) {
-      return { error: "This email is already in use.", fieldErrors: { email: "Already in use" } };
+      return { error: await tr("This email is already in use."), fieldErrors: { email: await tr("Already in use") } };
     }
     console.error("inviteStaffMember: invite failed", inviteError);
-    return { error: "Couldn't send the invitation. Please try again." };
+    return { error: await tr("Couldn't send the invitation. Please try again.") };
   }
 
   const staffId = created.user.id;
@@ -94,7 +94,7 @@ export async function inviteStaffMember(formData: FormData): Promise<StaffAction
   if (staffError) {
     console.error("inviteStaffMember: staff_profiles insert failed", staffError);
     await admin.auth.admin.deleteUser(staffId);
-    return { error: "Couldn't add the staff member. Please try again." };
+    return { error: await tr("Couldn't add the staff member. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -146,12 +146,12 @@ export async function inviteStaffMember(formData: FormData): Promise<StaffAction
  */
 export async function setStaffActive(staffId: string, isActive: boolean): Promise<StaffActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   if (staffId === staff.id) {
-    return { error: "You can't change your own access here." };
+    return { error: await tr("You can't change your own access here.") };
   }
 
   const supabase = await createClient();
@@ -163,10 +163,10 @@ export async function setStaffActive(staffId: string, isActive: boolean): Promis
     .maybeSingle();
 
   if (!target) {
-    return { error: "Staff member not found." };
+    return { error: await tr("Staff member not found.") };
   }
   if (!isStaffAssignableRole(target.role)) {
-    return { error: "This account is managed from a different screen." };
+    return { error: await tr("This account is managed from a different screen.") };
   }
 
   const { error } = await supabase
@@ -177,7 +177,7 @@ export async function setStaffActive(staffId: string, isActive: boolean): Promis
 
   if (error) {
     console.error("setStaffActive: update failed", error);
-    return { error: "Couldn't update the staff member. Please try again." };
+    return { error: await tr("Couldn't update the staff member. Please try again.") };
   }
 
   try {
@@ -215,9 +215,9 @@ export async function setStaffActive(staffId: string, isActive: boolean): Promis
  */
 export async function changeStaffRole(staffId: string, newRole: string): Promise<StaffActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { data: target } = await supabase
@@ -228,7 +228,7 @@ export async function changeStaffRole(staffId: string, newRole: string): Promise
     .maybeSingle();
 
   if (!target) {
-    return { error: "Staff member not found." };
+    return { error: await tr("Staff member not found.") };
   }
 
   const decision = decideStaffRoleReassignment({
@@ -239,11 +239,11 @@ export async function changeStaffRole(staffId: string, newRole: string): Promise
   });
 
   if (!decision.allowed || !isStaffAssignableRole(newRole)) {
-    if (decision.allowed === false && decision.reason === "self") return { error: "You can't change your own role." };
+    if (decision.allowed === false && decision.reason === "self") return { error: await tr("You can't change your own role.") };
     if (decision.allowed === false && decision.reason === "target_not_assignable") {
-      return { error: "This account is managed from a different screen." };
+      return { error: await tr("This account is managed from a different screen.") };
     }
-    return { error: "Choose a valid role." };
+    return { error: await tr("Choose a valid role.") };
   }
 
   if (target.role === newRole) {
@@ -258,7 +258,7 @@ export async function changeStaffRole(staffId: string, newRole: string): Promise
 
   if (error) {
     console.error("changeStaffRole: update failed", error);
-    return { error: "Couldn't update this staff member's role. Please try again." };
+    return { error: await tr("Couldn't update this staff member's role. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -283,9 +283,9 @@ export async function changeStaffRole(staffId: string, newRole: string): Promise
  */
 export async function resendStaffInvite(staffId: string): Promise<StaffActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { data: target } = await supabase
@@ -295,25 +295,25 @@ export async function resendStaffInvite(staffId: string): Promise<StaffActionSta
     .eq("clinic_id", staff.clinic_id)
     .maybeSingle();
 
-  if (!target) return { error: "Staff member not found." };
-  if (!isStaffAssignableRole(target.role)) return { error: "This account is managed from a different screen." };
-  if (!target.is_active) return { error: "Reactivate this staff member before resending their invite." };
+  if (!target) return { error: await tr("Staff member not found.") };
+  if (!isStaffAssignableRole(target.role)) return { error: await tr("This account is managed from a different screen.") };
+  if (!target.is_active) return { error: await tr("Reactivate this staff member before resending their invite.") };
 
   let admin;
   try {
     admin = createAdminClient();
   } catch (error) {
     console.error("resendStaffInvite: admin client unavailable", error);
-    return { error: "Staff accounts aren't configured in this environment yet. Contact your administrator." };
+    return { error: await tr("Staff accounts aren't configured in this environment yet. Contact your administrator.") };
   }
 
   const { data: userRes, error: userError } = await admin.auth.admin.getUserById(staffId);
   if (userError || !userRes?.user?.email) {
     console.error("resendStaffInvite: account lookup failed", userError);
-    return { error: "Couldn't find this account's email." };
+    return { error: await tr("Couldn't find this account's email.") };
   }
   if (userRes.user.last_sign_in_at) {
-    return { error: "This staff member has already activated their account." };
+    return { error: await tr("This staff member has already activated their account.") };
   }
 
   const origin = await getAppOrigin();
@@ -324,7 +324,7 @@ export async function resendStaffInvite(staffId: string): Promise<StaffActionSta
 
   if (inviteError) {
     console.error("resendStaffInvite: invite failed", inviteError);
-    return { error: "Couldn't resend the invitation. Please try again." };
+    return { error: await tr("Couldn't resend the invitation. Please try again.") };
   }
 
   revalidatePath(STAFF_PATH);

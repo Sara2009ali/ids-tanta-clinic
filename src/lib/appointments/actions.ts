@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePermission } from "@/lib/authz/session";
@@ -23,16 +24,6 @@ export interface AppointmentActionState {
 
 const EXCLUSION_VIOLATION = "23P01";
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 function appointmentRowFromValues(values: AppointmentFormValues, clinicId: string, scheduledEnd: string) {
   return {
@@ -95,7 +86,7 @@ async function runConflictCheck(
   });
 
   if (!result.valid) {
-    return { valid: false, error: result.errors.join(" ") };
+    return { valid: false, error: (await Promise.all(result.errors.map((message) => tr(message)))).join(" ") };
   }
   return { valid: true, scheduledEnd: result.scheduledEnd };
 }
@@ -103,22 +94,22 @@ async function runConflictCheck(
 export async function createAppointment(formData: FormData): Promise<AppointmentActionState> {
   const authz = await ensurePermission(PERMISSIONS.APPOINTMENTS_CREATE);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const parsed = appointmentFormSchema.safeParse(appointmentFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
   const conflictCheck = await runConflictCheck(values);
   if (!conflictCheck.valid) {
-    return { error: conflictCheck.error };
+    return { error: await tr(conflictCheck.error) };
   }
 
   const supabase = await createClient();
@@ -133,10 +124,10 @@ export async function createAppointment(formData: FormData): Promise<Appointment
 
   if (error || !appointment) {
     if (error?.code === EXCLUSION_VIOLATION) {
-      return { error: "This doctor or chair was just booked for that time by someone else. Please pick another slot." };
+      return { error: await tr("This doctor or chair was just booked for that time by someone else. Please pick another slot.") };
     }
     console.error("createAppointment: insert failed", error);
-    return { error: "Couldn't save the appointment. Please try again." };
+    return { error: await tr("Couldn't save the appointment. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -158,22 +149,22 @@ export async function updateAppointment(
 ): Promise<AppointmentActionState> {
   const authz = await ensurePermission(PERMISSIONS.APPOINTMENTS_EDIT);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const parsed = appointmentFormSchema.safeParse(appointmentFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
   const conflictCheck = await runConflictCheck(values, appointmentId);
   if (!conflictCheck.valid) {
-    return { error: conflictCheck.error };
+    return { error: await tr(conflictCheck.error) };
   }
 
   const supabase = await createClient();
@@ -187,10 +178,10 @@ export async function updateAppointment(
 
   if (error) {
     if (error.code === EXCLUSION_VIOLATION) {
-      return { error: "This doctor or chair was just booked for that time by someone else. Please pick another slot." };
+      return { error: await tr("This doctor or chair was just booked for that time by someone else. Please pick another slot.") };
     }
     console.error("updateAppointment: update failed", error);
-    return { error: "Couldn't save the appointment. Please try again." };
+    return { error: await tr("Couldn't save the appointment. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -238,11 +229,11 @@ async function setAppointmentStatus(
 ): Promise<AppointmentActionState> {
   const authz = await ensurePermission(permission);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -256,11 +247,11 @@ async function setAppointmentStatus(
 
   if (error) {
     console.error(`${auditAction}: update failed`, error);
-    return { error: "Couldn't update the appointment. Please try again." };
+    return { error: await tr("Couldn't update the appointment. Please try again.") };
   }
   if (!data) {
     return {
-      error: "This appointment's status has already changed — someone else may have updated it. Please refresh and try again.",
+      error: await tr("This appointment's status has already changed — someone else may have updated it. Please refresh and try again."),
     };
   }
 

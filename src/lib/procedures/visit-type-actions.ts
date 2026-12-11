@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePermission } from "@/lib/authz/session";
@@ -16,16 +17,6 @@ export interface VisitTypeActionState {
 const UNIQUE_VIOLATION = "23505";
 const VISIT_TYPES_PATH = "/procedures";
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 function revalidateVisitTypePaths() {
   revalidatePath(VISIT_TYPES_PATH);
@@ -36,13 +27,13 @@ function revalidateVisitTypePaths() {
 
 export async function createVisitType(formData: FormData): Promise<VisitTypeActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = visitTypeFormSchema.safeParse(visitTypeFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -63,10 +54,10 @@ export async function createVisitType(formData: FormData): Promise<VisitTypeActi
 
   if (error || !data) {
     if (error?.code === UNIQUE_VIOLATION) {
-      return { error: "A procedure with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A procedure with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("createVisitType: insert failed", error);
-    return { error: "Couldn't create the procedure. Please try again." };
+    return { error: await tr("Couldn't create the procedure. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -83,13 +74,13 @@ export async function createVisitType(formData: FormData): Promise<VisitTypeActi
 
 export async function updateVisitType(visitTypeId: string, formData: FormData): Promise<VisitTypeActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = visitTypeFormSchema.safeParse(visitTypeFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -108,10 +99,10 @@ export async function updateVisitType(visitTypeId: string, formData: FormData): 
 
   if (error) {
     if (error.code === UNIQUE_VIOLATION) {
-      return { error: "A procedure with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A procedure with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("updateVisitType: update failed", error);
-    return { error: "Couldn't update the procedure. Please try again." };
+    return { error: await tr("Couldn't update the procedure. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -128,16 +119,16 @@ export async function updateVisitType(visitTypeId: string, formData: FormData): 
 
 export async function toggleVisitTypeActive(visitTypeId: string, isActive: boolean): Promise<VisitTypeActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("visit_types").update({ is_active: isActive }).eq("id", visitTypeId);
 
   if (error) {
     console.error("toggleVisitTypeActive: update failed", error);
-    return { error: "Couldn't update the procedure. Please try again." };
+    return { error: await tr("Couldn't update the procedure. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -173,9 +164,9 @@ export async function toggleVisitTypeActive(visitTypeId: string, isActive: boole
  */
 export async function deleteVisitType(visitTypeId: string): Promise<VisitTypeActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
 
@@ -189,14 +180,14 @@ export async function deleteVisitType(visitTypeId: string): Promise<VisitTypeAct
   const referenceCount =
     (appointmentsRes.count ?? 0) + (rulesRes.count ?? 0) + (treatmentRecordsRes.count ?? 0) + (invoiceItemsRes.count ?? 0);
   if (referenceCount > 0) {
-    return { error: "This procedure is used by existing appointments, invoices, or compensation rules. Disable it instead of deleting." };
+    return { error: await tr("This procedure is used by existing appointments, invoices, or compensation rules. Disable it instead of deleting.") };
   }
 
   const { error } = await supabase.from("visit_types").delete().eq("id", visitTypeId);
 
   if (error) {
     console.error("deleteVisitType: delete failed", error);
-    return { error: "Couldn't delete the procedure. Please try again." };
+    return { error: await tr("Couldn't delete the procedure. Please try again.") };
   }
 
   await writeAuditLog(supabase, {

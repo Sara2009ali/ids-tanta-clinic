@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -24,16 +25,6 @@ export interface ToothActionState {
   success?: boolean;
 }
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 /** No dedicated Dental Chart route in v1 (per the approved UX) — the odontogram lives directly in the Patient Profile tab, so a single path covers every write. */
 function revalidateDentalChartPaths(patientId: string) {
@@ -96,7 +87,7 @@ async function applyToothStateChange(
 
   if (existingError) {
     console.error("applyToothStateChange: existing-state lookup failed", existingError);
-    return { error: "Couldn't load this tooth's current state." };
+    return { error: await tr("Couldn't load this tooth's current state.") };
   }
 
   const previousStatus = existing?.status ?? "present";
@@ -122,7 +113,7 @@ async function applyToothStateChange(
 
   if (error || !row) {
     console.error("applyToothStateChange: upsert failed", error);
-    return { error: "Couldn't update this tooth. Please try again." };
+    return { error: await tr("Couldn't update this tooth. Please try again.") };
   }
 
   if (changed) {
@@ -166,29 +157,29 @@ export async function updateToothState(
   formData: FormData,
 ): Promise<ToothActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsedFdi = fdiNumberSchema.safeParse(fdiNumber);
   if (!parsedFdi.success) {
-    return { error: "That's not a valid tooth." };
+    return { error: await tr("That's not a valid tooth.") };
   }
 
   const parsed = toothStateFormSchema.safeParse(toothStateFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
   const patient = await loadPatientForClinicalWrite(supabase, patientId);
-  if (!patient) return { error: "Couldn't find this patient." };
+  if (!patient) return { error: await tr("Couldn't find this patient.") };
 
   const result = await applyToothStateChange(supabase, staff, patient, parsedFdi.data, {
     status: parsed.data.status,
     condition: parsed.data.condition,
     notes: parsed.data.notes ?? null,
   });
-  if (result.error) return { error: result.error };
+  if (result.error) return { error: await tr(result.error) };
 
   revalidateDentalChartPaths(patient.id);
   return { success: true };
@@ -207,17 +198,17 @@ export async function setToothStatus(
   status: string,
 ): Promise<ToothActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsedFdi = fdiNumberSchema.safeParse(fdiNumber);
   if (!parsedFdi.success) {
-    return { error: "That's not a valid tooth." };
+    return { error: await tr("That's not a valid tooth.") };
   }
 
   const supabase = await createClient();
   const patient = await loadPatientForClinicalWrite(supabase, patientId);
-  if (!patient) return { error: "Couldn't find this patient." };
+  if (!patient) return { error: await tr("Couldn't find this patient.") };
 
   const { data: existing, error: existingError } = await supabase
     .from("patient_tooth_state")
@@ -228,7 +219,7 @@ export async function setToothStatus(
 
   if (existingError) {
     console.error("setToothStatus: existing-state lookup failed", existingError);
-    return { error: "Couldn't load this tooth's current state." };
+    return { error: await tr("Couldn't load this tooth's current state.") };
   }
 
   const result = await applyToothStateChange(supabase, staff, patient, parsedFdi.data, {
@@ -236,7 +227,7 @@ export async function setToothStatus(
     condition: existing?.condition ?? null,
     notes: existing?.notes ?? null,
   });
-  if (result.error) return { error: result.error };
+  if (result.error) return { error: await tr(result.error) };
 
   revalidateDentalChartPaths(patient.id);
   return { success: true };
@@ -264,29 +255,29 @@ export async function createToothObservation(
   formData: FormData,
 ): Promise<ToothActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsedFdi = fdiNumberSchema.safeParse(fdiNumber);
   if (!parsedFdi.success) {
-    return { error: "That's not a valid tooth." };
+    return { error: await tr("That's not a valid tooth.") };
   }
 
   const parsed = toothObservationFormSchema.safeParse(toothObservationFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
   const patient = await loadPatientForClinicalWrite(supabase, patientId);
-  if (!patient) return { error: "Couldn't find this patient." };
+  if (!patient) return { error: await tr("Couldn't find this patient.") };
 
   if (parsed.data.appointment_id) {
     const belongs = await appointmentBelongsToPatient(supabase, parsed.data.appointment_id, patient.id);
     if (!belongs) {
       return {
-        error: "That appointment doesn't belong to this patient.",
-        fieldErrors: { appointment_id: "Invalid appointment" },
+        error: await tr("That appointment doesn't belong to this patient."),
+        fieldErrors: { appointment_id: await tr("Invalid appointment") },
       };
     }
   }
@@ -307,7 +298,7 @@ export async function createToothObservation(
 
   if (error || !data) {
     console.error("createToothObservation: insert failed", error);
-    return { error: "Couldn't add this observation. Please try again." };
+    return { error: await tr("Couldn't add this observation. Please try again.") };
   }
 
   await writeAuditLog(supabase, {

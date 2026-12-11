@@ -1,5 +1,8 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
+import { getLocale } from "@/lib/i18n/server";
+import { enumLabel } from "@/lib/i18n/enum-labels";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -28,16 +31,6 @@ export interface TreatmentPlanActionState {
   planId?: string;
 }
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 function revalidateTreatmentPlanPaths(patientId: string, planId?: string) {
   revalidatePath(`/patients/${patientId}`);
@@ -57,12 +50,12 @@ async function appointmentBelongsToPatient(
 /** clinic_id is derived from the patient row, never trusted from the client or from staff.clinic_id (nullable for super_admin) — same reasoning createClinicalNote() applies. */
 export async function createTreatmentPlan(patientId: string, formData: FormData): Promise<TreatmentPlanActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsed = treatmentPlanFormSchema.safeParse(treatmentPlanFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -75,7 +68,7 @@ export async function createTreatmentPlan(patientId: string, formData: FormData)
 
   if (patientError || !patient) {
     console.error("createTreatmentPlan: patient lookup failed", patientError);
-    return { error: "Couldn't find this patient." };
+    return { error: await tr("Couldn't find this patient.") };
   }
 
   const { data, error } = await supabase
@@ -91,7 +84,7 @@ export async function createTreatmentPlan(patientId: string, formData: FormData)
 
   if (error || !data) {
     console.error("createTreatmentPlan: insert failed", error);
-    return { error: "Couldn't create this treatment plan. Please try again." };
+    return { error: await tr("Couldn't create this treatment plan. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -109,12 +102,12 @@ export async function createTreatmentPlan(patientId: string, formData: FormData)
 
 export async function updateTreatmentPlanTitle(planId: string, formData: FormData): Promise<TreatmentPlanActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsed = treatmentPlanFormSchema.safeParse(treatmentPlanFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -127,7 +120,7 @@ export async function updateTreatmentPlanTitle(planId: string, formData: FormDat
 
   if (error || !data) {
     console.error("updateTreatmentPlanTitle: update failed", error);
-    return { error: "Couldn't update this treatment plan. Please try again." };
+    return { error: await tr("Couldn't update this treatment plan. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -145,7 +138,7 @@ export async function updateTreatmentPlanTitle(planId: string, formData: FormDat
 /** Soft delete only — matches every other clinical table's convention. No hard-delete policy exists for authenticated on this table. */
 export async function deleteTreatmentPlan(planId: string): Promise<TreatmentPlanActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const supabase = await createClient();
@@ -158,7 +151,7 @@ export async function deleteTreatmentPlan(planId: string): Promise<TreatmentPlan
 
   if (error || !data) {
     console.error("deleteTreatmentPlan: update failed", error);
-    return { error: "Couldn't remove this treatment plan. Please try again." };
+    return { error: await tr("Couldn't remove this treatment plan. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -187,7 +180,7 @@ async function transitionTreatmentPlanStatus(
   auditAction: string,
 ): Promise<TreatmentPlanActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const supabase = await createClient();
@@ -199,18 +192,23 @@ async function transitionTreatmentPlanStatus(
 
   if (planError || !plan) {
     console.error("transitionTreatmentPlanStatus: plan lookup failed", planError);
-    return { error: "Couldn't find this treatment plan." };
+    return { error: await tr("Couldn't find this treatment plan.") };
   }
 
   if (!canTransitionPlanStatus(plan.status as "draft" | "active" | "completed" | "abandoned", action)) {
-    return { error: `A ${plan.status} plan can't be moved to ${nextStatus}.` };
+    const locale = await getLocale();
+    return {
+      error: (await tr("A {from} plan can't be moved to {to}."))
+        .replace("{from}", enumLabel(locale, "treatmentPlanStatus", plan.status))
+        .replace("{to}", enumLabel(locale, "treatmentPlanStatus", nextStatus)),
+    };
   }
 
   const { error } = await supabase.from("treatment_plans").update({ status: nextStatus }).eq("id", planId);
 
   if (error) {
     console.error("transitionTreatmentPlanStatus: update failed", error);
-    return { error: "Couldn't update this treatment plan. Please try again." };
+    return { error: await tr("Couldn't update this treatment plan. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -250,12 +248,12 @@ export async function createTreatmentPlanItem(
   formData: FormData,
 ): Promise<TreatmentPlanItemActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsed = treatmentPlanItemFormSchema.safeParse(treatmentPlanItemFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -268,15 +266,15 @@ export async function createTreatmentPlanItem(
 
   if (planError || !plan) {
     console.error("createTreatmentPlanItem: plan lookup failed", planError);
-    return { error: "Couldn't find this treatment plan." };
+    return { error: await tr("Couldn't find this treatment plan.") };
   }
 
   if (parsed.data.appointment_id) {
     const belongs = await appointmentBelongsToPatient(supabase, parsed.data.appointment_id, plan.patient_id);
     if (!belongs) {
       return {
-        error: "That appointment doesn't belong to this patient.",
-        fieldErrors: { appointment_id: "Invalid appointment" },
+        error: await tr("That appointment doesn't belong to this patient."),
+        fieldErrors: { appointment_id: await tr("Invalid appointment") },
       };
     }
   }
@@ -312,7 +310,7 @@ export async function createTreatmentPlanItem(
 
   if (error || !data) {
     console.error("createTreatmentPlanItem: insert failed", error);
-    return { error: "Couldn't add this item. Please try again." };
+    return { error: await tr("Couldn't add this item. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -366,12 +364,12 @@ export async function updateTreatmentPlanItem(
   formData: FormData,
 ): Promise<TreatmentPlanItemActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsed = treatmentPlanItemFormSchema.safeParse(treatmentPlanItemFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -379,11 +377,11 @@ export async function updateTreatmentPlanItem(
   const existing = await findItemWithPlan(supabase, itemId);
   if (!existing) {
     console.error("updateTreatmentPlanItem: item lookup failed");
-    return { error: "Couldn't find this item." };
+    return { error: await tr("Couldn't find this item.") };
   }
 
   if (!isTreatmentPlanItemDefinitionEditable(existing.planStatus)) {
-    return { error: "Items can only be edited while the plan is still a draft." };
+    return { error: await tr("Items can only be edited while the plan is still a draft.") };
   }
 
   const patientId = existing.patient_id;
@@ -392,8 +390,8 @@ export async function updateTreatmentPlanItem(
     const belongs = await appointmentBelongsToPatient(supabase, parsed.data.appointment_id, patientId);
     if (!belongs) {
       return {
-        error: "That appointment doesn't belong to this patient.",
-        fieldErrors: { appointment_id: "Invalid appointment" },
+        error: await tr("That appointment doesn't belong to this patient."),
+        fieldErrors: { appointment_id: await tr("Invalid appointment") },
       };
     }
   }
@@ -415,7 +413,7 @@ export async function updateTreatmentPlanItem(
 
   if (error) {
     console.error("updateTreatmentPlanItem: update failed", error);
-    return { error: "Couldn't update this item. Please try again." };
+    return { error: await tr("Couldn't update this item. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -435,12 +433,12 @@ export async function changeTreatmentPlanItemStatus(
   status: string,
 ): Promise<TreatmentPlanItemActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsedStatus = treatmentPlanItemStatusSchema.safeParse(status);
   if (!parsedStatus.success) {
-    return { error: "That's not a valid item status." };
+    return { error: await tr("That's not a valid item status.") };
   }
 
   const supabase = await createClient();
@@ -448,7 +446,7 @@ export async function changeTreatmentPlanItemStatus(
   const existing = await findItemWithPlan(supabase, itemId);
   if (!existing) {
     console.error("changeTreatmentPlanItemStatus: item lookup failed");
-    return { error: "Couldn't find this item." };
+    return { error: await tr("Couldn't find this item.") };
   }
 
   const decidedStatuses = new Set(["accepted", "postponed", "rejected"]);
@@ -461,7 +459,7 @@ export async function changeTreatmentPlanItemStatus(
 
   if (error) {
     console.error("changeTreatmentPlanItemStatus: update failed", error);
-    return { error: "Couldn't update this item's status. Please try again." };
+    return { error: await tr("Couldn't update this item's status. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -483,7 +481,7 @@ export async function reorderTreatmentPlanItems(
   orderedItemIds: string[],
 ): Promise<TreatmentPlanItemActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const supabase = await createClient();
@@ -496,7 +494,7 @@ export async function reorderTreatmentPlanItems(
 
   if (planError || !plan) {
     console.error("reorderTreatmentPlanItems: plan lookup failed", planError);
-    return { error: "Couldn't find this treatment plan." };
+    return { error: await tr("Couldn't find this treatment plan.") };
   }
 
   const { data: existingItems, error: itemsError } = await supabase
@@ -506,7 +504,7 @@ export async function reorderTreatmentPlanItems(
 
   if (itemsError) {
     console.error("reorderTreatmentPlanItems: item lookup failed", itemsError);
-    return { error: "Couldn't reorder these items. Please try again." };
+    return { error: await tr("Couldn't reorder these items. Please try again.") };
   }
 
   const validIds = new Set((existingItems ?? []).map((item) => item.id));
@@ -518,7 +516,7 @@ export async function reorderTreatmentPlanItems(
   const failed = results.find((result) => result.error);
   if (failed?.error) {
     console.error("reorderTreatmentPlanItems: update failed", failed.error);
-    return { error: "Couldn't reorder these items. Please try again." };
+    return { error: await tr("Couldn't reorder these items. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -536,7 +534,7 @@ export async function reorderTreatmentPlanItems(
 /** Hard delete — only ever offered by the UI while the parent plan is still `draft`, and re-checked here server-side so a stale client can't bypass it. Items in an active/completed/abandoned plan are historical facts (what was proposed), so status changes (e.g. `rejected`), not deletion, is the right tool past draft. */
 export async function deleteTreatmentPlanItem(itemId: string): Promise<TreatmentPlanItemActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const supabase = await createClient();
@@ -544,18 +542,18 @@ export async function deleteTreatmentPlanItem(itemId: string): Promise<Treatment
   const existing = await findItemWithPlan(supabase, itemId);
   if (!existing) {
     console.error("deleteTreatmentPlanItem: item lookup failed");
-    return { error: "Couldn't find this item." };
+    return { error: await tr("Couldn't find this item.") };
   }
 
   if (!isTreatmentPlanItemDefinitionEditable(existing.planStatus)) {
-    return { error: "Items can only be removed while the plan is still a draft." };
+    return { error: await tr("Items can only be removed while the plan is still a draft.") };
   }
 
   const { error } = await supabase.from("treatment_plan_items").delete().eq("id", itemId);
 
   if (error) {
     console.error("deleteTreatmentPlanItem: delete failed", error);
-    return { error: "Couldn't remove this item. Please try again." };
+    return { error: await tr("Couldn't remove this item. Please try again.") };
   }
 
   await writeAuditLog(supabase, {

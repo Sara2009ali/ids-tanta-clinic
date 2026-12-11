@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -17,16 +18,6 @@ export interface RecallActionState {
   recallId?: string;
 }
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 function revalidateRecallPaths(patientId: string) {
   revalidatePath("/recalls");
@@ -51,12 +42,12 @@ async function findRecall(
 /** clinic_id is derived from the patient row, never trusted from the client — same reasoning createTreatmentPlan() applies. */
 export async function createRecall(formData: FormData): Promise<RecallActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsed = recallFormSchema.safeParse(recallFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -69,7 +60,7 @@ export async function createRecall(formData: FormData): Promise<RecallActionStat
 
   if (patientError || !patient) {
     console.error("createRecall: patient lookup failed", patientError);
-    return { error: "Couldn't find this patient." };
+    return { error: await tr("Couldn't find this patient.") };
   }
 
   const { data, error } = await supabase
@@ -89,7 +80,7 @@ export async function createRecall(formData: FormData): Promise<RecallActionStat
 
   if (error || !data) {
     console.error("createRecall: insert failed", error);
-    return { error: "Couldn't create this recall. Please try again." };
+    return { error: await tr("Couldn't create this recall. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -108,12 +99,12 @@ export async function createRecall(formData: FormData): Promise<RecallActionStat
 /** Content fields only — reason/due_date/doctor/procedure/notes. Status and dismissed_reason are changed exclusively through changeRecallStatus() below, never here, same split updateTreatmentPlanItem()/changeTreatmentPlanItemStatus() already establish. patient_id is validated (the form always submits it) but never rewritten — a recall's patient is fixed at creation. */
 export async function updateRecall(recallId: string, formData: FormData): Promise<RecallActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsed = recallFormSchema.safeParse(recallFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -121,7 +112,7 @@ export async function updateRecall(recallId: string, formData: FormData): Promis
   const existing = await findRecall(supabase, recallId);
   if (!existing) {
     console.error("updateRecall: recall lookup failed");
-    return { error: "Couldn't find this recall." };
+    return { error: await tr("Couldn't find this recall.") };
   }
 
   const { error } = await supabase
@@ -137,7 +128,7 @@ export async function updateRecall(recallId: string, formData: FormData): Promis
 
   if (error) {
     console.error("updateRecall: update failed", error);
-    return { error: "Couldn't update this recall. Please try again." };
+    return { error: await tr("Couldn't update this recall. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -170,12 +161,12 @@ export async function changeRecallStatus(
   dismissedReason?: string,
 ): Promise<RecallActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsedStatus = recallStatusSchema.safeParse(status);
   if (!parsedStatus.success) {
-    return { error: "That's not a valid recall status." };
+    return { error: await tr("That's not a valid recall status.") };
   }
 
   const supabase = await createClient();
@@ -183,7 +174,7 @@ export async function changeRecallStatus(
   const existing = await findRecall(supabase, recallId);
   if (!existing) {
     console.error("changeRecallStatus: recall lookup failed");
-    return { error: "Couldn't find this recall." };
+    return { error: await tr("Couldn't find this recall.") };
   }
 
   const update: { status: string; decided_at?: string; dismissed_reason: string | null } = {
@@ -198,7 +189,7 @@ export async function changeRecallStatus(
 
   if (error) {
     console.error("changeRecallStatus: update failed", error);
-    return { error: "Couldn't update this recall's status. Please try again." };
+    return { error: await tr("Couldn't update this recall's status. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -217,7 +208,7 @@ export async function changeRecallStatus(
 /** Hard delete — only ever offered by the UI while status is still 'due' (canDeleteRecall), re-checked here server-side so a stale client can't bypass it, same shape deleteTreatmentPlanItem() applies to its own draft-only rule. Once scheduled/completed/dismissed, a recall is a record of what was decided, not a mistake to erase — use a status change instead. */
 export async function deleteRecall(recallId: string): Promise<RecallActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const supabase = await createClient();
@@ -225,18 +216,18 @@ export async function deleteRecall(recallId: string): Promise<RecallActionState>
   const existing = await findRecall(supabase, recallId);
   if (!existing) {
     console.error("deleteRecall: recall lookup failed");
-    return { error: "Couldn't find this recall." };
+    return { error: await tr("Couldn't find this recall.") };
   }
 
   if (!canDeleteRecall(existing.status)) {
-    return { error: "Only recalls that are still due can be deleted." };
+    return { error: await tr("Only recalls that are still due can be deleted.") };
   }
 
   const { error } = await supabase.from("recalls").delete().eq("id", recallId);
 
   if (error) {
     console.error("deleteRecall: delete failed", error);
-    return { error: "Couldn't delete this recall. Please try again." };
+    return { error: await tr("Couldn't delete this recall. Please try again.") };
   }
 
   await writeAuditLog(supabase, {

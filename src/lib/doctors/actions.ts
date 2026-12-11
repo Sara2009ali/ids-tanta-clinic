@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -8,7 +9,6 @@ import { ensurePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { writeAuditLog } from "@/lib/audit/log";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
-import { fieldErrorsFromZod } from "@/lib/forms/zod-errors";
 import {
   doctorCreateFormSchema,
   doctorCreateFormValuesFromFormData,
@@ -62,13 +62,13 @@ function randomDoctorColor(): string {
  */
 export async function createDoctor(formData: FormData): Promise<DoctorActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = doctorCreateFormSchema.safeParse(doctorCreateFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
@@ -77,7 +77,7 @@ export async function createDoctor(formData: FormData): Promise<DoctorActionStat
     admin = createAdminClient();
   } catch (error) {
     console.error("createDoctor: admin client unavailable", error);
-    return { error: "Doctor accounts aren't configured in this environment yet. Contact your administrator." };
+    return { error: await tr("Doctor accounts aren't configured in this environment yet. Contact your administrator.") };
   }
 
   const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -89,10 +89,10 @@ export async function createDoctor(formData: FormData): Promise<DoctorActionStat
 
   if (createError || !created?.user) {
     if (isDuplicateAuthError(createError)) {
-      return { error: "This email is already in use.", fieldErrors: { email: "Already in use" } };
+      return { error: await tr("This email is already in use."), fieldErrors: { email: await tr("Already in use") } };
     }
     console.error("createDoctor: auth user creation failed", createError);
-    return { error: "Couldn't create the doctor's account. Please try again." };
+    return { error: await tr("Couldn't create the doctor's account. Please try again.") };
   }
 
   const doctorId = created.user.id;
@@ -109,7 +109,7 @@ export async function createDoctor(formData: FormData): Promise<DoctorActionStat
   if (staffError) {
     console.error("createDoctor: staff_profiles insert failed", staffError);
     await admin.auth.admin.deleteUser(doctorId);
-    return { error: "Couldn't create the doctor. Please try again." };
+    return { error: await tr("Couldn't create the doctor. Please try again.") };
   }
 
   const { error: profileError } = await supabase.from("doctor_profiles").insert({
@@ -124,7 +124,7 @@ export async function createDoctor(formData: FormData): Promise<DoctorActionStat
     console.error("createDoctor: doctor_profiles insert failed", profileError);
     await supabase.from("staff_profiles").delete().eq("id", doctorId);
     await admin.auth.admin.deleteUser(doctorId);
-    return { error: "Couldn't create the doctor. Please try again." };
+    return { error: await tr("Couldn't create the doctor. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -142,13 +142,13 @@ export async function createDoctor(formData: FormData): Promise<DoctorActionStat
 /** Profile-only edit — no email field. The login identity isn't touched here; see enable/revokeDoctorAccess for account changes. */
 export async function updateDoctor(doctorId: string, formData: FormData): Promise<DoctorActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = doctorEditFormSchema.safeParse(doctorEditFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
@@ -161,7 +161,7 @@ export async function updateDoctor(doctorId: string, formData: FormData): Promis
 
   if (staffError) {
     console.error("updateDoctor: staff_profiles update failed", staffError);
-    return { error: "Couldn't update the doctor. Please try again." };
+    return { error: await tr("Couldn't update the doctor. Please try again.") };
   }
 
   const { error: profileError } = await supabase
@@ -176,7 +176,7 @@ export async function updateDoctor(doctorId: string, formData: FormData): Promis
 
   if (profileError) {
     console.error("updateDoctor: doctor_profiles update failed", profileError);
-    return { error: "Couldn't update the doctor's profile. Please try again." };
+    return { error: await tr("Couldn't update the doctor's profile. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -205,16 +205,16 @@ export async function updateDoctor(doctorId: string, formData: FormData): Promis
  */
 export async function setDoctorActive(doctorId: string, isActive: boolean): Promise<DoctorActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("staff_profiles").update({ is_active: isActive }).eq("id", doctorId);
 
   if (error) {
     console.error("setDoctorActive: update failed", error);
-    return { error: "Couldn't update the doctor. Please try again." };
+    return { error: await tr("Couldn't update the doctor. Please try again.") };
   }
 
   if (!isActive) {
@@ -242,16 +242,16 @@ export async function setDoctorActive(doctorId: string, isActive: boolean): Prom
 /** Un-bans the account and issues a fresh temporary password — safe to call again later purely as a password reset while access is already enabled. */
 export async function enableDoctorAccess(doctorId: string): Promise<DoctorAccessActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   let admin;
   try {
     admin = createAdminClient();
   } catch (error) {
     console.error("enableDoctorAccess: admin client unavailable", error);
-    return { error: "Doctor accounts aren't configured in this environment yet. Contact your administrator." };
+    return { error: await tr("Doctor accounts aren't configured in this environment yet. Contact your administrator.") };
   }
 
   const temporaryPassword = generateTemporaryPassword();
@@ -262,7 +262,7 @@ export async function enableDoctorAccess(doctorId: string): Promise<DoctorAccess
 
   if (error) {
     console.error("enableDoctorAccess: update failed", error);
-    return { error: "Couldn't enable access. Please try again." };
+    return { error: await tr("Couldn't enable access. Please try again.") };
   }
 
   const supabase = await createClient();
@@ -280,23 +280,23 @@ export async function enableDoctorAccess(doctorId: string): Promise<DoctorAccess
 
 export async function revokeDoctorAccess(doctorId: string): Promise<DoctorAccessActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   let admin;
   try {
     admin = createAdminClient();
   } catch (error) {
     console.error("revokeDoctorAccess: admin client unavailable", error);
-    return { error: "Doctor accounts aren't configured in this environment yet. Contact your administrator." };
+    return { error: await tr("Doctor accounts aren't configured in this environment yet. Contact your administrator.") };
   }
 
   const { error } = await admin.auth.admin.updateUserById(doctorId, { ban_duration: PERMANENT_BAN });
 
   if (error) {
     console.error("revokeDoctorAccess: update failed", error);
-    return { error: "Couldn't revoke access. Please try again." };
+    return { error: await tr("Couldn't revoke access. Please try again.") };
   }
 
   const supabase = await createClient();

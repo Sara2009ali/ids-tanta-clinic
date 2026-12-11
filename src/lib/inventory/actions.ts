@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePermission } from "@/lib/authz/session";
@@ -35,16 +36,6 @@ export interface PurchaseOrderActionState extends InventoryActionState {
 
 const UNIQUE_VIOLATION = "23505";
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 /**
  * Revalidates only the inventory sub-paths a given mutation can actually
@@ -71,13 +62,13 @@ function revalidateInventoryPaths(scope: keyof typeof INVENTORY_PATH_GROUPS, ext
 
 export async function createCategory(formData: FormData): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = categoryFormSchema.safeParse(categoryFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -89,10 +80,10 @@ export async function createCategory(formData: FormData): Promise<InventoryActio
 
   if (error || !data) {
     if (error?.code === UNIQUE_VIOLATION) {
-      return { error: "A category with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A category with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("createCategory: insert failed", error);
-    return { error: "Couldn't create the category. Please try again." };
+    return { error: await tr("Couldn't create the category. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -109,13 +100,13 @@ export async function createCategory(formData: FormData): Promise<InventoryActio
 
 export async function updateCategory(categoryId: string, formData: FormData): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = categoryFormSchema.safeParse(categoryFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -123,10 +114,10 @@ export async function updateCategory(categoryId: string, formData: FormData): Pr
 
   if (error) {
     if (error.code === UNIQUE_VIOLATION) {
-      return { error: "A category with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A category with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("updateCategory: update failed", error);
-    return { error: "Couldn't update the category. Please try again." };
+    return { error: await tr("Couldn't update the category. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -143,16 +134,16 @@ export async function updateCategory(categoryId: string, formData: FormData): Pr
 
 export async function toggleCategoryActive(categoryId: string, isActive: boolean): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("inventory_categories").update({ is_active: isActive }).eq("id", categoryId);
 
   if (error) {
     console.error("toggleCategoryActive: update failed", error);
-    return { error: "Couldn't update the category. Please try again." };
+    return { error: await tr("Couldn't update the category. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -169,9 +160,9 @@ export async function toggleCategoryActive(categoryId: string, isActive: boolean
 
 export async function deleteCategory(categoryId: string): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
 
@@ -181,14 +172,14 @@ export async function deleteCategory(categoryId: string): Promise<InventoryActio
     .eq("category_id", categoryId);
 
   if ((count ?? 0) > 0) {
-    return { error: "This category is used by existing products. Disable it instead of deleting." };
+    return { error: await tr("This category is used by existing products. Disable it instead of deleting.") };
   }
 
   const { error } = await supabase.from("inventory_categories").delete().eq("id", categoryId);
 
   if (error) {
     console.error("deleteCategory: delete failed", error);
-    return { error: "Couldn't delete the category. Please try again." };
+    return { error: await tr("Couldn't delete the category. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -209,13 +200,13 @@ export async function deleteCategory(categoryId: string): Promise<InventoryActio
 
 export async function createSupplier(formData: FormData): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = supplierFormSchema.safeParse(supplierFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -233,10 +224,10 @@ export async function createSupplier(formData: FormData): Promise<InventoryActio
 
   if (error || !data) {
     if (error?.code === UNIQUE_VIOLATION) {
-      return { error: "A supplier with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A supplier with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("createSupplier: insert failed", error);
-    return { error: "Couldn't create the supplier. Please try again." };
+    return { error: await tr("Couldn't create the supplier. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -253,13 +244,13 @@ export async function createSupplier(formData: FormData): Promise<InventoryActio
 
 export async function updateSupplier(supplierId: string, formData: FormData): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = supplierFormSchema.safeParse(supplierFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -275,10 +266,10 @@ export async function updateSupplier(supplierId: string, formData: FormData): Pr
 
   if (error) {
     if (error.code === UNIQUE_VIOLATION) {
-      return { error: "A supplier with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A supplier with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("updateSupplier: update failed", error);
-    return { error: "Couldn't update the supplier. Please try again." };
+    return { error: await tr("Couldn't update the supplier. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -295,16 +286,16 @@ export async function updateSupplier(supplierId: string, formData: FormData): Pr
 
 export async function toggleSupplierActive(supplierId: string, isActive: boolean): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("inventory_suppliers").update({ is_active: isActive }).eq("id", supplierId);
 
   if (error) {
     console.error("toggleSupplierActive: update failed", error);
-    return { error: "Couldn't update the supplier. Please try again." };
+    return { error: await tr("Couldn't update the supplier. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -321,9 +312,9 @@ export async function toggleSupplierActive(supplierId: string, isActive: boolean
 
 export async function deleteSupplier(supplierId: string): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
 
@@ -333,14 +324,14 @@ export async function deleteSupplier(supplierId: string): Promise<InventoryActio
   ]);
 
   if ((productsRes.count ?? 0) + (ordersRes.count ?? 0) > 0) {
-    return { error: "This supplier is used by existing products or purchase orders. Disable it instead of deleting." };
+    return { error: await tr("This supplier is used by existing products or purchase orders. Disable it instead of deleting.") };
   }
 
   const { error } = await supabase.from("inventory_suppliers").delete().eq("id", supplierId);
 
   if (error) {
     console.error("deleteSupplier: delete failed", error);
-    return { error: "Couldn't delete the supplier. Please try again." };
+    return { error: await tr("Couldn't delete the supplier. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -361,13 +352,13 @@ export async function deleteSupplier(supplierId: string): Promise<InventoryActio
 
 export async function createProduct(formData: FormData): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = productFormSchema.safeParse(productFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -387,10 +378,10 @@ export async function createProduct(formData: FormData): Promise<InventoryAction
 
   if (error || !data) {
     if (error?.code === UNIQUE_VIOLATION) {
-      return { error: "A product with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A product with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("createProduct: insert failed", error);
-    return { error: "Couldn't create the product. Please try again." };
+    return { error: await tr("Couldn't create the product. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -407,13 +398,13 @@ export async function createProduct(formData: FormData): Promise<InventoryAction
 
 export async function updateProduct(productId: string, formData: FormData): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = productFormSchema.safeParse(productFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -431,10 +422,10 @@ export async function updateProduct(productId: string, formData: FormData): Prom
 
   if (error) {
     if (error.code === UNIQUE_VIOLATION) {
-      return { error: "A product with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A product with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("updateProduct: update failed", error);
-    return { error: "Couldn't update the product. Please try again." };
+    return { error: await tr("Couldn't update the product. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -451,16 +442,16 @@ export async function updateProduct(productId: string, formData: FormData): Prom
 
 export async function toggleProductActive(productId: string, isActive: boolean): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("inventory_products").update({ is_active: isActive }).eq("id", productId);
 
   if (error) {
     console.error("toggleProductActive: update failed", error);
-    return { error: "Couldn't update the product. Please try again." };
+    return { error: await tr("Couldn't update the product. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -477,9 +468,9 @@ export async function toggleProductActive(productId: string, isActive: boolean):
 
 export async function deleteProduct(productId: string): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
 
@@ -489,14 +480,14 @@ export async function deleteProduct(productId: string): Promise<InventoryActionS
   ]);
 
   if ((itemsRes.count ?? 0) + (movementsRes.count ?? 0) > 0) {
-    return { error: "This product has purchase or movement history. Disable it instead of deleting." };
+    return { error: await tr("This product has purchase or movement history. Disable it instead of deleting.") };
   }
 
   const { error } = await supabase.from("inventory_products").delete().eq("id", productId);
 
   if (error) {
     console.error("deleteProduct: delete failed", error);
-    return { error: "Couldn't delete the product. Please try again." };
+    return { error: await tr("Couldn't delete the product. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -534,13 +525,13 @@ function purchaseOrderItemRows(
 
 export async function createPurchaseOrder(formData: FormData): Promise<PurchaseOrderActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = purchaseOrderFormSchema.safeParse(purchaseOrderFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
@@ -560,7 +551,7 @@ export async function createPurchaseOrder(formData: FormData): Promise<PurchaseO
 
   if (error || !order) {
     console.error("createPurchaseOrder: insert failed", error);
-    return { error: "Couldn't create the purchase order. Please try again." };
+    return { error: await tr("Couldn't create the purchase order. Please try again.") };
   }
 
   const { error: itemsError } = await supabase
@@ -570,7 +561,7 @@ export async function createPurchaseOrder(formData: FormData): Promise<PurchaseO
   if (itemsError) {
     console.error("createPurchaseOrder: items insert failed", itemsError);
     await supabase.from("purchase_orders").delete().eq("id", order.id);
-    return { error: "Couldn't save the purchase order items. Please try again." };
+    return { error: await tr("Couldn't save the purchase order items. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -603,13 +594,13 @@ export async function receivePurchaseOrder(
   formData: FormData,
 ): Promise<PurchaseOrderActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = receiveStockFormSchema.safeParse(receiveStockFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please enter valid received quantities." };
+    return { error: await tr("Please enter valid received quantities.") };
   }
 
   const supabase = await createClient();
@@ -621,7 +612,7 @@ export async function receivePurchaseOrder(
 
   if (itemsError || !itemRows) {
     console.error("receivePurchaseOrder: items lookup failed", itemsError);
-    return { error: "Couldn't load this purchase order's items." };
+    return { error: await tr("Couldn't load this purchase order's items.") };
   }
   const itemsById = new Map(itemRows.map((row) => [row.id, row]));
 
@@ -639,7 +630,7 @@ export async function receivePurchaseOrder(
     // accept a value the UI's own min={0} "receive now" field can't
     // actually produce but a direct call to this action still could.
     if (additionalQuantity < 0) {
-      return { error: "Received quantity can't be lower than what's already recorded." };
+      return { error: await tr("Received quantity can't be lower than what's already recorded.") };
     }
 
     const { error: updateError } = await supabase
@@ -649,7 +640,7 @@ export async function receivePurchaseOrder(
 
     if (updateError) {
       console.error("receivePurchaseOrder: item update failed", updateError);
-      return { error: "Couldn't record received quantities. Please try again." };
+      return { error: await tr("Couldn't record received quantities. Please try again.") };
     }
 
     if (additionalQuantity > 0) {
@@ -664,7 +655,7 @@ export async function receivePurchaseOrder(
 
       if (movementError) {
         console.error("receivePurchaseOrder: movement insert failed", movementError);
-        return { error: "Couldn't record the stock movement. Please try again." };
+        return { error: await tr("Couldn't record the stock movement. Please try again.") };
       }
     }
   }
@@ -685,7 +676,7 @@ export async function receivePurchaseOrder(
 
   if (statusError) {
     console.error("receivePurchaseOrder: status update failed", statusError);
-    return { error: "Stock was recorded, but the order status couldn't be updated." };
+    return { error: await tr("Stock was recorded, but the order status couldn't be updated.") };
   }
 
   await writeAuditLog(supabase, {
@@ -703,9 +694,9 @@ export async function receivePurchaseOrder(
 
 export async function deletePurchaseOrder(purchaseOrderId: string): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
 
@@ -715,16 +706,16 @@ export async function deletePurchaseOrder(purchaseOrderId: string): Promise<Inve
     .eq("id", purchaseOrderId)
     .maybeSingle();
 
-  if (!order) return { error: "Purchase order not found." };
+  if (!order) return { error: await tr("Purchase order not found.") };
   if (order.status !== "draft") {
-    return { error: "Only draft purchase orders can be deleted. Cancel it instead if it's already been ordered." };
+    return { error: await tr("Only draft purchase orders can be deleted. Cancel it instead if it's already been ordered.") };
   }
 
   const { error } = await supabase.from("purchase_orders").delete().eq("id", purchaseOrderId);
 
   if (error) {
     console.error("deletePurchaseOrder: delete failed", error);
-    return { error: "Couldn't delete the purchase order. Please try again." };
+    return { error: await tr("Couldn't delete the purchase order. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -741,9 +732,9 @@ export async function deletePurchaseOrder(purchaseOrderId: string): Promise<Inve
 
 export async function cancelPurchaseOrder(purchaseOrderId: string): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
 
@@ -757,16 +748,16 @@ export async function cancelPurchaseOrder(purchaseOrderId: string): Promise<Inve
     .eq("id", purchaseOrderId)
     .maybeSingle();
 
-  if (!order) return { error: "Purchase order not found." };
+  if (!order) return { error: await tr("Purchase order not found.") };
   if (order.status === "received" || order.status === "cancelled") {
-    return { error: "This purchase order can no longer be cancelled." };
+    return { error: await tr("This purchase order can no longer be cancelled.") };
   }
 
   const { error } = await supabase.from("purchase_orders").update({ status: "cancelled" }).eq("id", purchaseOrderId);
 
   if (error) {
     console.error("cancelPurchaseOrder: update failed", error);
-    return { error: "Couldn't cancel the purchase order. Please try again." };
+    return { error: await tr("Couldn't cancel the purchase order. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -789,13 +780,13 @@ export async function cancelPurchaseOrder(purchaseOrderId: string): Promise<Inve
 
 export async function createAdjustment(formData: FormData): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.INVENTORY_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = adjustmentFormSchema.safeParse(adjustmentFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -814,7 +805,7 @@ export async function createAdjustment(formData: FormData): Promise<InventoryAct
 
   if (error || !data) {
     console.error("createAdjustment: insert failed", error);
-    return { error: "Couldn't record the adjustment. Please try again." };
+    return { error: await tr("Couldn't record the adjustment. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -839,13 +830,13 @@ export async function createAdjustment(formData: FormData): Promise<InventoryAct
  */
 export async function createConsumption(formData: FormData): Promise<InventoryActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = consumptionFormSchema.safeParse(consumptionFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -864,7 +855,7 @@ export async function createConsumption(formData: FormData): Promise<InventoryAc
 
   if (error || !data) {
     console.error("createConsumption: insert failed", error);
-    return { error: "Couldn't record the consumption. Please try again." };
+    return { error: await tr("Couldn't record the consumption. Please try again.") };
   }
 
   await writeAuditLog(supabase, {

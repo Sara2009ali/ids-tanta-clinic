@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -15,16 +16,6 @@ export interface ClinicalNoteActionState {
   success?: boolean;
 }
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 function revalidateClinicalNotePaths(patientId: string) {
   revalidatePath(`/patients/${patientId}`);
@@ -53,12 +44,12 @@ async function appointmentBelongsToPatient(
  */
 export async function createClinicalNote(patientId: string, formData: FormData): Promise<ClinicalNoteActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsed = clinicalNoteFormSchema.safeParse(clinicalNoteFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -71,15 +62,15 @@ export async function createClinicalNote(patientId: string, formData: FormData):
 
   if (patientError || !patient) {
     console.error("createClinicalNote: patient lookup failed", patientError);
-    return { error: "Couldn't find this patient." };
+    return { error: await tr("Couldn't find this patient.") };
   }
 
   if (parsed.data.appointment_id) {
     const belongs = await appointmentBelongsToPatient(supabase, parsed.data.appointment_id, patient.id);
     if (!belongs) {
       return {
-        error: "That appointment doesn't belong to this patient.",
-        fieldErrors: { appointment_id: "Invalid appointment" },
+        error: await tr("That appointment doesn't belong to this patient."),
+        fieldErrors: { appointment_id: await tr("Invalid appointment") },
       };
     }
   }
@@ -98,7 +89,7 @@ export async function createClinicalNote(patientId: string, formData: FormData):
 
   if (error || !data) {
     console.error("createClinicalNote: insert failed", error);
-    return { error: "Couldn't save this note. Please try again." };
+    return { error: await tr("Couldn't save this note. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -116,12 +107,12 @@ export async function createClinicalNote(patientId: string, formData: FormData):
 
 export async function updateClinicalNote(noteId: string, formData: FormData): Promise<ClinicalNoteActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const parsed = clinicalNoteFormSchema.safeParse(clinicalNoteFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -134,15 +125,15 @@ export async function updateClinicalNote(noteId: string, formData: FormData): Pr
 
   if (existingError || !existing) {
     console.error("updateClinicalNote: note lookup failed", existingError);
-    return { error: "Couldn't find this note." };
+    return { error: await tr("Couldn't find this note.") };
   }
 
   if (parsed.data.appointment_id) {
     const belongs = await appointmentBelongsToPatient(supabase, parsed.data.appointment_id, existing.patient_id);
     if (!belongs) {
       return {
-        error: "That appointment doesn't belong to this patient.",
-        fieldErrors: { appointment_id: "Invalid appointment" },
+        error: await tr("That appointment doesn't belong to this patient."),
+        fieldErrors: { appointment_id: await tr("Invalid appointment") },
       };
     }
   }
@@ -156,7 +147,7 @@ export async function updateClinicalNote(noteId: string, formData: FormData): Pr
 
   if (error || !data) {
     console.error("updateClinicalNote: update failed", error);
-    return { error: "Couldn't update this note. Please try again." };
+    return { error: await tr("Couldn't update this note. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -175,7 +166,7 @@ export async function updateClinicalNote(noteId: string, formData: FormData): Pr
 /** Soft delete only — matches treatment_records' own convention. No hard-delete policy exists for authenticated on this table. */
 export async function deleteClinicalNote(noteId: string): Promise<ClinicalNoteActionState> {
   const authz = await ensurePermission(PERMISSIONS.CLINICAL_EDIT);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
 
   const supabase = await createClient();
@@ -188,7 +179,7 @@ export async function deleteClinicalNote(noteId: string): Promise<ClinicalNoteAc
 
   if (error || !data) {
     console.error("deleteClinicalNote: update failed", error);
-    return { error: "Couldn't remove this note. Please try again." };
+    return { error: await tr("Couldn't remove this note. Please try again.") };
   }
 
   await writeAuditLog(supabase, {

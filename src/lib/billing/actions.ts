@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePermission } from "@/lib/authz/session";
@@ -40,16 +41,6 @@ export interface PaymentActionState {
   success?: boolean;
 }
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 /**
  * `insuranceCoveragePercent` is resolved server-side (getPatientBillingInsurance,
@@ -100,16 +91,16 @@ function revalidateInvoicePaths(invoiceId?: string) {
 export async function createInvoice(formData: FormData): Promise<InvoiceActionState> {
   const authz = await ensurePermission(PERMISSIONS.BILLING_EDIT);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const parsed = invoiceFormSchema.safeParse(invoiceFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
@@ -129,7 +120,7 @@ export async function createInvoice(formData: FormData): Promise<InvoiceActionSt
 
   if (error || !invoice) {
     console.error("createInvoice: insert failed", error);
-    return { error: "Couldn't create the invoice. Please try again." };
+    return { error: await tr("Couldn't create the invoice. Please try again.") };
   }
 
   const insurance = await getPatientBillingInsurance(values.patient_id);
@@ -140,7 +131,7 @@ export async function createInvoice(formData: FormData): Promise<InvoiceActionSt
   if (itemsError) {
     console.error("createInvoice: items insert failed", itemsError);
     await supabase.from("invoices").delete().eq("id", invoice.id);
-    return { error: "Couldn't save the invoice items. Please try again." };
+    return { error: await tr("Couldn't save the invoice items. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -159,11 +150,11 @@ export async function createInvoice(formData: FormData): Promise<InvoiceActionSt
 export async function updateInvoice(invoiceId: string, formData: FormData): Promise<InvoiceActionState> {
   const authz = await ensurePermission(PERMISSIONS.BILLING_EDIT);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -175,15 +166,15 @@ export async function updateInvoice(invoiceId: string, formData: FormData): Prom
     .maybeSingle();
 
   if (!existing) {
-    return { error: "Invoice not found." };
+    return { error: await tr("Invoice not found.") };
   }
   if (!canEditInvoiceItems(existing.status as InvoiceStatus)) {
-    return { error: "Only draft invoices can be edited." };
+    return { error: await tr("Only draft invoices can be edited.") };
   }
 
   const parsed = invoiceFormSchema.safeParse(invoiceFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
@@ -200,13 +191,13 @@ export async function updateInvoice(invoiceId: string, formData: FormData): Prom
 
   if (updateError) {
     console.error("updateInvoice: update failed", updateError);
-    return { error: "Couldn't update the invoice. Please try again." };
+    return { error: await tr("Couldn't update the invoice. Please try again.") };
   }
 
   const { error: deleteItemsError } = await supabase.from("invoice_items").delete().eq("invoice_id", invoiceId);
   if (deleteItemsError) {
     console.error("updateInvoice: item replace (delete) failed", deleteItemsError);
-    return { error: "Couldn't update the invoice items. Please try again." };
+    return { error: await tr("Couldn't update the invoice items. Please try again.") };
   }
 
   const insurance = await getPatientBillingInsurance(values.patient_id);
@@ -215,7 +206,7 @@ export async function updateInvoice(invoiceId: string, formData: FormData): Prom
     .insert(invoiceItemRows(values, invoiceId, staff.clinic_id, insurance?.coveragePercent ?? null));
   if (insertItemsError) {
     console.error("updateInvoice: item replace (insert) failed", insertItemsError);
-    return { error: "Couldn't update the invoice items. Please try again." };
+    return { error: await tr("Couldn't update the invoice items. Please try again.") };
   }
 
   const totals = computeInvoiceTotals(
@@ -244,11 +235,11 @@ export async function updateInvoice(invoiceId: string, formData: FormData): Prom
 export async function issueInvoice(invoiceId: string): Promise<InvoiceActionState> {
   const authz = await ensurePermission(PERMISSIONS.BILLING_EDIT);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -260,10 +251,10 @@ export async function issueInvoice(invoiceId: string): Promise<InvoiceActionStat
     .maybeSingle();
 
   if (!existing) {
-    return { error: "Invoice not found." };
+    return { error: await tr("Invoice not found.") };
   }
   if (existing.status !== "draft") {
-    return { error: "Only draft invoices can be issued." };
+    return { error: await tr("Only draft invoices can be issued.") };
   }
 
   const { error } = await supabase
@@ -273,7 +264,7 @@ export async function issueInvoice(invoiceId: string): Promise<InvoiceActionStat
 
   if (error) {
     console.error("issueInvoice: update failed", error);
-    return { error: "Couldn't issue the invoice. Please try again." };
+    return { error: await tr("Couldn't issue the invoice. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -291,11 +282,11 @@ export async function issueInvoice(invoiceId: string): Promise<InvoiceActionStat
 export async function cancelInvoice(invoiceId: string): Promise<InvoiceActionState> {
   const authz = await ensurePermission(PERMISSIONS.BILLING_EDIT);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -307,7 +298,7 @@ export async function cancelInvoice(invoiceId: string): Promise<InvoiceActionSta
     .maybeSingle();
 
   if (!existing) {
-    return { error: "Invoice not found." };
+    return { error: await tr("Invoice not found.") };
   }
   if (!canCancelInvoice(existing.status as InvoiceStatus, Number(existing.paid_amount))) {
     return {
@@ -326,7 +317,7 @@ export async function cancelInvoice(invoiceId: string): Promise<InvoiceActionSta
 
   if (error) {
     console.error("cancelInvoice: update failed", error);
-    return { error: "Couldn't cancel the invoice. Please try again." };
+    return { error: await tr("Couldn't cancel the invoice. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -353,11 +344,11 @@ export async function cancelInvoice(invoiceId: string): Promise<InvoiceActionSta
 export async function deleteInvoice(invoiceId: string): Promise<InvoiceActionState> {
   const authz = await ensurePermission(PERMISSIONS.BILLING_EDIT);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -369,10 +360,10 @@ export async function deleteInvoice(invoiceId: string): Promise<InvoiceActionSta
     .maybeSingle();
 
   if (!existing) {
-    return { error: "Invoice not found." };
+    return { error: await tr("Invoice not found.") };
   }
   if (Number(existing.paid_amount) > 0) {
-    return { error: "This invoice has payments recorded against it. Refund them first, or use Cancel instead of Delete." };
+    return { error: await tr("This invoice has payments recorded against it. Refund them first, or use Cancel instead of Delete.") };
   }
 
   const { error } = await supabase
@@ -382,7 +373,7 @@ export async function deleteInvoice(invoiceId: string): Promise<InvoiceActionSta
 
   if (error) {
     console.error("deleteInvoice: update failed", error);
-    return { error: "Couldn't delete the invoice. Please try again." };
+    return { error: await tr("Couldn't delete the invoice. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -401,11 +392,11 @@ export async function deleteInvoice(invoiceId: string): Promise<InvoiceActionSta
 export async function recordPayment(invoiceId: string, formData: FormData): Promise<PaymentActionState> {
   const authz = await ensurePermission(PERMISSIONS.BILLING_EDIT);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -417,21 +408,21 @@ export async function recordPayment(invoiceId: string, formData: FormData): Prom
     .maybeSingle();
 
   if (!invoice) {
-    return { error: "Invoice not found." };
+    return { error: await tr("Invoice not found.") };
   }
   if (!canRecordPayment(invoice.status as InvoiceStatus)) {
-    return { error: "Payments can't be recorded on this invoice." };
+    return { error: await tr("Payments can't be recorded on this invoice.") };
   }
 
   const parsed = paymentFormSchema.safeParse(paymentFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const balanceDue = Number(invoice.balance_due);
   if (parsed.data.amount > balanceDue) {
     return {
-      error: "Payment exceeds the balance due.",
+      error: await tr("Payment exceeds the balance due."),
       fieldErrors: { amount: `Can't record more than the ${formatCurrency(balanceDue)} balance due.` },
     };
   }
@@ -452,7 +443,7 @@ export async function recordPayment(invoiceId: string, formData: FormData): Prom
 
   if (error || !payment) {
     console.error("recordPayment: insert failed", error);
-    return { error: "Couldn't record the payment. Please try again." };
+    return { error: await tr("Couldn't record the payment. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -478,11 +469,11 @@ export async function recordPayment(invoiceId: string, formData: FormData): Prom
 export async function refundPayment(invoiceId: string, formData: FormData): Promise<PaymentActionState> {
   const authz = await ensurePermission(PERMISSIONS.BILLING_EDIT);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -494,21 +485,21 @@ export async function refundPayment(invoiceId: string, formData: FormData): Prom
     .maybeSingle();
 
   if (!invoice) {
-    return { error: "Invoice not found." };
+    return { error: await tr("Invoice not found.") };
   }
   if (!canRefundPayment(invoice.status as InvoiceStatus)) {
-    return { error: "Refunds can't be recorded on this invoice." };
+    return { error: await tr("Refunds can't be recorded on this invoice.") };
   }
 
   const parsed = refundFormSchema.safeParse(refundFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const paidAmount = Number(invoice.paid_amount);
   if (parsed.data.amount > paidAmount) {
     return {
-      error: "Refund exceeds the amount paid.",
+      error: await tr("Refund exceeds the amount paid."),
       fieldErrors: { amount: `Can't refund more than the ${formatCurrency(paidAmount)} already paid.` },
     };
   }
@@ -530,7 +521,7 @@ export async function refundPayment(invoiceId: string, formData: FormData): Prom
 
   if (error || !payment) {
     console.error("refundPayment: insert failed", error);
-    return { error: "Couldn't record the refund. Please try again." };
+    return { error: await tr("Couldn't record the refund. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -550,11 +541,11 @@ export async function refundPayment(invoiceId: string, formData: FormData): Prom
 export async function voidPayment(paymentId: string, invoiceId: string): Promise<PaymentActionState> {
   const authz = await ensurePermission(PERMISSIONS.BILLING_EDIT);
   if (!authz.ok) {
-    return { error: authz.error };
+    return { error: await tr(authz.error) };
   }
   const staff = authz.staff;
   if (!staff.clinic_id) {
-    return { error: "Your account isn't assigned to a clinic yet." };
+    return { error: await tr("Your account isn't assigned to a clinic yet.") };
   }
 
   const supabase = await createClient();
@@ -562,7 +553,7 @@ export async function voidPayment(paymentId: string, invoiceId: string): Promise
 
   if (error) {
     console.error("voidPayment: update failed", error);
-    return { error: "Couldn't void the payment. Please try again." };
+    return { error: await tr("Couldn't void the payment. Please try again.") };
   }
 
   await writeAuditLog(supabase, {

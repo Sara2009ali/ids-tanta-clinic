@@ -1,12 +1,12 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentStaff } from "@/lib/auth/session";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
 import { isPublicSignUpEnabled } from "@/lib/onboarding/signup-mode";
-import { fieldErrorsFromZod } from "@/lib/forms/zod-errors";
 import {
   signUpFormSchema,
   signUpFormValuesFromFormData,
@@ -43,17 +43,17 @@ export async function signUpClinic(
   formData: FormData,
 ): Promise<SignUpActionState> {
   if (!isPublicSignUpEnabled()) {
-    return { error: "Sign-up is by invitation only right now." };
+    return { error: await tr("Sign-up is by invitation only right now.") };
   }
 
   const existingStaff = await getCurrentStaff();
   if (!canSelfServeSignUp(existingStaff)) {
-    return { error: "You're already part of a clinic. Sign out first to create a new one." };
+    return { error: await tr("You're already part of a clinic. Sign out first to create a new one.") };
   }
 
   const parsed = signUpFormSchema.safeParse(signUpFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
@@ -62,7 +62,7 @@ export async function signUpClinic(
     admin = createAdminClient();
   } catch (error) {
     console.error("signUpClinic: admin client unavailable", error);
-    return { error: "Sign-up isn't configured in this environment yet. Please contact support." };
+    return { error: await tr("Sign-up isn't configured in this environment yet. Please contact support.") };
   }
 
   const desiredSlug = generateClinicSlug(values.clinic_name, []);
@@ -80,10 +80,10 @@ export async function signUpClinic(
 
   if (createUserError || !createdUser?.user) {
     if (isDuplicateAuthError(createUserError)) {
-      return { error: "This email is already in use.", fieldErrors: { email: "Already in use" } };
+      return { error: await tr("This email is already in use."), fieldErrors: { email: await tr("Already in use") } };
     }
     console.error("signUpClinic: auth user creation failed", createUserError);
-    return { error: "Couldn't create your account. Please try again." };
+    return { error: await tr("Couldn't create your account. Please try again.") };
   }
 
   const ownerId = createdUser.user.id;
@@ -97,7 +97,7 @@ export async function signUpClinic(
   if (clinicError || !clinic) {
     console.error("signUpClinic: clinic insert failed", clinicError);
     await admin.auth.admin.deleteUser(ownerId);
-    return { error: "Couldn't create your clinic. Please try again." };
+    return { error: await tr("Couldn't create your clinic. Please try again.") };
   }
 
   const { error: staffError } = await admin.from("staff_profiles").insert({
@@ -111,7 +111,7 @@ export async function signUpClinic(
     console.error("signUpClinic: staff_profiles insert failed", staffError);
     await admin.from("clinics").delete().eq("id", clinic.id);
     await admin.auth.admin.deleteUser(ownerId);
-    return { error: "Couldn't finish setting up your account. Please try again." };
+    return { error: await tr("Couldn't finish setting up your account. Please try again.") };
   }
 
   const { error: auditError } = await admin.from("audit_log").insert({
@@ -133,7 +133,7 @@ export async function signUpClinic(
 
   if (signInError) {
     console.error("signUpClinic: sign-in after creation failed", signInError);
-    return { error: "Your clinic was created. Please sign in to continue." };
+    return { error: await tr("Your clinic was created. Please sign in to continue.") };
   }
 
   redirect("/dashboard");

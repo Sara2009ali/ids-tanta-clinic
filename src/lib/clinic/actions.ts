@@ -1,11 +1,11 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { writeAuditLog } from "@/lib/audit/log";
-import { fieldErrorsFromZod } from "@/lib/forms/zod-errors";
 import {
   clinicUpdateFormSchema,
   clinicUpdateFormValuesFromFormData,
@@ -34,13 +34,13 @@ const CLINIC_SETTINGS_PATH = "/settings/clinic";
  */
 export async function updateClinic(formData: FormData): Promise<ClinicActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = clinicUpdateFormSchema.safeParse(clinicUpdateFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
 
@@ -59,7 +59,7 @@ export async function updateClinic(formData: FormData): Promise<ClinicActionStat
 
   if (error || !data) {
     console.error("updateClinic: update failed", error);
-    return { error: "Couldn't update the clinic. Please try again." };
+    return { error: await tr("Couldn't update the clinic. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -86,12 +86,12 @@ export async function updateClinic(formData: FormData): Promise<ClinicActionStat
  */
 export async function updateClinicLogo(storagePath: string): Promise<ClinicActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   if (!isStoragePathForClinic(storagePath, staff.clinic_id)) {
-    return { error: "That upload doesn't belong to this clinic." };
+    return { error: await tr("That upload doesn't belong to this clinic.") };
   }
 
   const supabase = await createClient();
@@ -109,7 +109,7 @@ export async function updateClinicLogo(storagePath: string): Promise<ClinicActio
 
   if (error) {
     console.error("updateClinicLogo: update failed", error);
-    return { error: "Couldn't save the new logo. Please try again." };
+    return { error: await tr("Couldn't save the new logo. Please try again.") };
   }
 
   // Best-effort cleanup of the previous file — never blocks the save the
@@ -135,9 +135,9 @@ export async function updateClinicLogo(storagePath: string): Promise<ClinicActio
 
 export async function removeClinicLogo(): Promise<ClinicActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
 
@@ -151,7 +151,7 @@ export async function removeClinicLogo(): Promise<ClinicActionState> {
 
   if (error) {
     console.error("removeClinicLogo: update failed", error);
-    return { error: "Couldn't remove the logo. Please try again." };
+    return { error: await tr("Couldn't remove the logo. Please try again.") };
   }
 
   const oldPath = extractClinicLogoStoragePath(current?.logo_url);

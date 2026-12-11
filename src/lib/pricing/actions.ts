@@ -1,5 +1,6 @@
 "use server";
 
+import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePermission } from "@/lib/authz/session";
@@ -24,16 +25,6 @@ export interface PriceListActionState {
 const UNIQUE_VIOLATION = "23505";
 const PRICE_LISTS_PATH = "/procedures/price-lists";
 
-function fieldErrorsFromZod(error: import("zod").ZodError): Record<string, string> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path[0];
-    if (typeof key === "string" && !fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
-    }
-  }
-  return fieldErrors;
-}
 
 function revalidatePriceListPaths(priceListId?: string) {
   revalidatePath(PRICE_LISTS_PATH);
@@ -44,13 +35,13 @@ function revalidatePriceListPaths(priceListId?: string) {
 
 export async function createPriceList(formData: FormData): Promise<PriceListActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = priceListFormSchema.safeParse(priceListFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -65,10 +56,10 @@ export async function createPriceList(formData: FormData): Promise<PriceListActi
 
   if (error || !data) {
     if (error?.code === UNIQUE_VIOLATION) {
-      return { error: "A Price List with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A Price List with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("createPriceList: insert failed", error);
-    return { error: "Couldn't create the Price List. Please try again." };
+    return { error: await tr("Couldn't create the Price List. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -85,9 +76,9 @@ export async function createPriceList(formData: FormData): Promise<PriceListActi
 
 export async function renamePriceList(priceListId: string, formData: FormData): Promise<PriceListActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { data: existing } = await supabase.from("price_lists").select("is_default").eq("id", priceListId).maybeSingle();
@@ -97,22 +88,22 @@ export async function renamePriceList(priceListId: string, formData: FormData): 
     // option, the patient profile's fallback label) — the smaller fix for
     // the smaller problem, per the batch's own "no unnecessary complexity"
     // directive.
-    return { error: "The default Price List's name can't be changed." };
+    return { error: await tr("The default Price List's name can't be changed.") };
   }
 
   const parsed = priceListFormSchema.safeParse(priceListFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const { error } = await supabase.from("price_lists").update({ name: parsed.data.name }).eq("id", priceListId);
 
   if (error) {
     if (error.code === UNIQUE_VIOLATION) {
-      return { error: "A Price List with this name already exists.", fieldErrors: { name: "Already in use" } };
+      return { error: await tr("A Price List with this name already exists."), fieldErrors: { name: await tr("Already in use") } };
     }
     console.error("renamePriceList: update failed", error);
-    return { error: "Couldn't rename the Price List. Please try again." };
+    return { error: await tr("Couldn't rename the Price List. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -129,16 +120,16 @@ export async function renamePriceList(priceListId: string, formData: FormData): 
 
 export async function togglePriceListActive(priceListId: string, isActive: boolean): Promise<PriceListActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("price_lists").update({ is_active: isActive }).eq("id", priceListId);
 
   if (error) {
     console.error("togglePriceListActive: update failed", error);
-    return { error: "Couldn't update the Price List. Please try again." };
+    return { error: await tr("Couldn't update the Price List. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -161,15 +152,15 @@ export async function togglePriceListActive(priceListId: string, isActive: boole
  */
 export async function deletePriceList(priceListId: string): Promise<PriceListActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const supabase = await createClient();
 
   const { data: priceList } = await supabase.from("price_lists").select("is_default").eq("id", priceListId).maybeSingle();
   if (priceList?.is_default) {
-    return { error: "The default Price List can't be deleted." };
+    return { error: await tr("The default Price List can't be deleted.") };
   }
 
   const { count } = await supabase
@@ -177,14 +168,14 @@ export async function deletePriceList(priceListId: string): Promise<PriceListAct
     .select("*", { count: "exact", head: true })
     .eq("price_list_id", priceListId);
   if (count && count > 0) {
-    return { error: "This Price List is assigned to existing patients. Reassign them first, or disable it instead." };
+    return { error: await tr("This Price List is assigned to existing patients. Reassign them first, or disable it instead.") };
   }
 
   const { error } = await supabase.from("price_lists").delete().eq("id", priceListId);
 
   if (error) {
     console.error("deletePriceList: delete failed", error);
-    return { error: "Couldn't delete the Price List. Please try again." };
+    return { error: await tr("Couldn't delete the Price List. Please try again.") };
   }
 
   await writeAuditLog(supabase, {
@@ -206,13 +197,13 @@ export async function setPriceListItem(
   formData: FormData,
 ): Promise<PriceListActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
-  if (!authz.ok) return { error: authz.error };
+  if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
-  if (!staff.clinic_id) return { error: "Your account isn't assigned to a clinic yet." };
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
 
   const parsed = priceListItemFormSchema.safeParse(priceListItemFormValuesFromFormData(formData));
   if (!parsed.success) {
-    return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFromZod(parsed.error) };
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
 
   const supabase = await createClient();
@@ -226,7 +217,7 @@ export async function setPriceListItem(
 
     if (error) {
       console.error("setPriceListItem: clear failed", error);
-      return { error: "Couldn't clear this price. Please try again." };
+      return { error: await tr("Couldn't clear this price. Please try again.") };
     }
   } else {
     const { error } = await supabase.from("price_list_items").upsert(
@@ -241,7 +232,7 @@ export async function setPriceListItem(
 
     if (error) {
       console.error("setPriceListItem: upsert failed", error);
-      return { error: "Couldn't save this price. Please try again." };
+      return { error: await tr("Couldn't save this price. Please try again.") };
     }
   }
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/auth/session";
@@ -19,9 +20,9 @@ export interface NotificationActionState {
  * single- or simple-multi-row writes RLS alone can enforce.
  */
 
-function friendlyError(action: string, error: unknown): string {
+async function friendlyError(action: string, error: unknown): Promise<string> {
   console.error(`${action} failed`, error);
-  return "Couldn't update this notification. Please try again.";
+  return tr("Couldn't update this notification. Please try again.");
 }
 
 /** unread -> read only; already read/dismissed/archived rows are left alone (no-op, not an error) — the lifecycle only ever moves forward. */
@@ -36,7 +37,7 @@ export async function markNotificationRead(recipientId: string): Promise<Notific
     .eq("status", "unread");
 
   if (error) {
-    return { error: friendlyError("markNotificationRead", error) };
+    return { error: await friendlyError("markNotificationRead", error) };
   }
 
   revalidatePath("/notifications");
@@ -54,7 +55,7 @@ export async function markAllNotificationsRead(): Promise<NotificationActionStat
     .eq("status", "unread");
 
   if (error) {
-    return { error: friendlyError("markAllNotificationsRead", error) };
+    return { error: await friendlyError("markAllNotificationsRead", error) };
   }
 
   revalidatePath("/notifications");
@@ -73,7 +74,7 @@ export async function dismissNotification(recipientId: string): Promise<Notifica
     .in("status", ["unread", "read"]);
 
   if (error) {
-    return { error: friendlyError("dismissNotification", error) };
+    return { error: await friendlyError("dismissNotification", error) };
   }
 
   revalidatePath("/notifications");
@@ -96,7 +97,7 @@ export async function archiveNotification(recipientId: string): Promise<Notifica
     .neq("status", "archived");
 
   if (error) {
-    return { error: friendlyError("archiveNotification", error) };
+    return { error: await friendlyError("archiveNotification", error) };
   }
 
   revalidatePath("/notifications");
@@ -116,7 +117,7 @@ export async function bulkDismissNotifications(recipientIds: string[]): Promise<
     .in("status", ["unread", "read"]);
 
   if (error) {
-    return { error: friendlyError("bulkDismissNotifications", error) };
+    return { error: await friendlyError("bulkDismissNotifications", error) };
   }
 
   revalidatePath("/notifications");
