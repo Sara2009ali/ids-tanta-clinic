@@ -149,14 +149,14 @@ export function SetCompensationRuleSheet({
             {isReplacing ? (
               <div className="rounded-lg border border-input bg-muted/50 px-2.5 py-1.5 text-sm">
                 {existingRule?.doctor_id
-                  ? `Dr. ${doctors.find((d) => d.id === existingRule.doctor_id)?.full_name ?? "—"}`
+                  ? tx("Dr. {name}", { name: doctors.find((d) => d.id === existingRule.doctor_id)?.full_name ?? "—" })
                   : tx("All doctors (clinic-wide)")}
               </div>
             ) : (
               <Select
                 items={{
-                  [ALL_DOCTORS]: "All doctors (clinic-wide)",
-                  ...Object.fromEntries(doctors.map((d) => [d.id, `Dr. ${d.full_name}`])),
+                  [ALL_DOCTORS]: tx("All doctors (clinic-wide)"),
+                  ...Object.fromEntries(doctors.map((d) => [d.id, tx("Dr. {name}", { name: d.full_name })])),
                 }}
                 value={doctorId || ALL_DOCTORS}
                 onValueChange={(v) => setDoctorId(!v || v === ALL_DOCTORS ? "" : v)}
@@ -187,7 +187,7 @@ export function SetCompensationRuleSheet({
             ) : (
               <Select
                 items={{
-                  [ALL_PROCEDURES]: "All procedures",
+                  [ALL_PROCEDURES]: tx("All procedures"),
                   ...Object.fromEntries(visitTypes.map((vt) => [vt.id, vt.name])),
                 }}
                 value={visitTypeId || ALL_PROCEDURES}

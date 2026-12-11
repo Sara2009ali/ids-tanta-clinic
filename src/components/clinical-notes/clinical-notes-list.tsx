@@ -55,7 +55,7 @@ function AppointmentPicker({
   onValueChange: (value: string) => void;
 }) {
   const tx = useTx();
-  const items = { [NO_APPOINTMENT]: "No linked appointment", ...Object.fromEntries(appointments.map((a) => [a.id, appointmentLabel(a, tx.locale)])) };
+  const items = { [NO_APPOINTMENT]: tx("No linked appointment"), ...Object.fromEntries(appointments.map((a) => [a.id, appointmentLabel(a, tx.locale)])) };
 
   return (
     <Select items={items} value={value || NO_APPOINTMENT} onValueChange={(v) => v && onValueChange(v)}>

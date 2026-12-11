@@ -4,6 +4,7 @@ import { addDays, dateKey, groupByDateKey } from "@/lib/appointments/calendar-da
 import type { ScheduleRow } from "@/lib/appointments/queries";
 import { intlLocale } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/types";
+import { makeTx } from "@/lib/i18n/ui-text";
 
 function formatTime(iso: string, locale: Locale) {
   return new Date(iso).toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
@@ -23,8 +24,8 @@ export function WeekView({
   uiLocale,
   rows,
   start,
-  locale = "en-US",
-  emptyDayLabel = "No appointments",
+  locale,
+  emptyDayLabel,
   dayAnnotations,
   dimmedDateKeys,
 }: {
@@ -39,10 +40,11 @@ export function WeekView({
   /** The viewer's language, for times. */
   uiLocale: Locale;
 }) {
+  const emptyLabel = emptyDayLabel ?? makeTx(uiLocale)("No appointments");
   const grouped = groupByDateKey(rows);
   const today = dateKey(new Date().toISOString());
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
-  const dayHeaderFormatter = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric" });
+  const dayHeaderFormatter = new Intl.DateTimeFormat(locale ?? intlLocale(uiLocale), { weekday: "short", day: "numeric" });
 
   return (
     <div className="overflow-x-auto">
@@ -80,7 +82,7 @@ export function WeekView({
               </div>
               <div className="flex flex-1 flex-col gap-1.5">
                 {dayRows.length === 0 && (
-                  <p className="m-auto text-xs text-muted-foreground/50">{emptyDayLabel}</p>
+                  <p className="m-auto text-xs text-muted-foreground/50">{emptyLabel}</p>
                 )}
                 {dayRows.map((row) => (
                   <div key={row.id} className="rounded-lg bg-card p-1.5 text-xs ring-1 ring-foreground/10">

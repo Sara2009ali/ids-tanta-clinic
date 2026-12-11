@@ -24,7 +24,7 @@ export function InvoicesFilters({ value }: { value: InvoicesQueryParams }) {
   ).map((value) => ({ value, label: enumLabelMaps.invoiceStatus[value] }));
 
   const STATUS_ITEMS: Record<string, string> = {
-    [ALL_VALUE]: "All statuses",
+    [ALL_VALUE]: tx("All statuses"),
     ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])),
   };
 

@@ -32,7 +32,7 @@ export function UnresolvedCompensationFilters({
 
   return (
     <Select
-      items={{ [ALL_VALUE]: "All doctors", ...Object.fromEntries(doctors.map((d) => [d.id, `Dr. ${d.full_name}`])) }}
+      items={{ [ALL_VALUE]: tx("All doctors"), ...Object.fromEntries(doctors.map((d) => [d.id, tx("Dr. {name}", { name: d.full_name })])) }}
       value={value.doctorId || ALL_VALUE}
       onValueChange={(v) => navigate({ doctorId: !v || v === ALL_VALUE ? undefined : v })}
     >

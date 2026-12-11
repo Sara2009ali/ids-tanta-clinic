@@ -123,7 +123,7 @@ export function ProductFormSheet({
 
           <FormField label={tx("Category")} htmlFor="product_category">
             <Select
-              items={{ [NO_CATEGORY]: "No category", ...Object.fromEntries(categories.map((c) => [c.id, c.name])) }}
+              items={{ [NO_CATEGORY]: tx("No category"), ...Object.fromEntries(categories.map((c) => [c.id, c.name])) }}
               value={categoryId || NO_CATEGORY}
               onValueChange={(v) => setCategoryId(!v || v === NO_CATEGORY ? "" : v)}
             >
@@ -143,7 +143,7 @@ export function ProductFormSheet({
 
           <FormField label={tx("Default supplier")} htmlFor="product_supplier">
             <Select
-              items={{ [NO_SUPPLIER]: "No default supplier", ...Object.fromEntries(suppliers.map((s) => [s.id, s.name])) }}
+              items={{ [NO_SUPPLIER]: tx("No default supplier"), ...Object.fromEntries(suppliers.map((s) => [s.id, s.name])) }}
               value={supplierId || NO_SUPPLIER}
               onValueChange={(v) => setSupplierId(!v || v === NO_SUPPLIER ? "" : v)}
             >

@@ -25,7 +25,7 @@ export function DoctorSelect({
   return (
     <Select
       name={name}
-      items={Object.fromEntries(doctors.map((d) => [d.id, `Dr. ${d.full_name}`]))}
+      items={Object.fromEntries(doctors.map((d) => [d.id, tx("Dr. {name}", { name: d.full_name })]))}
       defaultValue={defaultValue ?? undefined}
     >
       <SelectTrigger id={id} className="w-full">

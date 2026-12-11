@@ -5,6 +5,7 @@ import { getTx } from "@/lib/i18n/server";
 import { intlLocale } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/types";
 import { msg } from "@/lib/i18n/ui-text";
+import { formatAuditChanges } from "@/lib/audit/format-changes";
 
 const ACTION_LABELS: Record<string, string> = {
   "invoice.created": msg("Invoice created"),
@@ -31,13 +32,6 @@ function formatTimestamp(iso: string, locale: Locale): string {
   });
 }
 
-function summarizeChanges(changes: AuditLogEntry["changes"]): string {
-  if (!changes || typeof changes !== "object") return "—";
-  const entries = Object.entries(changes as Record<string, unknown>);
-  if (entries.length === 0) return "—";
-  return entries.map(([key, value]) => `${key}: ${String(value)}`).join(", ");
-}
-
 export async function InvoiceAuditHistory({ auditEntries }: { auditEntries: AuditLogEntry[] }) {
   const tx = await getTx();
   if (auditEntries.length === 0) {
@@ -60,8 +54,8 @@ export async function InvoiceAuditHistory({ auditEntries }: { auditEntries: Audi
           {auditEntries.map((entry) => (
             <TableRow key={entry.id}>
               <TableCell className="font-medium">{tx(humanizeAction(entry.action))}</TableCell>
-              <TableCell className="max-w-xs truncate text-muted-foreground" title={summarizeChanges(entry.changes)}>
-                {summarizeChanges(entry.changes)}
+              <TableCell className="max-w-xs truncate text-muted-foreground" title={formatAuditChanges(entry.changes, tx)}>
+                {formatAuditChanges(entry.changes, tx)}
               </TableCell>
               <TableCell className="text-muted-foreground">{formatTimestamp(entry.created_at, tx.locale)}</TableCell>
             </TableRow>

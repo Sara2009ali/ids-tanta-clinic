@@ -8,16 +8,16 @@ import { navigateView, toDateParam, type CalendarView } from "@/lib/appointments
 export function CalendarNav({
   view,
   anchor,
-  previousLabel = "Previous",
-  todayLabel = "Today",
-  nextLabel = "Next",
+  previousLabel,
+  todayLabel,
+  nextLabel,
 }: {
   view: CalendarView;
   anchor: Date;
-  /** All three default to English — pass the translated labels from the (localized) caller page. */
-  previousLabel?: string;
-  todayLabel?: string;
-  nextLabel?: string;
+  /** Translated by the caller page. */
+  previousLabel: string;
+  todayLabel: string;
+  nextLabel: string;
 }) {
   const prevHref = buildCalendarHref({}, { view, date: toDateParam(navigateView(view, anchor, -1)) });
   const nextHref = buildCalendarHref({}, { view, date: toDateParam(navigateView(view, anchor, 1)) });

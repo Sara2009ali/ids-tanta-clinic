@@ -50,7 +50,7 @@ export function ProductsFilters({ value, categories }: { value: ProductsQueryPar
       />
 
       <Select
-        items={{ [ALL_VALUE]: "All categories", ...Object.fromEntries(categories.map((c) => [c.id, c.name])) }}
+        items={{ [ALL_VALUE]: tx("All categories"), ...Object.fromEntries(categories.map((c) => [c.id, c.name])) }}
         value={value.categoryId || ALL_VALUE}
         onValueChange={(v) => navigate({ categoryId: !v || v === ALL_VALUE ? undefined : v })}
       >
@@ -68,7 +68,7 @@ export function ProductsFilters({ value, categories }: { value: ProductsQueryPar
       </Select>
 
       <Select
-        items={{ [ALL_VALUE]: "All statuses", active: "Active", inactive: "Disabled" }}
+        items={{ [ALL_VALUE]: tx("All statuses"), active: tx("Active"), inactive: tx("Disabled") }}
         value={value.status || ALL_VALUE}
         onValueChange={(v) => navigate({ status: !v || v === ALL_VALUE ? undefined : (v as "active" | "inactive") })}
       >
@@ -83,7 +83,7 @@ export function ProductsFilters({ value, categories }: { value: ProductsQueryPar
       </Select>
 
       <Select
-        items={{ [ALL_VALUE]: "All stock levels", "1": "Low stock only" }}
+        items={{ [ALL_VALUE]: tx("All stock levels"), "1": tx("Low stock only") }}
         value={value.lowStock ?? ALL_VALUE}
         onValueChange={(v) => navigate({ lowStock: !v || v === ALL_VALUE ? undefined : "1" })}
       >

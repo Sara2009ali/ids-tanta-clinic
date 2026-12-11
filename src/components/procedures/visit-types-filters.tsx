@@ -52,7 +52,7 @@ export function VisitTypesFilters({ value }: { value: VisitTypesQueryParams }) {
       />
 
       <Select
-        items={{ [ALL_VALUE]: "All statuses", active: "Active", inactive: "Disabled" }}
+        items={{ [ALL_VALUE]: tx("All statuses"), active: tx("Active"), inactive: tx("Disabled") }}
         value={value.status || ALL_VALUE}
         onValueChange={(v) => navigate({ status: !v || v === ALL_VALUE ? undefined : (v as "active" | "inactive") })}
       >

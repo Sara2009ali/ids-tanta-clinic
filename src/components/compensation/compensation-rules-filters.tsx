@@ -77,9 +77,9 @@ export function CompensationRulesFilters({
 
       <Select
         items={{
-          [ALL_VALUE]: "All doctors",
-          [DOCTOR_FILTER_CLINIC_WIDE]: "Clinic-wide only",
-          ...Object.fromEntries(doctors.map((d) => [d.id, `Dr. ${d.full_name}`])),
+          [ALL_VALUE]: tx("All doctors"),
+          [DOCTOR_FILTER_CLINIC_WIDE]: tx("Clinic-wide only"),
+          ...Object.fromEntries(doctors.map((d) => [d.id, tx("Dr. {name}", { name: d.full_name })])),
         }}
         value={value.doctorId || ALL_VALUE}
         onValueChange={(v) => navigate({ doctorId: !v || v === ALL_VALUE ? undefined : v })}
@@ -100,8 +100,8 @@ export function CompensationRulesFilters({
 
       <Select
         items={{
-          [ALL_VALUE]: "All procedures",
-          [VISIT_TYPE_FILTER_ALL_PROCEDURES]: "Applies to every procedure",
+          [ALL_VALUE]: tx("All procedures"),
+          [VISIT_TYPE_FILTER_ALL_PROCEDURES]: tx("Applies to every procedure"),
           ...Object.fromEntries(visitTypes.map((vt) => [vt.id, vt.name])),
         }}
         value={value.visitTypeId || ALL_VALUE}
@@ -122,7 +122,7 @@ export function CompensationRulesFilters({
       </Select>
 
       <Select
-        items={{ [ALL_VALUE]: "All types", ...Object.fromEntries(RULE_TYPE_OPTIONS.map((o) => [o.value, o.label])) }}
+        items={{ [ALL_VALUE]: tx("All types"), ...Object.fromEntries(RULE_TYPE_OPTIONS.map((o) => [o.value, o.label])) }}
         value={value.type || ALL_VALUE}
         onValueChange={(v) => navigate({ type: !v || v === ALL_VALUE ? undefined : v })}
       >

@@ -34,8 +34,8 @@ export function DoctorFilterSelect({
   if (doctors.length === 0) return null;
 
   const items: Record<string, string> = {
-    [ALL_VALUE]: "All doctors",
-    ...Object.fromEntries(doctors.map((doctor) => [doctor.id, `Dr. ${doctor.full_name}`])),
+    [ALL_VALUE]: tx("All doctors"),
+    ...Object.fromEntries(doctors.map((doctor) => [doctor.id, tx("Dr. {name}", { name: doctor.full_name })])),
   };
 
   function navigate(doctorId: string | null) {

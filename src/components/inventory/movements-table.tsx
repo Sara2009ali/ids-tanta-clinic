@@ -32,7 +32,7 @@ function formatDate(iso: string, locale: Locale): string {
 
 export async function MovementsTable({
   movements,
-  emptyMessage = "No stock movements recorded yet.",
+  emptyMessage,
   showProductLink = true,
 }: {
   movements: MovementForHistory[];
@@ -43,7 +43,7 @@ export async function MovementsTable({
   const tx = await getTx();
   if (movements.length === 0) {
     return (
-      <EmptyState title={emptyMessage} />
+      <EmptyState title={emptyMessage ?? tx("No stock movements recorded yet.")} />
     );
   }
 

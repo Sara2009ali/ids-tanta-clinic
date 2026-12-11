@@ -121,11 +121,11 @@ export function CompensationRulesTable({
           <TableBody>
             {rules.map((rule) => {
               const doctorName = rule.doctor_id
-                ? `Dr. ${doctors.find((d) => d.id === rule.doctor_id)?.full_name ?? "—"}`
-                : "All doctors";
+                ? tx("Dr. {name}", { name: doctors.find((d) => d.id === rule.doctor_id)?.full_name ?? "—" })
+                : tx("All doctors");
               const procedureName = rule.visit_type_id
                 ? (visitTypes.find((v) => v.id === rule.visit_type_id)?.name ?? "—")
-                : "All procedures";
+                : tx("All procedures");
               const type = rule.type as CompensationRuleType;
 
               return (
@@ -186,7 +186,7 @@ export function CompensationRulesTable({
             <AlertDialogTitle>{tx("Close this rate?")}</AlertDialogTitle>
             <AlertDialogDescription>
               {closingRule?.doctor_id
-                ? `Dr. ${doctors.find((d) => d.id === closingRule.doctor_id)?.full_name ?? "—"}`
+                ? tx("Dr. {name}", { name: doctors.find((d) => d.id === closingRule.doctor_id)?.full_name ?? "—" })
                 : tx("All doctors")}{" "}
               {tx("will no longer be compensated for")}{" "}
               {closingRule?.visit_type_id

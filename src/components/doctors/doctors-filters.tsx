@@ -49,7 +49,7 @@ export function DoctorsFilters({ value }: { value: DoctorsQueryParams }) {
       />
 
       <Select
-        items={{ [ALL_VALUE]: "All statuses", active: "Active", inactive: "Inactive" }}
+        items={{ [ALL_VALUE]: tx("All statuses"), active: tx("Active"), inactive: tx("Inactive") }}
         value={value.status || ALL_VALUE}
         onValueChange={(v) => navigate({ status: !v || v === ALL_VALUE ? undefined : (v as "active" | "inactive") })}
       >

@@ -133,7 +133,7 @@ export function RecallsTable({
                   <RecallStatusActions recallId={row.id} status={row.status} dueDate={row.due_date} canEdit={canEdit} />
                 </TableCell>
                 <TableCell className="text-muted-foreground">
-                  {row.doctor_name ? `Dr. ${row.doctor_name}` : "—"}
+                  {row.doctor_name ? tx("Dr. {name}", { name: row.doctor_name }) : "—"}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {row.appointment_scheduled_start ? (

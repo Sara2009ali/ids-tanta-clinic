@@ -26,7 +26,7 @@ export function RecallsFilters({ value, doctors }: { value: RecallsQueryParams; 
   ).map((value) => ({ value, label: enumLabelMaps.recallStatus[value] }));
 
   const STATUS_ITEMS: Record<string, string> = {
-    [ALL_VALUE]: "All statuses",
+    [ALL_VALUE]: tx("All statuses"),
     ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])),
   };
 
@@ -38,8 +38,8 @@ export function RecallsFilters({ value, doctors }: { value: RecallsQueryParams; 
   }
 
   const doctorItems: Record<string, string> = {
-    [ALL_VALUE]: "All doctors",
-    ...Object.fromEntries(doctors.map((d) => [d.id, `Dr. ${d.full_name}`])),
+    [ALL_VALUE]: tx("All doctors"),
+    ...Object.fromEntries(doctors.map((d) => [d.id, tx("Dr. {name}", { name: d.full_name })])),
   };
 
   function navigate(updates: RecallsQueryParams) {

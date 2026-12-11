@@ -5,7 +5,6 @@ import { intlLocale } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/types";
 
 const MAX_VISIBLE_PER_DAY = 3;
-const DEFAULT_WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function formatTime(iso: string, locale: Locale) {
   return new Date(iso).toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
@@ -17,13 +16,13 @@ export function MonthView({
   rows,
   start,
   anchor,
-  weekdayLabels = DEFAULT_WEEKDAY_LABELS,
+  weekdayLabels,
 }: {
   rows: ScheduleRow[];
   start: Date;
   anchor: Date;
   /** Sun..Sat, defaults to English — pass the translated labels from the (localized) caller page. */
-  weekdayLabels?: string[];
+  weekdayLabels: string[];
   /** The viewer's language, for times. */
   uiLocale: Locale;
 }) {

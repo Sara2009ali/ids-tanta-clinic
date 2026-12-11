@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { useTx } from "@/components/locale-provider";
 
 /**
  * Shared Previous/Next pagination bar — replaces the two near-identical
@@ -18,6 +21,7 @@ export function Pagination({
   totalCount: number;
   buildHref: (page: number) => string;
 }) {
+  const tx = useTx();
   const totalPages = Math.max(Math.ceil(totalCount / pageSize), 1);
   const hasPrev = page > 1;
   const hasNext = page < totalPages;
@@ -25,25 +29,25 @@ export function Pagination({
   return (
     <div className="flex items-center justify-between">
       <p className="text-sm text-muted-foreground">
-        Page {page} of {totalPages}
+        {tx("Page {page} of {totalPages}", { page, totalPages })}
       </p>
       <div className="flex items-center gap-2">
         {hasPrev ? (
           <Button variant="outline" size="sm" render={<Link href={buildHref(page - 1)} scroll={false} />}>
-            Previous
+            {tx("Previous")}
           </Button>
         ) : (
           <Button variant="outline" size="sm" disabled>
-            Previous
+            {tx("Previous")}
           </Button>
         )}
         {hasNext ? (
           <Button variant="outline" size="sm" render={<Link href={buildHref(page + 1)} scroll={false} />}>
-            Next
+            {tx("Next")}
           </Button>
         ) : (
           <Button variant="outline" size="sm" disabled>
-            Next
+            {tx("Next")}
           </Button>
         )}
       </div>

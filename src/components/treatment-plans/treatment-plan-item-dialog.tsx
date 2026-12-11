@@ -299,7 +299,7 @@ export function TreatmentPlanItemDialog({
             >
               <Select
                 items={{
-                  [NO_APPOINTMENT]: "No linked appointment",
+                  [NO_APPOINTMENT]: tx("No linked appointment"),
                   ...Object.fromEntries(appointments.map((a) => [a.id, `${formatDateTime(a.scheduled_start, tx.locale)} — ${a.visit_type_name}`])),
                 }}
                 value={form.appointmentId}

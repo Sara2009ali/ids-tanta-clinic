@@ -193,7 +193,7 @@ export function RecallFormSheet({
 
           <FormField label={tx("Assigned doctor")} htmlFor="doctor_id" description={tx("Optional")}>
             <Select
-              items={{ [NO_DOCTOR]: "No doctor assigned", ...Object.fromEntries(doctors.map((d) => [d.id, `Dr. ${d.full_name}`])) }}
+              items={{ [NO_DOCTOR]: tx("No doctor assigned"), ...Object.fromEntries(doctors.map((d) => [d.id, tx("Dr. {name}", { name: d.full_name })])) }}
               value={doctorId ?? NO_DOCTOR}
               onValueChange={(value) => setDoctorId(!value || value === NO_DOCTOR ? null : value)}
             >
@@ -213,7 +213,7 @@ export function RecallFormSheet({
 
           <FormField label={tx("Procedure")} htmlFor="visit_type_id" description={tx("Optional — tags this recall to a catalog procedure")}>
             <Select
-              items={{ [NO_PROCEDURE]: "No procedure", ...Object.fromEntries(visitTypes.map((v) => [v.id, v.name])) }}
+              items={{ [NO_PROCEDURE]: tx("No procedure"), ...Object.fromEntries(visitTypes.map((v) => [v.id, v.name])) }}
               value={visitTypeId ?? NO_PROCEDURE}
               onValueChange={(value) => setVisitTypeId(!value || value === NO_PROCEDURE ? null : value)}
             >
