@@ -1,8 +1,6 @@
-"use client";
-
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useTx } from "@/components/locale-provider";
+import { getTx } from "@/lib/i18n/server";
 
 /**
  * Shared Previous/Next pagination bar — replaces the two near-identical
@@ -10,7 +8,7 @@ import { useTx } from "@/components/locale-provider";
  * keep their own query-param shape by passing a buildHref(page) function
  * rather than this component knowing about any specific filter set.
  */
-export function Pagination({
+export async function Pagination({
   page,
   pageSize,
   totalCount,
@@ -21,7 +19,7 @@ export function Pagination({
   totalCount: number;
   buildHref: (page: number) => string;
 }) {
-  const tx = useTx();
+  const tx = await getTx();
   const totalPages = Math.max(Math.ceil(totalCount / pageSize), 1);
   const hasPrev = page > 1;
   const hasNext = page < totalPages;
