@@ -1,7 +1,6 @@
 "use server";
 
 import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
-import { getLocale } from "@/lib/i18n/server";
 import { enumLabel } from "@/lib/i18n/enum-labels";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -196,7 +195,7 @@ async function transitionTreatmentPlanStatus(
   }
 
   if (!canTransitionPlanStatus(plan.status as "draft" | "active" | "completed" | "abandoned", action)) {
-    const locale = await getLocale();
+    const locale = "en";
     return {
       error: (await tr("A {from} plan can't be moved to {to}."))
         .replace("{from}", enumLabel(locale, "treatmentPlanStatus", plan.status))

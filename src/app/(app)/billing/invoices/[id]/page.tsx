@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getInvoiceAuditEntries, getInvoiceDetail, getInvoiceInstallments } from "@/lib/billing/queries";
 import { InvoiceInstallments } from "@/components/billing/invoice-installments";
-import { getDictionary, getLocale } from "@/lib/i18n/server";
+import { en } from "@/lib/i18n/en";
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { listVisitTypes } from "@/lib/appointments/queries";
@@ -20,15 +20,14 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   await requirePermission(PERMISSIONS.BILLING_VIEW);
 
   const { id } = await params;
-  const [invoice, auditEntries, permissions, visitTypes, installments, locale] = await Promise.all([
+  const [invoice, auditEntries, permissions, visitTypes, installments] = await Promise.all([
     getInvoiceDetail(id),
     getInvoiceAuditEntries(id),
     getCurrentPermissions(),
     listVisitTypes(),
     getInvoiceInstallments(id),
-    getLocale(),
   ]);
-  const t = getDictionary(locale).installments;
+  const t = en.installments;
 
   if (!invoice) {
     notFound();
