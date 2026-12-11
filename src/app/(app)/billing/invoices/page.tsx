@@ -57,7 +57,7 @@ export default async function InvoicesPage({
         <div>
           <h1 className={typography.pageTitle}>{tx("Invoices")}</h1>
           <p className="text-sm text-muted-foreground">
-            {totalCount} invoice{totalCount === 1 ? "" : "s"}
+            {tx(totalCount === 1 ? "{count} invoice" : "{count} invoices", { count: totalCount })}
           </p>
         </div>
         {canCreate && <InvoiceFormSheet visitTypes={visitTypes} />}

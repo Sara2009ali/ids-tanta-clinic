@@ -143,7 +143,7 @@ export function RunSettlementSheet({ doctorId, doctorName }: { doctorId: string;
 
           {preview && (
             <div className="rounded-xl bg-muted p-3 text-sm">
-              {preview.entries.length} {tx("pending entr")}{preview.entries.length === 1 ? "y" : "ies"} totalling{" "}
+              {tx(preview.entries.length === 1 ? "{count} pending entry totalling" : "{count} pending entries totalling", { count: preview.entries.length })}{" "}
               <span className="font-semibold tabular-nums">{formatCurrency(preview.total)}</span>.
             </div>
           )}

@@ -121,7 +121,7 @@ async function CompensationAdminDashboard() {
             {unresolved.length > 0 ? (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  {unresolved.length} payment{unresolved.length === 1 ? "" : "s"} {tx("with no matching rate.")}
+                  {tx(unresolved.length === 1 ? "{count} payment with no matching rate." : "{count} payments with no matching rate.", { count: unresolved.length })}
                 </p>
                 <Button variant="outline" size="sm" render={<Link href="/compensation/unresolved" />}>
                   {tx("Review")}

@@ -62,7 +62,7 @@ export default async function RecallsPage({
         <div>
           <h1 className={typography.pageTitle}>{tx("Recalls")}</h1>
           <p className="text-sm text-muted-foreground">
-            {totalCount} recall{totalCount === 1 ? "" : "s"}
+            {tx(totalCount === 1 ? "{count} recall" : "{count} recalls", { count: totalCount })}
           </p>
         </div>
         {canEdit && <RecallFormSheet doctors={doctors} visitTypes={visitTypes} />}
