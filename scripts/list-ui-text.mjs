@@ -19,9 +19,17 @@ export function listUiText(root = "src") {
     const src = readFileSync(file, "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
-    for (const m of src.matchAll(/\b(?:tx|msg)\(\s*"((?:[^"\\]|\\.)*)"/g)) {
-      const text = JSON.parse(`"${m[1]}"`);
+    const add = (raw) => {
+      const text = JSON.parse(`"${raw}"`);
       if (!found.has(text)) found.set(text, file);
+    };
+    for (const m of src.matchAll(/\b(?:tx|msg)\(\s*"((?:[^"\\]|\\.)*)"/g)) add(m[1]);
+    // tx(cond ? "one" : "other", ...): both branches are UI text too.
+    const str = '"((?:[^"\\\\]|\\\\.)*)"';
+    const ternary = new RegExp(`\\btx\\(\\s*[^,"()]*(?:\\([^()]*\\)[^,"()]*)*\\?\\s*${str}\\s*:\\s*${str}`, "g");
+    for (const m of src.matchAll(ternary)) {
+      add(m[1]);
+      add(m[2]);
     }
   }
   return found;
