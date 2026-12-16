@@ -115,7 +115,8 @@ export async function searchRecalls(params: RecallSearchParams = {}): Promise<Re
   const { data, error, count } = await query.range(from, to);
 
   if (error) {
-    console.error("searchRecalls failed", error);
+    // PGRST103 = page past the end; the page sends the user back to page 1.
+    if (error.code !== "PGRST103") console.error("searchRecalls failed", error);
     return { rows: [], totalCount: 0, page, pageSize };
   }
 

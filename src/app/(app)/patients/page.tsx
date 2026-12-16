@@ -89,7 +89,9 @@ export default async function PatientsPage({
   const baseParams: PatientsQueryParams = {
     ...filterValue,
     page: page > 1 ? String(page) : undefined,
-  };
+  };  // A page past the end (e.g. after filtering or deleting) has no rows: start over at page 1.
+  if (page > 1 && rows.length === 0) redirect(buildPatientsHref(baseParams, { page: "1" }));
+
 
   return (
     <div className="space-y-6">

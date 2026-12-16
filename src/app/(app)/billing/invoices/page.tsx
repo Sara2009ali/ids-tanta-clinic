@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { InvoiceFormSheet } from "@/components/billing/invoice-form-sheet";
 import { InvoicesFilters } from "@/components/billing/invoices-filters";
 import { InvoicesTable } from "@/components/billing/invoices-table";
@@ -49,7 +50,9 @@ export default async function InvoicesPage({
   const baseParams: InvoicesQueryParams = {
     ...filterValue,
     page: page > 1 ? String(page) : undefined,
-  };
+  };  // A page past the end (e.g. after filtering or deleting) has no rows: start over at page 1.
+  if (page > 1 && rows.length === 0) redirect(buildInvoicesHref(baseParams, { page: "1" }));
+
 
   return (
     <div className="space-y-6">

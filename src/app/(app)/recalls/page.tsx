@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { RecallFormSheet } from "@/components/recalls/recall-form-sheet";
 import { RecallsFilters } from "@/components/recalls/recalls-filters";
 import { RecallsTable } from "@/components/recalls/recalls-table";
@@ -54,7 +55,9 @@ export default async function RecallsPage({
   const baseParams: RecallsQueryParams = {
     ...filterValue,
     page: page > 1 ? String(page) : undefined,
-  };
+  };  // A page past the end (e.g. after filtering or deleting) has no rows: start over at page 1.
+  if (page > 1 && rows.length === 0) redirect(buildRecallsHref(baseParams, { page: "1" }));
+
 
   return (
     <div className="space-y-6">
