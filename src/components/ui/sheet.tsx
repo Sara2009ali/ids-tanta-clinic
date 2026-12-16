@@ -6,6 +6,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { useTx } from "@/components/locale-provider"
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -72,7 +73,7 @@ function SheetContent({
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <CloseLabel />
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>
@@ -135,4 +136,10 @@ export {
   SheetFooter,
   SheetTitle,
   SheetDescription,
+}
+
+/** Screen-reader text for the X button, in the UI language. */
+function CloseLabel() {
+  const tx = useTx()
+  return <span className="sr-only">{tx("Close dialog")}</span>
 }

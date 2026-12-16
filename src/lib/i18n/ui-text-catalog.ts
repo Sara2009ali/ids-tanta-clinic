@@ -863,6 +863,7 @@ export const AR_UI_TEXT: Record<string, string> = {
   "No notes recorded.": "لا توجد ملاحظات.",
   "Remove this treatment record?": "حذف سجل العلاج هذا؟",
   "This removes it from the patient's treatment history. It can only be restored by a database administrator.": "سيُحذف من سجل علاج المريض. لا يمكن استرجاعه إلا عن طريق مسؤول قاعدة البيانات.",
+  "Close dialog": "إغلاق",
   "Page {page} of {totalPages}": "صفحة {page} من {totalPages}",
   "Previous": "السابق",
   "Next": "التالي",
