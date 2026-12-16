@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -41,12 +42,15 @@ export async function UserMenu({ fullName, role }: { fullName: string; role: Sta
         <ChevronDown className="hidden size-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded/profile:rotate-180 sm:block" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="flex flex-col sm:hidden">
-          <span className="font-medium">{fullName}</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            <EnumLabel kind="staffRole" value={role} />
-          </span>
-        </DropdownMenuLabel>
+        {/* Base UI requires a group label to sit inside a Group (error #31 otherwise). */}
+        <DropdownMenuGroup className="sm:hidden">
+          <DropdownMenuLabel className="flex flex-col">
+            <span className="font-medium">{fullName}</span>
+            <span className="text-xs font-normal text-muted-foreground">
+              <EnumLabel kind="staffRole" value={role} />
+            </span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator className="sm:hidden" />
         <DropdownMenuItem render={<Link href="/settings/account" />}>
           <KeyRound />
