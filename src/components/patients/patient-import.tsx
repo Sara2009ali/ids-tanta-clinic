@@ -126,7 +126,7 @@ export function PatientImport() {
         return;
       }
       setResult(res);
-      toast.success(tx("{count} patients imported", { count: res.created ?? 0 }));
+      toast.success(tx(res.created === 1 ? "1 patient imported" : "{count} patients imported", { count: res.created ?? 0 }));
     });
   }
 
@@ -137,7 +137,7 @@ export function PatientImport() {
           <CardContent className="flex flex-col items-start gap-3 py-6">
             <div className="flex items-center gap-2 text-base font-medium">
               <CheckCircle2 className="size-5 text-success-text" />
-              {tx("{count} patients imported", { count: result.created ?? 0 })}
+              {tx(result.created === 1 ? "1 patient imported" : "{count} patients imported", { count: result.created ?? 0 })}
             </div>
             {result.skipped && result.skipped.length > 0 && (
               <p className="text-sm text-muted-foreground">{tx("{count} rows were skipped — see the reasons below.", { count: result.skipped.length })}</p>
@@ -263,7 +263,7 @@ export function PatientImport() {
             )}
             {problems.length > 0 && <ProblemTable rows={problems} />}
             <Button disabled={pending || ready.length === 0 || tooMany} onClick={submit}>
-              {pending ? tx("Importing...") : tx("Import {count} patients", { count: ready.length })}
+              {pending ? tx("Importing...") : tx(ready.length === 1 ? "Import 1 patient" : "Import {count} patients", { count: ready.length })}
             </Button>
           </CardContent>
         </Card>
