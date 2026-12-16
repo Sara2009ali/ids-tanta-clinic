@@ -233,6 +233,165 @@ export type Database = {
           },
         ]
       }
+      billing_settings: {
+        Row: {
+          id: boolean
+          trial_days: number
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          trial_days?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          trial_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      clinic_subscriptions: {
+        Row: {
+          clinic_id: string
+          created_at: string
+          current_period_end: string | null
+          paymob_subscription_id: number | null
+          plan_id: string | null
+          status: Database["public"]["Enums"]["subscription_status"]
+          trial_ends_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          clinic_id: string
+          created_at?: string
+          current_period_end?: string | null
+          paymob_subscription_id?: number | null
+          plan_id?: string | null
+          status: Database["public"]["Enums"]["subscription_status"]
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          clinic_id?: string
+          created_at?: string
+          current_period_end?: string | null
+          paymob_subscription_id?: number | null
+          plan_id?: string | null
+          status?: Database["public"]["Enums"]["subscription_status"]
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subscription_checkouts: {
+        Row: {
+          amount_egp: number
+          clinic_id: string
+          created_at: string
+          created_by: string
+          id: string
+          intention_id: string | null
+          paymob_transaction_id: number | null
+          plan_id: string
+          special_reference: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_egp: number
+          clinic_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          intention_id?: string | null
+          paymob_transaction_id?: number | null
+          plan_id: string
+          special_reference: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_egp?: number
+          clinic_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          intention_id?: string | null
+          paymob_transaction_id?: number | null
+          plan_id?: string
+          special_reference?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subscription_events: {
+        Row: {
+          event: string
+          external_key: string
+          id: string
+          payload: Json
+          received_at: string
+          source: string
+        }
+        Insert: {
+          event: string
+          external_key: string
+          id?: string
+          payload: Json
+          received_at?: string
+          source: string
+        }
+        Update: {
+          event?: string
+          external_key?: string
+          id?: string
+          payload?: Json
+          received_at?: string
+          source?: string
+        }
+        Relationships: []
+      }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          frequency_days: number
+          id: string
+          is_active: boolean
+          name_ar: string
+          name_en: string
+          paymob_plan_id: number | null
+          price_egp: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          frequency_days: number
+          id?: string
+          is_active?: boolean
+          name_ar: string
+          name_en: string
+          paymob_plan_id?: number | null
+          price_egp: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          frequency_days?: number
+          id?: string
+          is_active?: boolean
+          name_ar?: string
+          name_en?: string
+          paymob_plan_id?: number | null
+          price_egp?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       branches: {
         Row: {
           address: string | null
@@ -3246,6 +3405,13 @@ export type Database = {
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
+      subscription_status:
+        | "complimentary"
+        | "trialing"
+        | "active"
+        | "past_due"
+        | "suspended"
+        | "canceled"
       alert_severity: "info" | "warning" | "critical"
       appointment_status:
         | "scheduled"
@@ -3397,6 +3563,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      subscription_status: ["complimentary", "trialing", "active", "past_due", "suspended", "canceled"],
       alert_severity: ["info", "warning", "critical"],
       appointment_status: [
         "scheduled",

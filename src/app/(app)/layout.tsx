@@ -4,6 +4,34 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { BranchProvider } from "@/components/branches/branch-provider";
 import { getBranchContext } from "@/lib/branches/queries";
+import { SubscriptionGate, type SubscriptionNotice } from "@/components/subscriptions/subscription-gate";
+import { getClinicSubscription, type ClinicSubscription } from "@/lib/subscriptions/queries";
+import { daysLeft, hasAccess } from "@/lib/subscriptions/access";
+import { isBillingEnforced } from "@/lib/paymob/config";
+import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
+
+/** Trial reminders start a week before the end. */
+const TRIAL_NOTICE_DAYS = 7;
+
+function subscriptionNotice(subscription: ClinicSubscription | null): SubscriptionNotice | null {
+  if (!subscription) return null;
+  switch (subscription.status) {
+    case "trialing": {
+      const days = daysLeft(subscription.trial_ends_at);
+      if (days === null) return null;
+      if (days === 0) return { kind: "trial_ended", date: subscription.trial_ends_at };
+      return days <= TRIAL_NOTICE_DAYS ? { kind: "trial", days } : null;
+    }
+    case "past_due":
+      return { kind: "past_due", date: subscription.current_period_end };
+    case "canceled":
+      return { kind: "canceled", date: subscription.current_period_end };
+    case "suspended":
+      return { kind: "suspended" };
+    default:
+      return null;
+  }
+}
 
 export default async function AppLayout({
   children,
@@ -13,11 +41,13 @@ export default async function AppLayout({
   // Notification data is fetched independently inside Topbar's own Suspense
   // boundary (see NotificationBellServer) — it only feeds the bell dropdown,
   // so it shouldn't block the page's own content on every navigation.
-  const [staff, permissions, branchContext] = await Promise.all([
+  const [staff, permissions, branchContext, subscription] = await Promise.all([
     requireStaff(),
     getCurrentPermissions(),
     getBranchContext(),
+    getClinicSubscription(),
   ]);
+  const locked = isBillingEnforced() && staff.role !== "super_admin" && !hasAccess(subscription);
 
   return (
     <BranchProvider value={branchContext}>
@@ -30,7 +60,15 @@ export default async function AppLayout({
             permissions={permissions}
           />
           <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-            <div className="mx-auto max-w-[1800px]">{children}</div>
+            <div className="mx-auto max-w-[1800px]">
+              <SubscriptionGate
+                locked={locked}
+                canManage={hasPermission(permissions, PERMISSIONS.SETTINGS_MANAGE)}
+                notice={subscriptionNotice(subscription)}
+              >
+                {children}
+              </SubscriptionGate>
+            </div>
           </main>
         </div>
       </div>

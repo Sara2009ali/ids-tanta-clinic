@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, GitBranch, Users, UsersRound, SlidersHorizontal, Tags, ShieldCheck, KeyRound } from "lucide-react";
+import { Building2, CreditCard, GitBranch, Receipt, Users, UsersRound, SlidersHorizontal, Tags, ShieldCheck, KeyRound } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth/session";
@@ -16,7 +16,7 @@ import { typography } from "@/lib/typography";
  * built, same as before.
  */
 export default async function SettingsPage() {
-  await requireStaff();
+  const staff = await requireStaff();
   const [permissions, locale] = await Promise.all([getCurrentPermissions(), getLocale()]);
   const dict = getDictionary(locale).settings;
   const tx = await getTx();
@@ -89,6 +89,38 @@ export default async function SettingsPage() {
               <p className="text-sm text-muted-foreground">{tx("Add your clinic's branches and choose the default one.")}</p>
               <Button size="sm" render={<Link href="/settings/branches" />}>
                 {tx("Manage branches")}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+        {canManageClinic && staff.clinic_id && (
+          <Card className="max-w-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <CreditCard className="size-4" />
+                {tx("Subscription")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">{tx("Your clinic's Dentra plan and payments.")}</p>
+              <Button size="sm" render={<Link href="/settings/subscription" />}>
+                {tx("Manage subscription")}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+        {staff.role === "super_admin" && (
+          <Card className="max-w-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Receipt className="size-4" />
+                {tx("Dentra plans")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">{tx("The plans clinics can subscribe to, and the length of the free trial.")}</p>
+              <Button size="sm" render={<Link href="/settings/plans" />}>
+                {tx("Manage plans")}
               </Button>
             </CardContent>
           </Card>
