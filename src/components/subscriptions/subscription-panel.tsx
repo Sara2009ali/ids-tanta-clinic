@@ -43,7 +43,10 @@ export function SubscriptionPanel({
 
   const status = subscription?.status ?? null;
   const renewing = (status === "active" || status === "past_due") && !!subscription?.paymob_subscription_id;
-  const sellable = plans.filter((plan) => plan.paymob_plan_id);
+  // Before Paymob is connected, show the plans as a preview (buttons disabled).
+  const sellable = paymentsReady ? plans.filter((plan) => plan.paymob_plan_id) : plans;
+  const complimentary = status === "complimentary";
+  const canBuy = paymentsReady && !complimentary;
 
   function subscribe(planId: string) {
     setPendingPlan(planId);
@@ -141,10 +144,10 @@ export function SubscriptionPanel({
         </CardContent>
       </Card>
 
-      {status !== "complimentary" && !renewing && (
+      {!renewing && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">{tx("Choose a plan")}</h2>
-          {!paymentsReady && <p className="text-sm text-muted-foreground">{tx("Online payment isn't set up yet.")}</p>}
+          <h2 className="text-lg font-semibold">{complimentary ? tx("Available plans") : tx("Choose a plan")}</h2>
+          {!paymentsReady && !complimentary && <p className="text-sm text-muted-foreground">{tx("Online payment isn't set up yet.")}</p>}
           {paymentsReady && sellable.length === 0 && <p className="text-sm text-muted-foreground">{tx("No plans are available yet.")}</p>}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sellable.map((plan) => (
@@ -155,7 +158,7 @@ export function SubscriptionPanel({
                     <p className="text-2xl font-semibold tabular-nums">{price(plan.price_egp)}</p>
                     <p className="text-sm text-muted-foreground">{tx(FREQUENCY_LABELS[plan.frequency_days] ?? "")}</p>
                   </div>
-                  <Button className="w-full" disabled={!paymentsReady || pendingPlan !== null} onClick={() => subscribe(plan.id)}>
+                  <Button className="w-full" disabled={!canBuy || pendingPlan !== null} onClick={() => subscribe(plan.id)}>
                     {pendingPlan === plan.id ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
                     {tx("Subscribe")}
                   </Button>
@@ -163,7 +166,7 @@ export function SubscriptionPanel({
               </Card>
             ))}
           </div>
-          {sellable.length > 0 && (
+          {sellable.length > 0 && canBuy && (
             <p className="text-xs text-muted-foreground">
               {tx("You'll pay on Paymob's secure page. Your card is saved there for automatic renewal; Dentra never sees your card number.")}
             </p>
