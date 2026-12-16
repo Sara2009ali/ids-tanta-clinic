@@ -9,6 +9,8 @@ import { msg, type Tx } from "@/lib/i18n/ui-text";
 const FIELD_LABELS: Record<string, string> = {
   amount: msg("Amount"),
   base_amount: msg("Base amount"),
+  count: msg("Patients"),
+  skipped: msg("Skipped"),
   due_date: msg("Due date"),
   effective_to: msg("Effective to"),
   fdi_number: msg("Tooth"),

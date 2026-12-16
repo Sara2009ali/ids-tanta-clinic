@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { FileSpreadsheet, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { listDoctors, searchPatients } from "@/lib/patients/queries";
 import { PatientsFilters } from "@/components/patients/patients-filters";
@@ -11,7 +11,7 @@ import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import type { PatientStatus } from "@/types/domain";
 import { typography } from "@/lib/typography";
-import { getLocale, getDictionary } from "@/lib/i18n/server";
+import { getLocale, getDictionary, getTx } from "@/lib/i18n/server";
 
 const PAGE_SIZE = 20;
 const SORTABLE_COLUMNS = new Set(["name", "last_visit_at", "status", "created_at"]);
@@ -29,6 +29,7 @@ export default async function PatientsPage({
   await requirePermission(PERMISSIONS.PATIENTS_VIEW);
   const locale = await getLocale();
   const t = getDictionary(locale).patients;
+  const tx = await getTx();
 
   const sp = await searchParams;
 
@@ -103,10 +104,16 @@ export default async function PatientsPage({
           </p>
         </div>
         {canCreatePatient && (
-          <Button render={<Link href="/patients/new" />}>
-            <Plus className="size-4" />
-            {t.list.addPatient}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" render={<Link href="/patients/import" />}>
+              <FileSpreadsheet className="size-4" />
+              {tx("Import from Excel")}
+            </Button>
+            <Button render={<Link href="/patients/new" />}>
+              <Plus className="size-4" />
+              {t.list.addPatient}
+            </Button>
+          </div>
         )}
       </div>
 
