@@ -31,8 +31,12 @@ async function readFile(file: File): Promise<unknown[][]> {
   if (/\.csv$/i.test(file.name) || file.type === "text/csv") {
     const Papa = (await import("papaparse")).default;
     const text = await file.text();
-    const parsed = Papa.parse<string[]>(text.replace(/^﻿/, ""), { skipEmptyLines: "greedy" });
-    return parsed.data;
+    // Empty lines are kept so row numbers match the file; blank rows are skipped later.
+    const parsed = Papa.parse<string[]>(text.replace(/^﻿/, ""));
+    const rows = parsed.data;
+    // A file ending in a newline gives one trailing [""] row; drop it.
+    if (rows.length && rows[rows.length - 1].every((cell) => !cell)) rows.pop();
+    return rows;
   }
   const { readSheet } = await import("read-excel-file/browser");
   return (await readSheet(file)) as unknown[][];
