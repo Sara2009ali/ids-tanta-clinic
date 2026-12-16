@@ -127,6 +127,7 @@ export function AppointmentEditSheet({
                 defaultPatient={{ id: appointment.patient_id, full_name: appointment.patient_name }}
                 defaultDoctorId={appointment.doctor_id}
                 defaultChairId={appointment.chair_id}
+                defaultBranchId={appointment.branch_id}
                 defaultVisitTypeId={appointment.visit_type_id}
                 defaultScheduledDate={toLocalDateTimeInputs(start).date}
                 defaultScheduledTime={toLocalDateTimeInputs(start).time}

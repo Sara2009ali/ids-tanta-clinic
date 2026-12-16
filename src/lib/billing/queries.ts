@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { currentBranchId } from "@/lib/branches/queries";
 import { sumNetPayments } from "@/lib/billing/calculations";
 import type { AuditLogEntry, Invoice, InvoiceItem, InvoiceStatus, Payment } from "@/types/domain";
 
@@ -47,7 +48,7 @@ export interface InvoiceSearchResult {
 
 /** Paginated invoice list for the Invoice List page and the Billing Dashboard's "recent invoices". */
 export async function searchInvoices(params: InvoiceSearchParams = {}): Promise<InvoiceSearchResult> {
-  const supabase = await createClient();
+  const [supabase, branchId] = await Promise.all([createClient(), currentBranchId()]);
   const page = Math.max(params.page ?? 1, 1);
   const pageSize = params.pageSize ?? 20;
   const from = (page - 1) * pageSize;
@@ -64,6 +65,8 @@ export async function searchInvoices(params: InvoiceSearchParams = {}): Promise<
 
   if (params.status) query = query.eq("status", params.status);
   if (params.patientId) query = query.eq("patient_id", params.patientId);
+  // A patient's file shows their invoices from every branch; lists follow the branch being worked in.
+  else if (branchId) query = query.eq("branch_id", branchId);
   if (params.query) query = query.ilike("invoice_number", `%${params.query}%`);
 
   const { data, error, count } = await query.range(from, to);
@@ -268,16 +271,27 @@ export interface BillingDashboardCounts {
 
 /** Billing Dashboard stat cards — one round trip per card, run in parallel. */
 export async function getBillingDashboardCounts(): Promise<BillingDashboardCounts> {
-  const supabase = await createClient();
+  const [supabase, branchId] = await Promise.all([createClient(), currentBranchId()]);
+  let outstandingQuery = supabase.from("invoices").select("balance_due").is("deleted_at", null);
+  let unpaidQuery = supabase.from("invoices").select("*", { count: "exact", head: true }).is("deleted_at", null);
+  let draftQuery = supabase.from("invoices").select("*", { count: "exact", head: true }).is("deleted_at", null);
+  if (branchId) {
+    outstandingQuery = outstandingQuery.eq("branch_id", branchId);
+    unpaidQuery = unpaidQuery.eq("branch_id", branchId);
+    draftQuery = draftQuery.eq("branch_id", branchId);
+  }
+  const paymentsQuery = branchId
+    ? supabase.from("payments").select("amount, type, invoices!inner ( branch_id )").eq("invoices.branch_id", branchId)
+    : supabase.from("payments").select("amount, type");
   const monthStart = new Date();
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
 
   const [outstandingRes, paidRes, unpaidCountRes, draftCountRes] = await Promise.all([
-    supabase.from("invoices").select("balance_due").is("deleted_at", null).in("status", ["unpaid", "partially_paid"]),
-    supabase.from("payments").select("amount, type").is("deleted_at", null).gte("paid_at", monthStart.toISOString()),
-    supabase.from("invoices").select("*", { count: "exact", head: true }).is("deleted_at", null).eq("status", "unpaid"),
-    supabase.from("invoices").select("*", { count: "exact", head: true }).is("deleted_at", null).eq("status", "draft"),
+    outstandingQuery.in("status", ["unpaid", "partially_paid"]),
+    paymentsQuery.is("deleted_at", null).gte("paid_at", monthStart.toISOString()),
+    unpaidQuery.eq("status", "unpaid"),
+    draftQuery.eq("status", "draft"),
   ]);
 
   const outstandingTotal = (outstandingRes.data ?? []).reduce((sum, row) => sum + Number(row.balance_due), 0);

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { currentBranchId } from "@/lib/branches/queries";
 import type { AppointmentStatus, Chair, DoctorScheduleException, DoctorVacation, DoctorWeeklyHours, VisitType } from "@/types/domain";
 import type { DoctorScheduleInput } from "@/lib/appointments/validation";
 
@@ -69,11 +70,10 @@ export interface ChairForManagement extends Chair {
  * ordering field exists or is needed for Phase 3B's Chair Management scope.
  */
 export async function listChairsForManagement(): Promise<ChairForManagement[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("chairs")
-    .select("*, clinics ( name )")
-    .order("label");
+  const [supabase, branchId] = await Promise.all([createClient(), currentBranchId()]);
+  let query = supabase.from("chairs").select("*, clinics ( name )");
+  if (branchId) query = query.eq("branch_id", branchId);
+  const { data, error } = await query.order("label");
 
   if (error) {
     console.error("listChairsForManagement failed", error);
@@ -122,14 +122,18 @@ export interface DashboardCounts {
  * one query plus the two counts that come from different tables entirely.
  */
 export async function getDashboardCounts(): Promise<DashboardCounts> {
-  const supabase = await createClient();
+  const [supabase, branchId] = await Promise.all([createClient(), currentBranchId()]);
+  let appointmentsQuery = supabase.from("appointments").select("status, chair_id");
+  let chairsQuery = supabase.from("chairs").select("*", { count: "exact", head: true });
+  if (branchId) {
+    appointmentsQuery = appointmentsQuery.eq("branch_id", branchId);
+    chairsQuery = chairsQuery.eq("branch_id", branchId);
+  }
   const todayStart = startOfTodayIso();
   const todayEnd = startOfTomorrowIso();
 
   const [todaysAppointmentsRes, newPatientsToday, totalActiveChairs] = await Promise.all([
-    supabase
-      .from("appointments")
-      .select("status, chair_id")
+    appointmentsQuery
       .gte("scheduled_start", todayStart)
       .lt("scheduled_start", todayEnd),
     supabase
@@ -138,9 +142,7 @@ export async function getDashboardCounts(): Promise<DashboardCounts> {
       .gte("created_at", todayStart)
       .lt("created_at", todayEnd)
       .then((res) => res.count ?? 0),
-    supabase
-      .from("chairs")
-      .select("*", { count: "exact", head: true })
+    chairsQuery
       .eq("is_active", true)
       .then((res) => res.count ?? 0),
   ]);
@@ -183,6 +185,8 @@ export interface ScheduleRow {
   doctor_name: string;
   chair_id: string | null;
   chair_label: string | null;
+  branch_id: string;
+  branch_name: string | null;
   visit_type_id: string;
   visit_type_name: string;
   visit_type_color: string;
@@ -209,6 +213,8 @@ interface ScheduleQueryRow {
   patients: { full_name: string } | null;
   staff_profiles: { full_name: string } | null;
   chairs: { label: string } | null;
+  branch_id: string;
+  branches: { name: string } | null;
   visit_types: { name: string; color: string; price: number } | null;
 }
 
@@ -218,7 +224,8 @@ interface ScheduleQueryRow {
 // than duplicated, since it's now used by two query functions doing
 // structurally identical work.
 const APPOINTMENT_SCHEDULE_SELECT = `id, scheduled_start, scheduled_end, status, priority, is_emergency, patient_id, doctor_id,
-   chair_id, visit_type_id, chief_complaint, notes,
+   chair_id, visit_type_id, chief_complaint, notes, branch_id,
+   branches ( name ),
    patients ( full_name ),
    staff_profiles!appointments_doctor_id_fkey ( full_name ),
    chairs ( label ),
@@ -238,6 +245,8 @@ function mapScheduleRow(row: ScheduleQueryRow): ScheduleRow {
     doctor_name: row.staff_profiles?.full_name ?? "—",
     chair_id: row.chair_id,
     chair_label: row.chairs?.label ?? null,
+    branch_id: row.branch_id,
+    branch_name: row.branches?.name ?? null,
     visit_type_id: row.visit_type_id,
     visit_type_name: row.visit_types?.name ?? "—",
     visit_type_color: row.visit_types?.color ?? "#6366f1",
@@ -252,14 +261,15 @@ export async function getScheduleForRange(
   startIso: string,
   endIsoExclusive: string,
 ): Promise<ScheduleRow[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
+  const [supabase, branchId] = await Promise.all([createClient(), currentBranchId()]);
+  let query = supabase
     .from("appointments")
     .select(APPOINTMENT_SCHEDULE_SELECT)
     .gte("scheduled_start", startIso)
     .lt("scheduled_start", endIsoExclusive)
-    .is("deleted_at", null)
-    .order("scheduled_start", { ascending: true });
+    .is("deleted_at", null);
+  if (branchId) query = query.eq("branch_id", branchId);
+  const { data, error } = await query.order("scheduled_start", { ascending: true });
 
   if (error) {
     console.error("getScheduleForRange failed", error);
@@ -303,12 +313,12 @@ export interface RecentActivityRow {
 
 /** Most recent appointment status changes across the clinic, for the dashboard's "Recent Activity" feed. */
 export async function getRecentActivity(limit = 8): Promise<RecentActivityRow[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
+  const [supabase, branchId] = await Promise.all([createClient(), currentBranchId()]);
+  let query = supabase
     .from("appointment_status_history")
-    .select("id, appointment_id, from_status, to_status, created_at, appointments ( patients ( full_name ) )")
-    .order("created_at", { ascending: false })
-    .limit(limit);
+    .select("id, appointment_id, from_status, to_status, created_at, appointments!inner ( branch_id, patients ( full_name ) )");
+  if (branchId) query = query.eq("appointments.branch_id", branchId);
+  const { data, error } = await query.order("created_at", { ascending: false }).limit(limit);
 
   if (error) {
     console.error("getRecentActivity failed", error);
@@ -448,7 +458,7 @@ export async function listDoctorScheduleExceptions(doctorId: string): Promise<Do
  * expects — the one round trip the booking Server Actions need before
  * running the availability check.
  */
-export async function getDoctorScheduleInput(doctorId: string): Promise<DoctorScheduleInput> {
+export async function getDoctorScheduleInput(doctorId: string, branchId?: string | null): Promise<DoctorScheduleInput> {
   const [weeklyHours, vacations, exceptions] = await Promise.all([
     listDoctorWeeklyHours(doctorId),
     listDoctorVacations(doctorId),
@@ -456,7 +466,9 @@ export async function getDoctorScheduleInput(doctorId: string): Promise<DoctorSc
   ]);
 
   return {
-    weeklyHours: weeklyHours.map((row) => ({
+    // Hours set for another branch don't make the doctor available here;
+    // hours with no branch apply everywhere.
+    weeklyHours: weeklyHours.filter((row) => !branchId || !row.branch_id || row.branch_id === branchId).map((row) => ({
       dayOfWeek: row.day_of_week,
       startMinutes: row.start_minutes,
       endMinutes: row.end_minutes,

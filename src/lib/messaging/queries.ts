@@ -2,6 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/auth/session";
+import { currentBranchId } from "@/lib/branches/queries";
 import { APP_TIMEZONE } from "@/lib/time/app-timezone";
 import { reminderText, toWhatsAppNumber } from "@/lib/messaging/whatsapp";
 
@@ -39,8 +40,7 @@ interface AppointmentQueryRow {
  * logged, and the ready-made reminder text in Arabic and English.
  */
 export async function getReminderList(day: string): Promise<ReminderRow[]> {
-  const staff = await requireStaff();
-  const supabase = await createClient();
+  const [staff, supabase, branchId] = await Promise.all([requireStaff(), createClient(), currentBranchId()]);
   // The server runs in Cairo time (src/instrumentation.ts), so local midnight is the clinic's.
   const start = new Date(`${day}T00:00:00`);
   const end = new Date(start);
@@ -59,6 +59,7 @@ export async function getReminderList(day: string): Promise<ReminderRow[]> {
       .lt("scheduled_start", end.toISOString())
       .in("status", ["scheduled", "confirmed"])
       .is("deleted_at", null)
+      .match(branchId ? { branch_id: branchId } : {})
       .order("scheduled_start", { ascending: true }),
     supabase.from("clinics").select("name, phone, timezone").eq("id", staff.clinic_id ?? "").maybeSingle(),
   ]);

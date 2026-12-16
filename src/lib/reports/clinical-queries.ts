@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { currentBranchId } from "@/lib/branches/queries";
 import { rangeToTimestampBounds, type ReportDateRange } from "@/lib/reports/date-range";
 import {
   aggregateCountByDoctor,
@@ -219,6 +220,8 @@ export async function getCompletedAppointmentsByDoctor(range: ReportDateRange, d
     .lt("scheduled_start", endIsoExclusive);
 
   if (doctorId) query = query.eq("doctor_id", doctorId);
+  const branchId = await currentBranchId();
+  if (branchId) query = query.eq("branch_id", branchId);
 
   const { data, error } = await query;
 

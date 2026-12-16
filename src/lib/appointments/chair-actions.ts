@@ -3,6 +3,7 @@
 import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getBranchContext } from "@/lib/branches/queries";
 import { ensurePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { writeAuditLog } from "@/lib/audit/log";
@@ -38,7 +39,12 @@ export async function createChair(formData: FormData): Promise<ChairActionState>
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("chairs")
-    .insert({ label: parsed.data.label, clinic_id: staff.clinic_id })
+    .insert({
+      label: parsed.data.label,
+      clinic_id: staff.clinic_id,
+      // The branch being worked in (or the default one when viewing all branches).
+      branch_id: (await getBranchContext()).defaultForNew,
+    })
     .select()
     .single();
 

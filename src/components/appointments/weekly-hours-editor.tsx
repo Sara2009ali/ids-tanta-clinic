@@ -12,6 +12,7 @@ import { useTx } from "@/components/locale-provider";
 import { intlLocale } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/types";
 import { msg } from "@/lib/i18n/ui-text";
+import { useBranches } from "@/components/branches/branch-provider";
 
 const DAY_LABELS = [msg("Sunday"), msg("Monday"), msg("Tuesday"), msg("Wednesday"), msg("Thursday"), msg("Friday"), msg("Saturday")];
 
@@ -33,6 +34,8 @@ function DayColumn({
   const tx = useTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const { branches, currentId, multiBranch } = useBranches();
+  const branchName = (id: string | null) => (id ? (branches.find((b) => b.id === id)?.name ?? null) : null);
 
   function handleAdd(formData: FormData) {
     startTransition(async () => {
@@ -69,6 +72,9 @@ function DayColumn({
           >
             <span>
               {minutesToLabel(block.start_minutes, tx.locale)}–{minutesToLabel(block.end_minutes, tx.locale)}
+              {multiBranch && (
+                <span className="block text-[10px] text-muted-foreground">{branchName(block.branch_id) ?? tx("All branches")}</span>
+              )}
             </span>
             <button
               type="button"
@@ -87,6 +93,21 @@ function DayColumn({
         <input type="hidden" name="day_of_week" value={dayOfWeek} />
         <Input type="time" name="start_time" required className="h-7 text-xs" aria-label={tx("Start time")} />
         <Input type="time" name="end_time" required className="h-7 text-xs" aria-label={tx("End time")} />
+        {multiBranch && (
+          <select
+            name="branch_id"
+            defaultValue={currentId ?? ""}
+            aria-label={tx("Branch")}
+            className="h-7 rounded-md border border-input bg-transparent px-1 text-xs"
+          >
+            <option value="">{tx("All branches")}</option>
+            {branches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name}
+              </option>
+            ))}
+          </select>
+        )}
         <Button type="submit" size="sm" variant="outline" disabled={pending} className="h-7">
           {pending ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
           {tx("Add")}

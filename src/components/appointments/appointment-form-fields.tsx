@@ -22,8 +22,9 @@ import { DoctorSelect } from "@/components/patients/doctor-select";
 import { ChairSelect } from "@/components/appointments/chair-select";
 import { VisitTypeSelect } from "@/components/appointments/visit-type-select";
 import { PatientPicker, type SelectedPatient } from "@/components/appointments/patient-picker";
-import { useTranslation, useLocale } from "@/components/locale-provider";
+import { useTranslation, useLocale, useTx } from "@/components/locale-provider";
 import { intlLocale } from "@/lib/i18n/format";
+import { useBranches } from "@/components/branches/branch-provider";
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -42,6 +43,8 @@ export interface AppointmentFormFieldsProps {
   defaultPatient?: SelectedPatient | null;
   defaultDoctorId?: string;
   defaultChairId?: string | null;
+  /** Edit mode: the appointment's branch. Create mode uses the current/default branch. */
+  defaultBranchId?: string | null;
   defaultVisitTypeId?: string;
   /** YYYY-MM-DD. Omit for create mode's default (see defaultAppointmentSlot). */
   defaultScheduledDate?: string;
@@ -69,6 +72,7 @@ export function AppointmentFormFields({
   defaultPatient = null,
   defaultDoctorId,
   defaultChairId,
+  defaultBranchId,
   defaultVisitTypeId,
   defaultScheduledDate,
   defaultScheduledTime,
@@ -81,6 +85,12 @@ export function AppointmentFormFields({
   const { locale } = useLocale();
   const t = useTranslation().appointments.form;
   const [patient, setPatient] = useState<SelectedPatient | null>(defaultPatient);
+  const tx = useTx();
+  const { branches, defaultForNew, multiBranch } = useBranches();
+  const [branchId, setBranchId] = useState<string | null>(defaultBranchId ?? defaultForNew);
+  // Chairs belong to a branch: only offer the chosen branch's chairs.
+  const branchChairs = multiBranch && branchId ? chairs.filter((chair) => chair.branch_id === branchId) : chairs;
+  const chairDefault = branchChairs.some((chair) => chair.id === defaultChairId) ? defaultChairId : null;
 
   const initialSlot = useMemo(
     () =>
@@ -125,11 +135,38 @@ export function AppointmentFormFields({
         <FieldError message={fieldErrors.doctor_id} />
       </div>
 
+      {multiBranch && (
+        <div className="space-y-2">
+          <Label htmlFor="branch_id">
+            {tx("Branch")} <span aria-hidden="true">*</span>
+          </Label>
+          <Select
+            name="branch_id"
+            items={Object.fromEntries(branches.map((b) => [b.id, b.name]))}
+            value={branchId ?? undefined}
+            onValueChange={(value) => value && setBranchId(value)}
+          >
+            <SelectTrigger id="branch_id" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {branches.map((branch) => (
+                <SelectItem key={branch.id} value={branch.id}>
+                  {branch.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldError message={fieldErrors.branch_id} />
+        </div>
+      )}
+
       <div className="space-y-2">
         <Label htmlFor="chair_id">{t.chairLabel}</Label>
         <ChairSelect
-          chairs={chairs}
-          defaultValue={defaultChairId}
+          key={branchId ?? "all"}
+          chairs={branchChairs}
+          defaultValue={chairDefault}
           id="chair_id"
           name="chair_id"
           unassignedLabel={t.chairUnassigned}

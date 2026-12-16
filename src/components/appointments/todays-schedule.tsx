@@ -52,6 +52,9 @@ export function TodaysSchedule({
   /** The viewer's language, for times. */
   uiLocale: Locale;
 }) {
+  // Only worth naming the branch when the list mixes branches ("all branches" view).
+  const showBranch = new Set(rows.map((row) => row.branch_id)).size > 1;
+
   if (rows.length === 0) {
     return (
       <EmptyState icon={CalendarClock} title={emptyMessage} />
@@ -89,6 +92,7 @@ export function TodaysSchedule({
               <p className="truncate text-xs text-muted-foreground">
                 {doctorPrefix} {row.doctor_name} · {row.visit_type_name}
                 {row.chair_label ? ` · ${row.chair_label}` : ""}
+                {showBranch && row.branch_name ? ` · ${row.branch_name}` : ""}
               </p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">

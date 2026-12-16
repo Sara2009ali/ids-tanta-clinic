@@ -23,6 +23,8 @@ export const weeklyHoursBlockSchema = z
     day_of_week: z.coerce.number().int().min(0).max(6),
     start_time: timeString,
     end_time: timeString,
+    /** Empty = the doctor works these hours at any branch. */
+    branch_id: z.string().optional(),
   })
   .refine((values) => minutesFromTimeString(values.end_time) > minutesFromTimeString(values.start_time), {
     message: "End time must be after start time",
@@ -31,6 +33,7 @@ export const weeklyHoursBlockSchema = z
   .transform((values) => ({
     doctor_id: values.doctor_id,
     day_of_week: values.day_of_week,
+    branch_id: values.branch_id || null,
     start_minutes: minutesFromTimeString(values.start_time),
     end_minutes: minutesFromTimeString(values.end_time),
   }));
@@ -92,6 +95,7 @@ export function weeklyHoursBlockValuesFromFormData(formData: FormData) {
     day_of_week: str(formData, "day_of_week") ?? "",
     start_time: str(formData, "start_time") ?? "",
     end_time: str(formData, "end_time") ?? "",
+    branch_id: str(formData, "branch_id"),
   };
 }
 

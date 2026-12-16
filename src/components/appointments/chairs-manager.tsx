@@ -22,6 +22,7 @@ import {
 import { createChair, deleteChair, toggleChairActive, updateChair } from "@/lib/appointments/chair-actions";
 import type { ChairForManagement } from "@/lib/appointments/queries";
 import { useTx } from "@/components/locale-provider";
+import { useBranches } from "@/components/branches/branch-provider";
 
 function ChairRow({
   chair,
@@ -161,6 +162,7 @@ function ChairRow({
  */
 export function ChairsManager({ chairs }: { chairs: ChairForManagement[] }) {
   const tx = useTx();
+  const { branches, currentId, defaultForNew, multiBranch } = useBranches();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [newLabel, setNewLabel] = useState("");
@@ -196,8 +198,18 @@ export function ChairsManager({ chairs }: { chairs: ChairForManagement[] }) {
     });
   }
 
+  const branchNote = multiBranch && currentId
+    ? tx("Showing and adding chairs for: {branch}", {
+        branch: branches.find((b) => b.id === defaultForNew)?.name ?? "—",
+      })
+    : null;
+
   return (
     <div className="space-y-4">
+      {branchNote && <p className="text-sm text-muted-foreground">{branchNote}</p>}
+      {multiBranch && !currentId && (
+        <p className="text-xs text-muted-foreground">{tx("You're viewing all branches: the list shows every chair, and new chairs go to the default branch.")}</p>
+      )}
       <form action={handleCreate} className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label htmlFor="new_chair_label" className="text-xs">

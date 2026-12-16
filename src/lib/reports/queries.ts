@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { currentBranchId } from "@/lib/branches/queries";
 import { rangeToTimestampBounds, type ReportDateRange } from "@/lib/reports/date-range";
 import {
   aggregateProcedureRevenue,
@@ -37,12 +38,15 @@ export async function getRevenueTotal(range: ReportDateRange): Promise<number> {
   const supabase = await createClient();
   const { startIso, endIsoExclusive } = rangeToTimestampBounds(range);
 
-  const { data, error } = await supabase
+  const branchId = await currentBranchId();
+  let query = supabase
     .from("payments")
-    .select("amount, type")
+    .select("amount, type, invoices!inner ( branch_id )")
     .is("deleted_at", null)
     .gte("paid_at", startIso)
     .lt("paid_at", endIsoExclusive);
+  if (branchId) query = query.eq("invoices.branch_id", branchId);
+  const { data, error } = await query;
 
   if (error) {
     console.error("getRevenueTotal failed", error);
@@ -79,6 +83,7 @@ export async function getRevenueSeries(
     p_start: range.start,
     p_end: range.end,
     p_bucket: bucket,
+    p_branch_id: (await currentBranchId()) ?? undefined,
   });
 
   if (error) {
@@ -98,10 +103,12 @@ export async function getAppointmentCount(range: ReportDateRange): Promise<numbe
   const supabase = await createClient();
   const { startIso, endIsoExclusive } = rangeToTimestampBounds(range);
 
+  const branchId = await currentBranchId();
   const { count, error } = await supabase
     .from("appointments")
     .select("*", { count: "exact", head: true })
     .is("deleted_at", null)
+    .match(branchId ? { branch_id: branchId } : {})
     .gte("scheduled_start", startIso)
     .lt("scheduled_start", endIsoExclusive);
 
@@ -122,17 +129,20 @@ export async function getCancellationStats(range: ReportDateRange): Promise<Canc
   const supabase = await createClient();
   const { startIso, endIsoExclusive } = rangeToTimestampBounds(range);
 
+  const branchMatch = await currentBranchId().then((id) => (id ? { branch_id: id } : {}));
   const [totalRes, cancelledRes, noShowRes] = await Promise.all([
     supabase
       .from("appointments")
       .select("*", { count: "exact", head: true })
       .is("deleted_at", null)
+      .match(branchMatch)
       .gte("scheduled_start", startIso)
       .lt("scheduled_start", endIsoExclusive),
     supabase
       .from("appointments")
       .select("*", { count: "exact", head: true })
       .is("deleted_at", null)
+      .match(branchMatch)
       .eq("status", "cancelled")
       .gte("scheduled_start", startIso)
       .lt("scheduled_start", endIsoExclusive),
@@ -140,6 +150,7 @@ export async function getCancellationStats(range: ReportDateRange): Promise<Canc
       .from("appointments")
       .select("*", { count: "exact", head: true })
       .is("deleted_at", null)
+      .match(branchMatch)
       .eq("status", "no_show")
       .gte("scheduled_start", startIso)
       .lt("scheduled_start", endIsoExclusive),
@@ -166,7 +177,8 @@ export async function getCancellationHistory(range: ReportDateRange): Promise<Ca
 
   const { data, error } = await supabase
     .from("appointment_status_history")
-    .select("appointment_id, to_status, note, created_at")
+    .select("appointment_id, to_status, note, created_at, appointments!inner ( branch_id )")
+    .match(await currentBranchId().then((id) => (id ? { "appointments.branch_id": id } : {})))
     .in("to_status", ["cancelled", "no_show"])
     .gte("created_at", startIso)
     .lt("created_at", endIsoExclusive)
@@ -257,10 +269,12 @@ export async function getPatientRetentionSummary(range: ReportDateRange): Promis
   const supabase = await createClient();
   const { startIso, endIsoExclusive } = rangeToTimestampBounds(range);
 
+  const branchId = await currentBranchId();
   const { data: periodRows, error: periodError } = await supabase
     .from("appointments")
     .select("patient_id")
     .is("deleted_at", null)
+    .match(branchId ? { branch_id: branchId } : {})
     .gte("scheduled_start", startIso)
     .lt("scheduled_start", endIsoExclusive);
 
@@ -324,6 +338,7 @@ export async function getDoctorProduction(range: ReportDateRange): Promise<Docto
     .from("invoices")
     .select("total, appointments(doctor_id)")
     .is("deleted_at", null)
+    .match(await currentBranchId().then((id) => (id ? { branch_id: id } : {})))
     .gte("issued_date", range.start)
     .lte("issued_date", range.end);
 
@@ -347,7 +362,8 @@ export async function getDoctorCollections(range: ReportDateRange): Promise<Doct
 
   const { data: paymentRows, error: paymentError } = await supabase
     .from("payments")
-    .select("amount, invoice_id")
+    .select("amount, invoice_id, invoices!inner ( branch_id )")
+    .match(await currentBranchId().then((id) => (id ? { "invoices.branch_id": id } : {})))
     .is("deleted_at", null)
     .gte("paid_at", startIso)
     .lt("paid_at", endIsoExclusive);
@@ -428,7 +444,8 @@ export async function getProcedureRevenue(range: ReportDateRange): Promise<Proce
   // parent invoice.
   const { data, error } = await supabase
     .from("invoice_items")
-    .select("visit_type_id, line_total, invoices!inner(issued_date, deleted_at)")
+    .select("visit_type_id, line_total, invoices!inner(issued_date, deleted_at, branch_id)")
+    .match(await currentBranchId().then((id) => (id ? { "invoices.branch_id": id } : {})))
     .is("invoices.deleted_at", null)
     .gte("invoices.issued_date", range.start)
     .lte("invoices.issued_date", range.end);
@@ -456,7 +473,8 @@ export async function getPaymentMethodDistribution(range: ReportDateRange): Prom
 
   const { data, error } = await supabase
     .from("payments")
-    .select("amount, method")
+    .select("amount, method, invoices!inner ( branch_id )")
+    .match(await currentBranchId().then((id) => (id ? { "invoices.branch_id": id } : {})))
     .is("deleted_at", null)
     .gte("paid_at", startIso)
     .lt("paid_at", endIsoExclusive);
@@ -490,7 +508,8 @@ export async function getCashReconciliation(range: ReportDateRange): Promise<Cas
 
   const { data, error } = await supabase
     .from("payments")
-    .select("amount, type, method")
+    .select("amount, type, method, invoices!inner ( branch_id )")
+    .match(await currentBranchId().then((id) => (id ? { "invoices.branch_id": id } : {})))
     .is("deleted_at", null)
     .gte("paid_at", startIso)
     .lt("paid_at", endIsoExclusive);

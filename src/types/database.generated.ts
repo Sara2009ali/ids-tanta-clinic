@@ -71,6 +71,7 @@ export type Database = {
       }
       appointments: {
         Row: {
+          branch_id: string
           chair_id: string | null
           chief_complaint: string | null
           clinic_id: string
@@ -91,6 +92,7 @@ export type Database = {
           visit_type_id: string
         }
         Insert: {
+          branch_id?: string | null
           chair_id?: string | null
           chief_complaint?: string | null
           clinic_id: string
@@ -111,6 +113,7 @@ export type Database = {
           visit_type_id: string
         }
         Update: {
+          branch_id?: string | null
           chair_id?: string | null
           chief_complaint?: string | null
           clinic_id?: string
@@ -230,8 +233,45 @@ export type Database = {
           },
         ]
       }
+      branches: {
+        Row: {
+          address: string | null
+          clinic_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          is_default: boolean
+          name: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          clinic_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          clinic_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       chairs: {
         Row: {
+          branch_id: string
           clinic_id: string
           created_at: string
           id: string
@@ -240,6 +280,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          branch_id?: string | null
           clinic_id: string
           created_at?: string
           id?: string
@@ -248,6 +289,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          branch_id?: string | null
           clinic_id?: string
           created_at?: string
           id?: string
@@ -733,6 +775,7 @@ export type Database = {
       }
       doctor_weekly_hours: {
         Row: {
+          branch_id: string | null
           clinic_id: string
           created_at: string
           day_of_week: number
@@ -743,6 +786,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          branch_id?: string | null
           clinic_id: string
           created_at?: string
           day_of_week: number
@@ -753,6 +797,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          branch_id?: string | null
           clinic_id?: string
           created_at?: string
           day_of_week?: number
@@ -1239,6 +1284,7 @@ export type Database = {
       }
       invoices: {
         Row: {
+          branch_id: string
           appointment_id: string | null
           balance_due: number
           clinic_id: string
@@ -1260,6 +1306,7 @@ export type Database = {
           updated_by: string | null
         }
         Insert: {
+          branch_id?: string | null
           appointment_id?: string | null
           balance_due?: number
           clinic_id: string
@@ -1281,6 +1328,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          branch_id?: string | null
           appointment_id?: string | null
           balance_due?: number
           clinic_id?: string
@@ -3113,7 +3161,7 @@ export type Database = {
         Returns: undefined
       }
       report_revenue_series: {
-        Args: { p_bucket: string; p_end: string; p_start: string }
+        Args: { p_branch_id?: string; p_bucket: string; p_end: string; p_start: string }
         Returns: {
           bucket_start: string
           revenue: number

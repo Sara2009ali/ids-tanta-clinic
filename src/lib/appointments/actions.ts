@@ -13,6 +13,7 @@ import {
 } from "@/lib/appointments/schema";
 import { computeAvailabilityWindows, validateAppointment } from "@/lib/appointments/validation";
 import { getChairBookingsForDay, getDoctorBookingsForDay, getDoctorScheduleInput } from "@/lib/appointments/queries";
+import { getBranchContext } from "@/lib/branches/queries";
 import type { AppointmentStatus } from "@/types/domain";
 
 export interface AppointmentActionState {
@@ -23,11 +24,19 @@ export interface AppointmentActionState {
 }
 
 const EXCLUSION_VIOLATION = "23P01";
+const CHECK_VIOLATION = "23514";
 
 
-function appointmentRowFromValues(values: AppointmentFormValues, clinicId: string, scheduledEnd: string) {
+function appointmentRowFromValues(
+  values: AppointmentFormValues,
+  clinicId: string,
+  scheduledEnd: string,
+  branchId: string | null,
+) {
   return {
     clinic_id: clinicId,
+    // null lets the database put it in the clinic's default branch.
+    ...(branchId ? { branch_id: branchId } : {}),
     patient_id: values.patient_id,
     doctor_id: values.doctor_id,
     chair_id: values.chair_id ?? null,
@@ -44,12 +53,13 @@ function appointmentRowFromValues(values: AppointmentFormValues, clinicId: strin
 /** Runs Module 4's business-rule checks against same-day bookings before ever touching the database. */
 async function runConflictCheck(
   values: AppointmentFormValues,
+  branchId: string | null,
   excludeAppointmentId?: string,
 ): Promise<{ valid: true; scheduledEnd: string } | { valid: false; error: string }> {
   const [doctorBookings, chairBookings, doctorSchedule] = await Promise.all([
     getDoctorBookingsForDay(values.doctor_id, values.scheduled_start),
     values.chair_id ? getChairBookingsForDay(values.chair_id, values.scheduled_start) : Promise.resolve([]),
-    getDoctorScheduleInput(values.doctor_id),
+    getDoctorScheduleInput(values.doctor_id, branchId),
   ]);
 
   // null = doctor has no schedule configured at all -> validateAppointment
@@ -107,7 +117,8 @@ export async function createAppointment(formData: FormData): Promise<Appointment
   }
   const values = parsed.data;
 
-  const conflictCheck = await runConflictCheck(values);
+  const branchId = values.branch_id ?? (await getBranchContext()).defaultForNew;
+  const conflictCheck = await runConflictCheck(values, branchId);
   if (!conflictCheck.valid) {
     return { error: await tr(conflictCheck.error) };
   }
@@ -116,7 +127,7 @@ export async function createAppointment(formData: FormData): Promise<Appointment
   const { data: appointment, error } = await supabase
     .from("appointments")
     .insert({
-      ...appointmentRowFromValues(values, staff.clinic_id, conflictCheck.scheduledEnd),
+      ...appointmentRowFromValues(values, staff.clinic_id, conflictCheck.scheduledEnd, branchId),
       created_by: staff.id,
     })
     .select()
@@ -125,6 +136,9 @@ export async function createAppointment(formData: FormData): Promise<Appointment
   if (error || !appointment) {
     if (error?.code === EXCLUSION_VIOLATION) {
       return { error: await tr("This doctor or chair was just booked for that time by someone else. Please pick another slot.") };
+    }
+    if (error?.code === CHECK_VIOLATION) {
+      return { error: await tr("This chair is in another branch. Pick a chair from the appointment's branch.") };
     }
     console.error("createAppointment: insert failed", error);
     return { error: await tr("Couldn't save the appointment. Please try again.") };
@@ -162,16 +176,21 @@ export async function updateAppointment(
   }
   const values = parsed.data;
 
-  const conflictCheck = await runConflictCheck(values, appointmentId);
+  const supabase = await createClient();
+  let branchId = values.branch_id ?? null;
+  if (!branchId) {
+    const { data: current } = await supabase.from("appointments").select("branch_id").eq("id", appointmentId).maybeSingle();
+    branchId = current?.branch_id ?? null;
+  }
+  const conflictCheck = await runConflictCheck(values, branchId, appointmentId);
   if (!conflictCheck.valid) {
     return { error: await tr(conflictCheck.error) };
   }
 
-  const supabase = await createClient();
   const { error } = await supabase
     .from("appointments")
     .update({
-      ...appointmentRowFromValues(values, staff.clinic_id, conflictCheck.scheduledEnd),
+      ...appointmentRowFromValues(values, staff.clinic_id, conflictCheck.scheduledEnd, branchId),
       updated_by: staff.id,
     })
     .eq("id", appointmentId);
@@ -179,6 +198,9 @@ export async function updateAppointment(
   if (error) {
     if (error.code === EXCLUSION_VIOLATION) {
       return { error: await tr("This doctor or chair was just booked for that time by someone else. Please pick another slot.") };
+    }
+    if (error.code === CHECK_VIOLATION) {
+      return { error: await tr("This chair is in another branch. Pick a chair from the appointment's branch.") };
     }
     console.error("updateAppointment: update failed", error);
     return { error: await tr("Couldn't save the appointment. Please try again.") };

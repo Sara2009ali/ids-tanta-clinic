@@ -3,6 +3,7 @@
 import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getBranchContext } from "@/lib/branches/queries";
 import { ensurePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { writeAuditLog } from "@/lib/audit/log";
@@ -113,6 +114,8 @@ export async function createInvoice(formData: FormData): Promise<InvoiceActionSt
       clinic_id: staff.clinic_id,
       patient_id: values.patient_id,
       appointment_id: values.appointment_id ?? null,
+      // With an appointment the database uses the appointment's branch.
+      ...(values.appointment_id ? {} : { branch_id: (await getBranchContext()).defaultForNew }),
       tax_percent: values.tax_percent,
       notes: values.notes ?? null,
       created_by: staff.id,
