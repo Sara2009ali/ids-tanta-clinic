@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Armchair, CalendarClock } from "lucide-react";
+import { Armchair, CalendarClock, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppointmentFormSheet } from "@/components/appointments/appointment-form-sheet";
@@ -22,7 +22,7 @@ import { getScheduleForRange, listChairs, listVisitTypes } from "@/lib/appointme
 import { getTreatmentRecordsForAppointments } from "@/lib/treatments/queries";
 import { getInvoiceIdsByAppointmentId } from "@/lib/billing/queries";
 import { listDoctors, type DoctorOption } from "@/lib/patients/queries";
-import { getLocale, getDictionary } from "@/lib/i18n/server";
+import { getLocale, getDictionary, getTx } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
 import type { Dictionary } from "@/lib/i18n/types";
 import type { Chair, TreatmentRecord, VisitType } from "@/types/domain";
@@ -141,6 +141,7 @@ export default async function AppointmentsPage({
     getLocale(),
   ]);
   const dict = getDictionary(locale).appointments;
+  const tx = await getTx();
 
   const canCreateAppointment = hasPermission(permissions, PERMISSIONS.APPOINTMENTS_CREATE);
   const canManageSchedules = hasPermission(permissions, PERMISSIONS.SETTINGS_MANAGE);
@@ -153,6 +154,10 @@ export default async function AppointmentsPage({
           <p className="text-sm text-muted-foreground">{formatViewLabel(view, anchor, locale)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" render={<Link href="/appointments/reminders" />}>
+            <MessageCircle className="size-4" />
+            {tx("WhatsApp reminders")}
+          </Button>
           {canManageSchedules && (
             <Button variant="outline" render={<Link href="/appointments/doctor-schedule" />}>
               <CalendarClock className="size-4" />

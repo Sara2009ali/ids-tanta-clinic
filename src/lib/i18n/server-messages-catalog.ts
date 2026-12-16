@@ -10,6 +10,8 @@ export const AR_SERVER_MESSAGES: Record<string, string> = {
   "Invalid value": "قيمة غير صالحة",
   "Your account isn't assigned to a clinic yet.": "حسابك غير مرتبط بأي عيادة حتى الآن.",
   "Please fix the highlighted fields.": "من فضلك صحّح الحقول المحددة.",
+  "Couldn't save the reminder. Please try again.": "تعذّر حفظ التذكير. حاول مرة أخرى.",
+  "This patient doesn't agree to receive messages.": "هذا المريض لا يوافق على استلام الرسائل.",
   "Couldn't save the consent. Please try again.": "تعذّر حفظ الموافقة. حاول مرة أخرى.",
   "Type the patient number exactly to confirm.": "اكتب رقم المريض كما هو بالضبط للتأكيد.",
   "Couldn't erase the patient's data. Please try again.": "تعذّر مسح بيانات المريض. حاول مرة أخرى.",

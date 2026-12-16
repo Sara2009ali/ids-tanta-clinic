@@ -1843,6 +1843,47 @@ export type Database = {
           },
         ]
       }
+      patient_messages: {
+        Row: {
+          appointment_id: string | null
+          channel: string
+          clinic_id: string
+          id: string
+          kind: string
+          patient_id: string
+          sent_at: string
+          sent_by: string | null
+        }
+        Insert: {
+          appointment_id?: string | null
+          channel: string
+          clinic_id: string
+          id?: string
+          kind: string
+          patient_id: string
+          sent_at?: string
+          sent_by?: string | null
+        }
+        Update: {
+          appointment_id?: string | null
+          channel?: string
+          clinic_id?: string
+          id?: string
+          kind?: string
+          patient_id?: string
+          sent_at?: string
+          sent_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_messages_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_tooth_events: {
         Row: {
           appointment_id: string | null
