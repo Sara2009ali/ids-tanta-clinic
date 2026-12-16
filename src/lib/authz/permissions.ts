@@ -19,6 +19,7 @@ export const PERMISSIONS = {
   PATIENTS_CREATE: "patients.create",
   PATIENTS_EDIT: "patients.edit",
   PATIENTS_DELETE: "patients.delete",
+  PATIENTS_PRIVACY: "patients.privacy",
 
   APPOINTMENTS_VIEW: "appointments.view",
   APPOINTMENTS_CREATE: "appointments.create",

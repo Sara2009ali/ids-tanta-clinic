@@ -1,21 +1,5 @@
 import Link from "next/link";
-import {
-  Archive,
-  ArchiveRestore,
-  CalendarDays,
-  FileMinus,
-  FilePlus,
-  MapPin,
-  Pencil,
-  PlusCircle,
-  Receipt,
-  RotateCcw,
-  Stethoscope,
-  Trash2,
-  TriangleAlert,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { Archive, ArchiveRestore, CalendarDays, FileMinus, FilePlus, MapPin, Pencil, PlusCircle, Receipt, RotateCcw, Stethoscope, Trash2, TriangleAlert, Wallet, type LucideIcon, ShieldCheck, Download, Eraser } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { InvoiceStatusBadge } from "@/components/billing/invoice-status-badge";
@@ -85,6 +69,10 @@ export function humanizeAuditAction(action: string, tx: Tx): string {
     "patient.deleted": msg("Patient deleted"),
     "patient.file_uploaded": msg("File uploaded"),
     "patient.file_deleted": msg("File removed"),
+    "patient.consent_recorded": msg("Consent recorded"),
+    "patient.exported": msg("Patient data downloaded"),
+    "patient.erased": msg("Personal data erased"),
+    "patient.imported": msg("Patients imported"),
   };
   return labels[action] ? tx(labels[action]) : action;
 }
@@ -97,6 +85,9 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   "patient.deleted": Trash2,
   "patient.file_uploaded": FilePlus,
   "patient.file_deleted": FileMinus,
+  "patient.consent_recorded": ShieldCheck,
+  "patient.exported": Download,
+  "patient.erased": Eraser,
 };
 
 interface TimelineEntry {

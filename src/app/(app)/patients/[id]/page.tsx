@@ -25,6 +25,8 @@ import { TreatmentPlansList, planTitle } from "@/components/treatment-plans/trea
 import { PatientRecallsList } from "@/components/recalls/patient-recalls-list";
 import { TodaysSchedule } from "@/components/appointments/todays-schedule";
 import { DentalChart } from "@/components/dental-chart/dental-chart";
+import { PatientPrivacyPanel } from "@/components/patients/patient-privacy-panel";
+import { getPatientConsents } from "@/lib/privacy/queries";
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { getPatientPayments, searchInvoices } from "@/lib/billing/queries";
@@ -41,7 +43,7 @@ import {
   getToothEventsForPatient,
   type DentalChartToothSummary,
 } from "@/lib/dental-chart/queries";
-import { getLocale, getDictionary } from "@/lib/i18n/server";
+import { getLocale, getDictionary, getTx } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 import type { PatientFileType, PatientToothEvent, TreatmentRecord } from "@/types/domain";
@@ -90,6 +92,7 @@ function formatDateTimeLabel(iso: string, locale: Locale): string {
 // three keys are gone. "invoices"/"payments" merged into one "billing" tab.
 const PATIENT_PROFILE_TABS = new Set([
   "overview",
+  "privacy",
   "dental-chart",
   "treatment-plans",
   "procedures-performed",
@@ -126,10 +129,12 @@ export default async function PatientProfilePage({
   // one Promise.all (instead of getPatientById() then a separate
   // Promise.all for doctors+permissions) removes one full network
   // round-trip stage from every profile load.
-  const [result, doctors, permissions] = await Promise.all([
+  const [result, doctors, permissions, consents, tx] = await Promise.all([
     getPatientById(id),
     listDoctors(),
     getCurrentPermissions(),
+    getPatientConsents(id),
+    getTx(),
   ]);
 
   if (!result) {
@@ -288,7 +293,7 @@ export default async function PatientProfilePage({
         email={patient.email}
         alerts={alerts}
         actions={
-          <PatientHeaderActions
+          patient.erased_at ? undefined : <PatientHeaderActions
             patientId={patient.id}
             status={patient.status}
             permissions={permissions}
@@ -313,6 +318,7 @@ export default async function PatientProfilePage({
           {canViewAppointments && <TabsTrigger value="appointments">{t.tabs.appointments}</TabsTrigger>}
           {canViewBilling && <TabsTrigger value="billing">{t.tabs.billing}</TabsTrigger>}
           <TabsTrigger value="files">{t.tabs.files}</TabsTrigger>
+          <TabsTrigger value="privacy">{tx("Privacy")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-5 pt-6">
@@ -591,6 +597,16 @@ export default async function PatientProfilePage({
             </div>
           </TabsContent>
         )}
+        <TabsContent value="privacy" className="pt-6">
+          <PatientPrivacyPanel
+            patientId={patient.id}
+            patientNumber={patient.patient_number}
+            erasedAt={patient.erased_at}
+            history={consents}
+            canRecord={hasPermission(permissions, PERMISSIONS.PATIENTS_EDIT)}
+            canManage={hasPermission(permissions, PERMISSIONS.PATIENTS_PRIVACY)}
+          />
+        </TabsContent>
       </Tabs>
     </div>
   );

@@ -1637,6 +1637,53 @@ export type Database = {
           },
         ]
       }
+      patient_consents: {
+        Row: {
+          clinic_id: string
+          given_by: string
+          granted: boolean
+          id: string
+          kind: string
+          method: string
+          note: string | null
+          patient_id: string
+          recorded_at: string
+          recorded_by: string | null
+        }
+        Insert: {
+          clinic_id: string
+          given_by?: string
+          granted: boolean
+          id?: string
+          kind: string
+          method: string
+          note?: string | null
+          patient_id: string
+          recorded_at?: string
+          recorded_by?: string | null
+        }
+        Update: {
+          clinic_id?: string
+          given_by?: string
+          granted?: boolean
+          id?: string
+          kind?: string
+          method?: string
+          note?: string | null
+          patient_id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_consents_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_files: {
         Row: {
           clinic_id: string
@@ -1959,6 +2006,8 @@ export type Database = {
           email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
+          erased_at: string | null
+          erased_by: string | null
           first_name: string
           full_name: string | null
           gender: string | null
@@ -1990,6 +2039,8 @@ export type Database = {
           email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
+          erased_at?: string | null
+          erased_by?: string | null
           first_name?: string
           full_name?: string | null
           gender?: string | null
@@ -2021,6 +2072,8 @@ export type Database = {
           email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
+          erased_at?: string | null
+          erased_by?: string | null
           first_name?: string
           full_name?: string | null
           gender?: string | null
@@ -2978,6 +3031,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      erase_patient: {
+        Args: { p_patient_id: string }
+        Returns: string[]
+      }
       claim_scheduler_run: {
         Args: { p_stale_after_seconds?: number }
         Returns: string
