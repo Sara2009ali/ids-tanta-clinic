@@ -311,7 +311,7 @@ export default async function PatientProfilePage({
       />
 
       <Tabs defaultValue={initialTab} className="animate-in fade-in slide-in-from-bottom-1 duration-500">
-        <TabsList className="h-auto w-full flex-nowrap justify-start overflow-x-auto [&>[data-slot=tabs-trigger]]:shrink-0 sm:w-fit sm:flex-wrap sm:justify-center">
+        <TabsList className="w-full flex-nowrap justify-start overflow-x-auto group-data-horizontal/tabs:h-auto [&>[data-slot=tabs-trigger]]:shrink-0 sm:w-fit sm:flex-wrap sm:justify-center">
           <TabsTrigger value="overview">{t.tabs.overview}</TabsTrigger>
           {canViewClinical && <TabsTrigger value="dental-chart">{t.tabs.dentalChart}</TabsTrigger>}
           {canViewClinical && <TabsTrigger value="treatment-plans">{t.tabs.treatmentPlans}</TabsTrigger>}
