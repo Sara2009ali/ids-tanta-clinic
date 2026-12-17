@@ -142,7 +142,12 @@ export function PatientsTable({
                   </div>
                   <p className="truncate text-xs text-muted-foreground">
                     {patient.patient_number}
-                    {patient.phone ? ` · ${patient.phone}` : ""}
+                    {patient.phone && (
+                      <>
+                        {" · "}
+                        <span dir="ltr">{patient.phone}</span>
+                      </>
+                    )}
                     {doctorName ? ` · ${t.doctorPrefix} ${doctorName}` : ""}
                   </p>
                 </div>
@@ -213,7 +218,9 @@ export function PatientsTable({
                     </div>
                   </Link>
                 </TableCell>
-                <TableCell className="text-muted-foreground">{patient.phone || "—"}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {patient.phone ? <span dir="ltr">{patient.phone}</span> : "—"}
+                </TableCell>
                 <TableCell className="text-muted-foreground">{patient.gender ? <EnumLabel kind="gender" value={patient.gender} /> : "—"}</TableCell>
                 <TableCell className="text-muted-foreground">{doctorName ?? "—"}</TableCell>
                 <TableCell className="text-muted-foreground">
