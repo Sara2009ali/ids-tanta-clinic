@@ -8,7 +8,7 @@ import { searchInvoices } from "@/lib/billing/queries";
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import type { InvoiceStatus } from "@/types/domain";
-import { typography } from "@/lib/typography";
+import { PageHeader } from "@/components/layout/page-header";
 import { listVisitTypes } from "@/lib/appointments/queries";
 import { getTx } from "@/lib/i18n/server";
 
@@ -56,15 +56,11 @@ export default async function InvoicesPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className={typography.pageTitle}>{tx("Invoices")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {tx(totalCount === 1 ? "{count} invoice" : "{count} invoices", { count: totalCount })}
-          </p>
-        </div>
-        {canCreate && <InvoiceFormSheet visitTypes={visitTypes} />}
-      </div>
+      <PageHeader
+        eyebrow={tx(totalCount === 1 ? "{count} invoice" : "{count} invoices", { count: totalCount })}
+        title={tx("Invoices")}
+        actions={canCreate ? <InvoiceFormSheet visitTypes={visitTypes} /> : undefined}
+      />
 
       <InvoicesFilters value={filterValue} />
 

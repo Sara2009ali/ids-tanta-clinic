@@ -6,6 +6,7 @@ import { intlLocale } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/types";
 import { msg } from "@/lib/i18n/ui-text";
 import { formatAuditChanges } from "@/lib/audit/format-changes";
+import { royalFrame } from "@/lib/interactive-styles";
 
 const ACTION_LABELS: Record<string, string> = {
   "invoice.created": msg("Invoice created"),
@@ -41,7 +42,7 @@ export async function InvoiceAuditHistory({ auditEntries }: { auditEntries: Audi
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
+    <div className={royalFrame}>
       <Table>
         <TableHeader>
           <TableRow>

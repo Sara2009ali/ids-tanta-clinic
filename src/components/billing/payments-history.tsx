@@ -25,6 +25,7 @@ import { EnumLabel } from "@/components/enum-label";
 import { useTx } from "@/components/locale-provider";
 import { intlLocale } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/types";
+import { royalFrame } from "@/lib/interactive-styles";
 
 function formatTimestamp(iso: string, locale: Locale): string {
   return new Date(iso).toLocaleString(intlLocale(locale), {
@@ -71,7 +72,7 @@ export function PaymentsHistory({
 
   return (
     <>
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className={royalFrame}>
         <Table>
           <TableHeader>
             <TableRow>

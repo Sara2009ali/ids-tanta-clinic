@@ -39,6 +39,7 @@ import {
   type ConsentMethod,
   type ConsentRecord,
 } from "@/lib/privacy/consents";
+import { royalFrame } from "@/lib/interactive-styles";
 
 export function PatientPrivacyPanel({
   patientId,
@@ -118,7 +119,7 @@ export function PatientPrivacyPanel({
       {history.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium">{tx("Consent history")}</p>
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className={royalFrame}>
             <Table>
               <TableHeader>
                 <TableRow>

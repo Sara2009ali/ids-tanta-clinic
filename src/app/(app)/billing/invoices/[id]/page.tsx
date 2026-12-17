@@ -6,7 +6,6 @@ import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
 import { listVisitTypes } from "@/lib/appointments/queries";
-import { formatCurrency } from "@/lib/billing/format";
 import { InvoiceStatusBadge } from "@/components/billing/invoice-status-badge";
 import { InvoiceDetailActions } from "@/components/billing/invoice-detail-actions";
 import { InvoiceItemsSummary } from "@/components/billing/invoice-items-summary";
@@ -14,7 +13,9 @@ import { PaymentsHistory } from "@/components/billing/payments-history";
 import { InvoiceAuditHistory } from "@/components/billing/invoice-audit-history";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { typography } from "@/lib/typography";
+import { KhatamStar } from "@/components/brand/ornament";
+import { MonogramAvatar } from "@/components/brand/monogram";
+import { InvoiceReceipt } from "@/components/billing/invoice-receipt";
 import { getTx } from "@/lib/i18n/server";
 import { intlLocale } from "@/lib/i18n/format";
 
@@ -47,18 +48,30 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
         ]}
       />
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className={typography.pageTitle}>{invoice.invoice_number}</h1>
+      <div className="royal-rise flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-gold-text">
+            <KhatamStar className="size-3.5" />
+            {tx("Invoice")}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-heading text-3xl font-medium tracking-tight sm:text-4xl">
+              <span dir="ltr">{invoice.invoice_number}</span>
+            </h1>
             <InvoiceStatusBadge status={invoice.status} />
           </div>
-          <p className="text-sm text-muted-foreground">
-            <Link href={`/patients/${invoice.patient_id}`} className="hover:underline">
-              {invoice.patient_name}
-            </Link>
-            {invoice.patient_number ? ` · #${invoice.patient_number}` : ""}
-          </p>
+          <Link
+            href={`/patients/${invoice.patient_id}`}
+            className="group inline-flex items-center gap-2.5 text-sm"
+          >
+            <MonogramAvatar name={invoice.patient_name} className="size-7 text-[11px]" />
+            <span className="font-medium group-hover:underline">{invoice.patient_name}</span>
+            {invoice.patient_number && (
+              <span dir="ltr" className="font-mono text-xs text-muted-foreground">
+                #{invoice.patient_number}
+              </span>
+            )}
+          </Link>
           <p className="text-sm text-muted-foreground">
             {tx("Issued")}{" "}{new Date(invoice.issued_date).toLocaleDateString(intlLocale(tx.locale))}
             {invoice.appointment_scheduled_start
@@ -69,20 +82,12 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
         <InvoiceDetailActions invoice={invoice} permissions={permissions} visitTypes={visitTypes} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-border p-4">
-          <p className="text-xs text-muted-foreground">{tx("Total")}</p>
-          <p className="text-lg font-semibold tabular-nums">{formatCurrency(Number(invoice.total))}</p>
-        </div>
-        <div className="rounded-xl border border-border p-4">
-          <p className="text-xs text-muted-foreground">{tx("Paid")}</p>
-          <p className="text-lg font-semibold tabular-nums">{formatCurrency(Number(invoice.paid_amount))}</p>
-        </div>
-        <div className="rounded-xl border border-border p-4">
-          <p className="text-xs text-muted-foreground">{tx("Balance Due")}</p>
-          <p className="text-lg font-semibold tabular-nums">{formatCurrency(Number(invoice.balance_due))}</p>
-        </div>
-      </div>
+      <InvoiceReceipt
+        total={Number(invoice.total)}
+        paid={Number(invoice.paid_amount)}
+        balance={Number(invoice.balance_due)}
+        status={invoice.status}
+      />
 
       <Tabs defaultValue="items">
         <TabsList>

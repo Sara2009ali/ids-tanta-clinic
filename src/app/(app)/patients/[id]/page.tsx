@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Stethoscope } from "lucide-react";
+import { BellRing, CalendarClock, ClipboardList, History, ShieldAlert, Stethoscope, Wallet } from "lucide-react";
+import { KhatamStar } from "@/components/brand/ornament";
 import { getPatientById, listDoctors } from "@/lib/patients/queries";
 import { getPatientFileUrls } from "@/lib/patients/storage";
 import { calculateAge, MEDICAL_FLAG_KEYS } from "@/lib/patients/utils";
@@ -230,6 +231,7 @@ export default async function PatientProfilePage({
       label: t.summaryRail.lastVisit,
       value: patient.last_visit_at ? formatDateLabel(patient.last_visit_at, locale) : t.summaryRail.noVisitsYet,
       href: "?tab=timeline",
+      icon: History,
     },
     ...(canViewAppointments
       ? [
@@ -237,6 +239,7 @@ export default async function PatientProfilePage({
             label: t.summaryRail.nextAppointment,
             value: nextAppointment ? formatDateTimeLabel(nextAppointment.scheduled_start, locale) : t.summaryRail.noneScheduled,
             href: "?tab=appointments",
+            icon: CalendarClock,
           } satisfies SummaryRailItem,
         ]
       : []),
@@ -244,10 +247,11 @@ export default async function PatientProfilePage({
       ? [
           {
             label: t.summaryRail.activeTreatment,
-            value: activeTreatmentPlan
-              ? `${planTitle(activeTreatmentPlan, locale)} · ${activeTreatmentPlan.completedPercent}%`
-              : t.summaryRail.noActiveTreatment,
+            // The ring beside it carries the percentage.
+            value: activeTreatmentPlan ? planTitle(activeTreatmentPlan, locale) : t.summaryRail.noActiveTreatment,
+            progress: activeTreatmentPlan?.completedPercent,
             href: "?tab=treatment-plans",
+            icon: ClipboardList,
           } satisfies SummaryRailItem,
           {
             label: t.summaryRail.nextRecall,
@@ -256,6 +260,7 @@ export default async function PatientProfilePage({
               : t.summaryRail.noneDue,
             tone: nextRecall && isRecallOverdue(nextRecall) ? ("warning" as const) : undefined,
             href: "?tab=recalls",
+            icon: BellRing,
           } satisfies SummaryRailItem,
         ]
       : []),
@@ -266,6 +271,7 @@ export default async function PatientProfilePage({
             value: formatCurrency(outstandingBalance),
             tone: outstandingBalance > 0 ? ("warning" as const) : ("success" as const),
             href: "?tab=billing",
+            icon: Wallet,
           } satisfies SummaryRailItem,
         ]
       : []),
@@ -273,6 +279,7 @@ export default async function PatientProfilePage({
       label: t.summaryRail.medicalAlerts,
       value: alerts.length > 0 ? `${alerts.length} ${t.summaryRail.activeSuffix}` : t.summaryRail.none,
       tone: alerts.length > 0 ? ("warning" as const) : undefined,
+      icon: ShieldAlert,
     },
   ];
 
@@ -323,8 +330,8 @@ export default async function PatientProfilePage({
 
         <TabsContent value="overview" className="space-y-5 pt-6">
           <div>
-            <p className={cn(typography.eyebrow, "mb-3")}>{t.overview.personal}</p>
-            <dl className="grid gap-x-6 gap-y-5 rounded-xl border border-border p-5 sm:grid-cols-2 lg:grid-cols-3">
+            <SectionLabel>{t.overview.personal}</SectionLabel>
+            <dl className="grid gap-x-6 gap-y-5 rounded-2xl bg-card p-5 shadow-elevation-low ring-1 ring-border sm:grid-cols-2 lg:grid-cols-3">
               <InfoField label={t.overview.dateOfBirth} value={patient.date_of_birth} />
               <InfoField label={t.overview.address} value={patient.address} />
               <InfoField label={t.overview.nationalId} value={patient.national_id} />
@@ -343,8 +350,8 @@ export default async function PatientProfilePage({
           </div>
 
           <div>
-            <p className={cn(typography.eyebrow, "mb-3")}>{t.overview.insuranceReferral}</p>
-            <dl className="grid gap-x-6 gap-y-5 rounded-xl border border-border p-5 sm:grid-cols-2 lg:grid-cols-3">
+            <SectionLabel>{t.overview.insuranceReferral}</SectionLabel>
+            <dl className="grid gap-x-6 gap-y-5 rounded-2xl bg-card p-5 shadow-elevation-low ring-1 ring-border sm:grid-cols-2 lg:grid-cols-3">
               <InfoField label={t.overview.referralSource} value={patient.referral_source} />
               <InfoField label={t.overview.priceList} value={priceList && !priceList.is_default ? priceList.name : t.overview.defaultPriceList} />
               <InfoField label={t.overview.insuranceProvider} value={patient.insurance_provider} />
@@ -371,11 +378,11 @@ export default async function PatientProfilePage({
           {canViewClinical && (
             <>
               <div>
-                <p className={cn(typography.eyebrow, "mb-3")}>{t.overview.medicalHistory}</p>
+                <SectionLabel>{t.overview.medicalHistory}</SectionLabel>
                 {clinicalInfo ? (
-                  <div className="space-y-4 rounded-xl border border-border p-5">
+                  <div className="space-y-4 rounded-2xl bg-card p-5 shadow-elevation-low ring-1 ring-border">
                     <div className="grid gap-4 sm:grid-cols-3">
-                      <ListField label={t.overview.allergies} items={clinicalInfo.allergies} noneLabel={t.overview.noneRecorded} />
+                      <ListField label={t.overview.allergies} items={clinicalInfo.allergies} noneLabel={t.overview.noneRecorded} tone="warning" />
                       <ListField
                         label={t.overview.currentMedications}
                         items={clinicalInfo.current_medications}
@@ -417,8 +424,8 @@ export default async function PatientProfilePage({
               </div>
 
               <div>
-                <p className={cn(typography.eyebrow, "mb-3")}>{t.overview.dentalHistory}</p>
-                <dl className="grid gap-x-6 gap-y-5 rounded-xl border border-border p-5 sm:grid-cols-2">
+                <SectionLabel>{t.overview.dentalHistory}</SectionLabel>
+                <dl className="grid gap-x-6 gap-y-5 rounded-2xl bg-card p-5 shadow-elevation-low ring-1 ring-border sm:grid-cols-2">
                   <InfoField label={t.overview.chiefComplaint} value={clinicalInfo?.chief_complaint} />
                   <InfoField label={t.overview.preferredDentist} value={preferredDentist?.full_name} />
                   <InfoField label={t.overview.dentalHistoryNotes} value={clinicalInfo?.dental_history} />
@@ -433,18 +440,20 @@ export default async function PatientProfilePage({
               {treatmentRecords.length > 0 && (
                 <div>
                   <div className="mb-3 flex items-center justify-between">
-                    <p className={typography.eyebrow}>{t.overview.recentActivity}</p>
+                    <SectionLabel className="mb-0">{t.overview.recentActivity}</SectionLabel>
                     <Link href="?tab=procedures-performed" scroll={false} className="text-xs text-muted-foreground hover:text-foreground hover:underline">
                       {t.overview.viewAllProcedures}
                     </Link>
                   </div>
-                  <div className="divide-y divide-border rounded-xl border border-border">
+                  <div className="divide-y divide-border/70 overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
                     {treatmentRecords.slice(0, 3).map((record) => {
                       const procedureName = visitTypes.find((v) => v.id === record.visit_type_id)?.name ?? "—";
                       const doctorName = doctors.find((d) => d.id === record.doctor_id)?.full_name ?? "—";
                       return (
                         <div key={record.id} className="flex items-center gap-3 p-3.5">
-                          <Stethoscope className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/8 text-primary ring-1 ring-gold/35">
+                            <Stethoscope className="size-3.5" aria-hidden="true" />
+                          </span>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">{procedureName}</p>
                             <p className="truncate text-xs text-muted-foreground">{t.overview.doctorPrefix} {doctorName}</p>
@@ -478,7 +487,7 @@ export default async function PatientProfilePage({
               folded in here instead of a dedicated "Audit History" tab so
               the chronological layer stays one tab, not two. */}
           <div>
-            <p className={cn(typography.eyebrow, "mb-3")}>{t.auditTrailHeading}</p>
+            <SectionLabel>{t.auditTrailHeading}</SectionLabel>
             <PatientAuditHistory auditEntries={auditEntries} />
           </div>
         </TabsContent>
@@ -576,7 +585,7 @@ export default async function PatientProfilePage({
           <TabsContent value="billing" className="space-y-8 pt-6">
             <div>
               <div className="mb-3 flex items-center justify-between">
-                <p className={typography.eyebrow}>{t.billingSection.invoices}</p>
+                <SectionLabel className="mb-0">{t.billingSection.invoices}</SectionLabel>
                 {canEditBilling && (
                   <InvoiceFormSheet
                     initialPatient={{ id: patient.id, full_name: patient.full_name ?? "" }}
@@ -592,7 +601,7 @@ export default async function PatientProfilePage({
             </div>
 
             <div>
-              <p className={cn(typography.eyebrow, "mb-3")}>{t.billingSection.payments}</p>
+              <SectionLabel>{t.billingSection.payments}</SectionLabel>
               <PatientPaymentsHistory payments={patientPayments} />
             </div>
           </TabsContent>
@@ -616,19 +625,29 @@ function InfoField({ label, value }: { label: string; value: string | null | und
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5">{value || "—"}</dd>
+      <dd className={cn("mt-0.5", !value && "text-muted-foreground/60")}>{value || "—"}</dd>
     </div>
   );
 }
 
-function ListField({ label, items, noneLabel }: { label: string; items: string[]; noneLabel: string }) {
+function ListField({
+  label,
+  items,
+  noneLabel,
+  tone,
+}: {
+  label: string;
+  items: string[];
+  noneLabel: string;
+  tone?: "warning";
+}) {
   return (
     <div>
       <p className="mb-2 text-xs text-muted-foreground">{label}</p>
       {items.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {items.map((item) => (
-            <Badge key={item} variant="outline">
+            <Badge key={item} variant={tone === "warning" ? "warning" : "outline"}>
               {item}
             </Badge>
           ))}
@@ -637,6 +656,16 @@ function ListField({ label, items, noneLabel }: { label: string; items: string[]
         <p className="text-sm text-muted-foreground">{noneLabel}</p>
       )}
     </div>
+  );
+}
+
+/** A gold section eyebrow with the khatam star. */
+function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <p className={cn("mb-3 flex items-center gap-1.5 text-xs font-medium tracking-wide text-gold-text uppercase", className)}>
+      <KhatamStar className="size-3" />
+      {children}
+    </p>
   );
 }
 

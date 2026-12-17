@@ -3,6 +3,7 @@ import { formatCurrency } from "@/lib/billing/format";
 import { aggregateInvoiceInsurance } from "@/lib/insurance/calculations";
 import type { InvoiceItem } from "@/types/domain";
 import { getTx } from "@/lib/i18n/server";
+import { royalFrame } from "@/lib/interactive-styles";
 
 export async function InvoiceItemsSummary({
   items,
@@ -30,7 +31,7 @@ export async function InvoiceItemsSummary({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className={royalFrame}>
         <Table>
           <TableHeader>
             <TableRow>

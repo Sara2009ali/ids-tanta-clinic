@@ -6,6 +6,9 @@ import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InvoiceStatusBadge } from "@/components/billing/invoice-status-badge";
+import { PaidBar, paidShare } from "@/components/billing/paid-bar";
+import { MonogramAvatar } from "@/components/brand/monogram";
+import { royalFrame } from "@/lib/interactive-styles";
 import { formatCurrency } from "@/lib/billing/format";
 import type { InvoiceListRow } from "@/lib/billing/queries";
 import { useTx } from "@/components/locale-provider";
@@ -40,7 +43,7 @@ function SortableHead({
       <button
         type="button"
         onClick={() => onSort(column)}
-        className={`inline-flex items-center gap-1 hover:text-foreground ${isActive ? "text-foreground" : "text-muted-foreground"}`}
+        className={`inline-flex items-center gap-1 tracking-wide uppercase hover:text-foreground ${isActive ? "text-foreground" : "text-muted-foreground"}`}
       >
         {label}
         {isActive ? (
@@ -98,7 +101,7 @@ export function InvoicesTable({ rows, hasFilters }: { rows: InvoiceListRow[]; ha
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
+    <div className={royalFrame}>
       <Table>
         <TableHeader>
           <TableRow>
@@ -111,24 +114,39 @@ export function InvoicesTable({ rows, hasFilters }: { rows: InvoiceListRow[]; ha
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sortedRows.map((row) => (
-            <TableRow key={row.id}>
-              <TableCell className="font-medium">
-                <Link href={`/billing/invoices/${row.id}`} className="hover:underline">
-                  {row.invoice_number}
-                </Link>
-              </TableCell>
-              <TableCell>{row.patient_name}</TableCell>
-              <TableCell className="text-muted-foreground">
-                {new Date(row.issued_date).toLocaleDateString(intlLocale(tx.locale))}
-              </TableCell>
-              <TableCell>
-                <InvoiceStatusBadge status={row.status} />
-              </TableCell>
-              <TableCell className="text-end tabular-nums">{formatCurrency(row.total)}</TableCell>
-              <TableCell className="text-end tabular-nums">{formatCurrency(row.balance_due)}</TableCell>
-            </TableRow>
-          ))}
+          {sortedRows.map((row) => {
+            const share = paidShare(Number(row.paid_amount), Number(row.total), row.status);
+            return (
+              <TableRow key={row.id}>
+                <TableCell>
+                  <Link
+                    href={`/billing/invoices/${row.id}`}
+                    dir="ltr"
+                    className="font-mono text-[13px] font-medium text-gold-text hover:underline"
+                  >
+                    {row.invoice_number}
+                  </Link>
+                </TableCell>
+                <TableCell>
+                  <span className="flex items-center gap-2.5">
+                    <MonogramAvatar name={row.patient_name} className="size-7 text-[11px]" />
+                    <span className="truncate">{row.patient_name}</span>
+                  </span>
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {new Date(row.issued_date).toLocaleDateString(intlLocale(tx.locale))}
+                </TableCell>
+                <TableCell>
+                  <InvoiceStatusBadge status={row.status} />
+                </TableCell>
+                <TableCell className="font-heading text-end text-[15px] tabular-nums">{formatCurrency(row.total)}</TableCell>
+                <TableCell className="text-end tabular-nums">
+                  {formatCurrency(row.balance_due)}
+                  <PaidBar share={share} className="ms-auto mt-1 w-20" />
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>

@@ -14,3 +14,6 @@ export const cardHoverLift =
 /** Full surface + hover treatment for a clickable row that isn't rendered through the <Card> component (e.g. a <Link> wrapping a list item). */
 export const interactiveRowCard =
   "flex items-center gap-3 rounded-xl bg-card p-3 ring-1 ring-foreground/10 shadow-elevation-low transition-[background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:bg-muted/50 hover:shadow-elevation-high";
+
+/** The royal frame for a table or list: a soft card on a hairline ring instead of a flat border. */
+export const royalFrame = "overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border";

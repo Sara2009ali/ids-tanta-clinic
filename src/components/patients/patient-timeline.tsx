@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KhatamStar } from "@/components/brand/ornament";
 import { Archive, ArchiveRestore, CalendarDays, FileMinus, FilePlus, MapPin, Pencil, PlusCircle, Receipt, RotateCcw, Stethoscope, Trash2, TriangleAlert, Wallet, type LucideIcon, ShieldCheck, Download, Eraser } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +11,6 @@ import type { InvoiceListRow, PatientPaymentRow } from "@/lib/billing/queries";
 import type { RecallListRow } from "@/lib/recalls/queries";
 import type { ScheduleRow } from "@/lib/appointments/queries";
 import { EmptyState } from "@/components/ui/empty-state";
-import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 import {
   type AppointmentStatus,
@@ -296,9 +296,12 @@ export async function PatientTimeline({
     <div className="space-y-6">
       {groups.map((group) => (
         <div key={group.label}>
-          <p className={cn(typography.eyebrow, "mb-3")}>{group.label}</p>
-          <ol className="relative space-y-0 border-s border-border ps-6">
-            {group.entries.map((entry) => {
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-medium tracking-wide text-gold-text uppercase">
+            <KhatamStar className="size-3" />
+            {group.label}
+          </p>
+          <ol className="relative space-y-0 border-s border-gold/30 ps-6">
+            {group.entries.map((entry, index) => {
               const Icon = entry.icon;
               const content = (
                 <div className="flex flex-col gap-0.5 pt-0.5">
@@ -313,15 +316,20 @@ export async function PatientTimeline({
               );
 
               return (
-                <li key={entry.id} className="relative pb-5 last:pb-0">
+                <li
+                  key={entry.id}
+                  className="royal-rise relative pb-5 last:pb-0"
+                  style={{ animationDelay: `${Math.min(index, 10) * 45}ms` }}
+                >
                   <span
-                    className={`absolute -start-[calc(1.5rem+5px)] flex size-6 items-center justify-center rounded-full ring-4 ring-background ${
+                    className={cn(
+                      "absolute -start-[calc(1.5rem+5px)] flex size-6 items-center justify-center rounded-full shadow-[0_0_0_4px_var(--color-background)] ring-1",
                       entry.tone === "destructive"
-                        ? "bg-destructive/10 text-destructive"
+                        ? "bg-destructive/10 text-destructive ring-destructive/30"
                         : entry.tone === "warning"
-                          ? "bg-warning/15 text-warning-text"
-                          : "bg-muted text-muted-foreground"
-                    }`}
+                          ? "bg-warning/15 text-warning-text ring-warning/35"
+                          : "bg-card text-primary ring-gold/40",
+                    )}
                   >
                     <Icon className="size-3.5" />
                   </span>
