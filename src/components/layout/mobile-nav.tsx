@@ -7,6 +7,7 @@ import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { DentraMark } from "@/components/brand/dentra-mark";
 import { typography } from "@/lib/typography";
 import {
   NAV_ITEMS,
@@ -42,10 +43,8 @@ export function MobileNav({ permissions, role }: { permissions: string[]; role: 
       <SheetContent side="left" className="w-3/4 max-w-xs p-0">
         <SheetHeader className="border-b border-border">
           <SheetTitle className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">
-              D
-            </span>
-            {tx("Dentra")}
+            <DentraMark className="size-8" />
+            <span className="font-heading text-lg">{tx("Dentra")}</span>
           </SheetTitle>
         </SheetHeader>
         <nav className="flex-1 space-y-5 overflow-y-auto p-3">

@@ -3,6 +3,8 @@ import { CalendarCheck2, Receipt, Users2 } from "lucide-react";
 import { AuthLocaleSwitch } from "@/components/auth/auth-locale-switch";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
+import { DentraMark } from "@/components/brand/dentra-mark";
+import { RoyalEmblemLazy } from "@/components/motion/royal-emblem-lazy";
 import { getTx } from "@/lib/i18n/server";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -21,7 +23,14 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         // Pinned to the brand's deep forest green in both themes — unlike buttons/links,
         // --primary flips to a bright accent tone in dark mode (for legibility on dark
         // surfaces), which would turn this hero panel a jarring mint green if left themed.
-        style={{ "--primary": "oklch(0.32 0.09 158)", "--primary-foreground": "oklch(0.985 0 0)" } as React.CSSProperties}
+        style={
+          {
+            "--primary": "oklch(0.27 0.065 165)",
+            "--primary-foreground": "oklch(0.97 0.015 88)",
+            background:
+              "radial-gradient(90% 70% at 85% 45%, oklch(0.36 0.08 165) 0%, transparent 60%), linear-gradient(165deg, oklch(0.27 0.065 165), oklch(0.17 0.04 168))",
+          } as React.CSSProperties
+        }
       >
         <div
           aria-hidden="true"
@@ -33,24 +42,23 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 -right-24 size-96 rounded-full bg-[oklch(0.78_0.09_85/0.16)] blur-3xl"
+          className="pointer-events-none absolute -bottom-32 -right-24 size-96 rounded-full bg-[oklch(0.78_0.11_84/0.14)] blur-3xl"
         />
+        <RoyalEmblemLazy className="pointer-events-none absolute -bottom-10 -end-16 size-[min(34rem,48vw)] opacity-90 [mask-image:radial-gradient(closest-side,black_70%,transparent)]" />
 
         <Link href="/login" className="relative flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gold text-lg font-heading font-medium text-gold-foreground shadow-elevation-low">
-            D
-          </div>
-          <span className="font-heading text-xl font-medium">{tx("Dentra")}</span>
+          <DentraMark className="size-10" />
+          <span className="font-heading text-2xl font-medium text-royal-gold">{tx("Dentra")}</span>
         </Link>
 
         <div className="relative flex max-w-md flex-col justify-center space-y-8">
-          <p className="font-heading text-4xl leading-[1.15] font-medium text-balance">
+          <p className="font-heading text-4xl leading-[1.2] font-medium text-balance">
             {dict.tagline}
           </p>
           <ul className="space-y-4">
             {highlights.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-start gap-3 text-sm text-primary-foreground/80">
-                <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-foreground/10 ring-1 ring-primary-foreground/15">
+                <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-[oklch(0.8_0.11_84/0.12)] text-[oklch(0.85_0.1_86)] ring-1 ring-[oklch(0.8_0.11_84/0.3)]">
                   <Icon className="size-3.5" />
                 </div>
                 <span className="pt-0.5">{text}</span>
@@ -74,9 +82,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         </div>
         <div className="relative w-full max-w-sm animate-in fade-in zoom-in-95 duration-500">
           <Link href="/login" className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-lg font-heading font-medium text-primary-foreground shadow-elevation-low">
-              D
-            </div>
+            <DentraMark className="size-10" />
             <span className={typography.sectionTitle}>{tx("Dentra")}</span>
           </Link>
 

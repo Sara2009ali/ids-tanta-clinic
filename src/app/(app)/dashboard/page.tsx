@@ -1,11 +1,6 @@
 import Link from "next/link";
-import { Suspense } from "react";
-import {
-  CalendarDays,
-  Search,
-  UserPlus,
-  Users,
-} from "lucide-react";
+import { Suspense, cache } from "react";
+import { CalendarDays, UserPlus, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { daysAgoIso } from "@/lib/utils";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -27,7 +22,21 @@ import { getCurrentPermissions } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { typography } from "@/lib/typography";
 import { cn } from "@/lib/utils";
-import { getLocale, getDictionary } from "@/lib/i18n/server";
+import { getLocale, getDictionary, getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import { requireStaff } from "@/lib/auth/session";
+import { APP_TIMEZONE } from "@/lib/time/app-timezone";
+import { dayPart, pickNextPatient } from "@/lib/dashboard/next-patient";
+import { NextPatientCard } from "@/components/dashboard/next-patient-card";
+import { TodayRing } from "@/components/dashboard/today-ring";
+
+/** One query for today's visits, shared by the next-patient card and the schedule. */
+const todaysSchedule = cache(() => getTodaysSchedule());
+
+async function NextPatientSection({ inTreatment }: { inTreatment: number }) {
+  const rows = await todaysSchedule();
+  return <NextPatientCard row={pickNextPatient(rows)} inTreatment={inTreatment} />;
+}
 import type { Dictionary } from "@/lib/i18n/types";
 
 /**
@@ -40,7 +49,7 @@ import type { Dictionary } from "@/lib/i18n/types";
  * parallel queries happens to be slowest.
  */
 async function TodaysScheduleCard({ t, a }: { t: Dictionary["dashboard"]; a: Dictionary["appointments"] }) {
-  const schedule = await getTodaysSchedule();
+  const schedule = await todaysSchedule();
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
@@ -116,7 +125,7 @@ const TODAY_STATUS_BREAKDOWN: {
   label: "waiting" | "inTreatment" | "completed" | "cancelled" | "noShow";
   dot: string;
 }[] = [
-  { key: "waiting", label: "waiting", dot: "bg-muted-foreground/40" },
+  { key: "waiting", label: "waiting", dot: "bg-gold" },
   { key: "inTreatment", label: "inTreatment", dot: "bg-primary" },
   { key: "completedToday", label: "completed", dot: "bg-success" },
   { key: "cancelledToday", label: "cancelled", dot: "bg-destructive/60" },
@@ -125,11 +134,14 @@ const TODAY_STATUS_BREAKDOWN: {
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const dictionary = getDictionary(await getLocale());
+  const locale = await getLocale();
+  const dictionary = getDictionary(locale);
   const t = dictionary.dashboard;
   const sevenDaysAgo = daysAgoIso(7);
 
   const [
+    tx,
+    staff,
     { count: totalPatients },
     { count: newPatientsThisWeek },
     counts,
@@ -138,6 +150,8 @@ export default async function DashboardPage() {
     visitTypes,
     permissions,
   ] = await Promise.all([
+    getTx(),
+    requireStaff(),
     supabase.from("patients").select("*", { count: "exact", head: true }).eq("status", "active"),
     supabase
       .from("patients")
@@ -153,81 +167,100 @@ export default async function DashboardPage() {
   const canCreateAppointment = hasPermission(permissions, PERMISSIONS.APPOINTMENTS_CREATE);
   const canCreatePatient = hasPermission(permissions, PERMISSIONS.PATIENTS_CREATE);
 
+  const now = new Date();
+  const hour = Number(now.toLocaleString("en-US", { hour: "numeric", hourCycle: "h23", timeZone: APP_TIMEZONE }));
+  const firstName = staff.full_name.trim().split(/\s+/)[0] ?? "";
+  const greeting = {
+    morning: tx("Good morning, {name}", { name: firstName }),
+    afternoon: tx("Good afternoon, {name}", { name: firstName }),
+    evening: tx("Good evening, {name}", { name: firstName }),
+  }[dayPart(hour)];
+  const today = now.toLocaleDateString(intlLocale(locale), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: APP_TIMEZONE,
+  });
+
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className={typography.pageTitle}>{t.pageTitle}</h1>
-        <p className="text-sm text-muted-foreground">{t.pageDescription}</p>
+      <div className="royal-rise flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-sm text-gold-text">{today}</p>
+          <h1 className={cn(typography.pageTitle, "text-4xl")}>{greeting}</h1>
+          <p className="text-sm text-muted-foreground">
+            {counts.todayTotal === 0
+              ? tx("No visits booked today yet.")
+              : counts.todayTotal === 1
+                ? tx("One visit today.")
+                : tx("{count} visits today.", { count: counts.todayTotal })}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {canCreatePatient && (
+            <Button variant="outline" render={<Link href="/patients/new" />}>
+              <UserPlus className="size-4" />
+              {t.newPatient}
+            </Button>
+          )}
+          {canCreateAppointment && <AppointmentFormSheet doctors={doctors} chairs={chairs} visitTypes={visitTypes} />}
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Hero stat: today's appointment total is the one number this page
-            leads with — everything else is presented quieter and smaller,
-            instead of eight equally-weighted boxes competing for attention. */}
-        <Card className="lg:col-span-2">
-          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className={typography.eyebrow}>{t.todaysAppointments}</p>
-              <p className="font-heading mt-1 text-5xl font-medium tracking-tight tabular-nums">{counts.todayTotal}</p>
-            </div>
-            <div className="flex flex-wrap gap-x-5 gap-y-2 sm:flex-col sm:items-end sm:gap-1.5">
-              {TODAY_STATUS_BREAKDOWN.map(({ key, label, dot }) => (
-                <div key={key} className="flex items-center gap-1.5 text-sm">
-                  <span aria-hidden="true" className={cn("size-1.5 rounded-full", dot)} />
-                  <span className="tabular-nums font-medium">{counts[key]}</span>
-                  <span className="text-muted-foreground">{t[label]}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <StatCard
-          label={t.activePatients}
-          value={totalPatients ?? 0}
-          icon={Users}
-          hint={t.activePatientsHint
-            .replace("{week}", String(newPatientsThisWeek ?? 0))
-            .replace("{today}", String(counts.newPatientsToday))}
-        />
+        <div className="royal-rise lg:col-span-2" style={{ animationDelay: "80ms" }}>
+          <Suspense fallback={<Skeleton className="h-full min-h-56 w-full rounded-2xl" />}>
+            <NextPatientSection inTreatment={counts.inTreatment} />
+          </Suspense>
+        </div>
+        <div className="royal-rise" style={{ animationDelay: "160ms" }}>
+          <TodayRing
+            title={t.todaysAppointments}
+            total={counts.todayTotal}
+            done={counts.completedToday}
+            doneLabel={tx("{done} done", { done: counts.completedToday })}
+            segments={TODAY_STATUS_BREAKDOWN.map(({ key, label, dot }) => ({ label: t[label], value: counts[key], dot }))}
+          />
+        </div>
       </div>
 
-      {/* Today's Schedule is the actual clinical work happening right now —
-          it gets the full width of the page, not a shared column, since
-          it's the single most operationally important thing on this screen. */}
-      <Suspense fallback={<DashboardCardSkeleton />}>
-        <TodaysScheduleCard t={t} a={dictionary.appointments} />
-      </Suspense>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t.quickActionsTitle}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {canCreateAppointment && (
-              <AppointmentFormSheet doctors={doctors} chairs={chairs} visitTypes={visitTypes} />
-            )}
-            {canCreatePatient && (
-              <Button variant="outline" render={<Link href="/patients/new" />}>
-                <UserPlus className="size-4" />
-                {t.newPatient}
-              </Button>
-            )}
-            <Button variant="outline" render={<Link href="/patients" />}>
-              <Search className="size-4" />
-              {t.patientSearch}
-            </Button>
-            <Button variant="outline" render={<Link href="/appointments" />}>
-              <CalendarDays className="size-4" />
-              {t.viewCalendar}
-            </Button>
-          </CardContent>
-        </Card>
-
+      <div className="royal-rise" style={{ animationDelay: "240ms" }}>
         <Suspense fallback={<DashboardCardSkeleton />}>
-          <RecentActivityCard t={t} r={dictionary.reception} />
+          <TodaysScheduleCard t={t} a={dictionary.appointments} />
         </Suspense>
+      </div>
+
+      <div className="royal-rise grid gap-4 lg:grid-cols-3" style={{ animationDelay: "320ms" }}>
+        <div className="space-y-4">
+          <StatCard
+            label={t.activePatients}
+            value={totalPatients ?? 0}
+            icon={Users}
+            highlight="gold"
+            hint={t.activePatientsHint
+              .replace("{week}", String(newPatientsThisWeek ?? 0))
+              .replace("{today}", String(counts.newPatientsToday))}
+          />
+          <Card className="gap-1 p-3">
+            <Button variant="ghost" className="w-full justify-between" render={<Link href="/appointments" />}>
+              <span className="flex items-center gap-2">
+                <CalendarDays className="size-4 text-gold-text" />
+                {t.viewCalendar}
+              </span>
+            </Button>
+            <Button variant="ghost" className="w-full justify-between" render={<Link href="/patients" />}>
+              <span className="flex items-center gap-2">
+                <Users className="size-4 text-gold-text" />
+                {t.patientSearch}
+              </span>
+            </Button>
+          </Card>
+        </div>
+        <div className="lg:col-span-2">
+          <Suspense fallback={<DashboardCardSkeleton />}>
+            <RecentActivityCard t={t} r={dictionary.reception} />
+          </Suspense>
+        </div>
       </div>
     </div>
   );

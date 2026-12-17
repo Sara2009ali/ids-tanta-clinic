@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Geist_Mono, Newsreader, Noto_Sans_Arabic } from "next/font/google";
+import { Amiri, Inter, Geist_Mono, Newsreader, Noto_Sans_Arabic } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LocaleProvider } from "@/components/locale-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -39,6 +39,15 @@ const notoSansArabic = Noto_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
 });
 
+// Classical Arabic serif for headings only (the Arabic counterpart of
+// Newsreader) — gives page titles and hero figures the calm, "royal" voice
+// of the brand while body text stays in the highly legible Noto Sans Arabic.
+const amiri = Amiri({
+  variable: "--font-serif-arabic",
+  subsets: ["arabic"],
+  weight: ["400", "700"],
+});
+
 export async function generateMetadata(): Promise<Metadata> {
   const tx = await getTx();
   return { title: "Dentra", description: tx("Dental practice management, done right.") };
@@ -56,7 +65,7 @@ export default async function RootLayout({
       lang={locale}
       dir={directionFor(locale)}
       suppressHydrationWarning
-      className={`${inter.variable} ${notoSansArabic.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
+      className={`${inter.variable} ${notoSansArabic.variable} ${amiri.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>

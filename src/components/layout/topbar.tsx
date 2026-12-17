@@ -18,7 +18,8 @@ export function Topbar({
   permissions: string[];
 }) {
   return (
-    <header className="relative z-10 flex h-16 shrink-0 items-center gap-3 border-b border-border/70 bg-background px-4 shadow-elevation-low sm:gap-4 sm:px-6">
+    <header className="relative z-10 flex h-16 shrink-0 items-center gap-3 border-b border-border/70 bg-background/80 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 sm:gap-4 sm:px-6">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[oklch(0.76_0.115_82/0.4)] to-transparent" />
       <MobileNav permissions={permissions} role={role} />
       <PageTitle />
       <div className="ms-auto flex items-center gap-2 sm:gap-3">

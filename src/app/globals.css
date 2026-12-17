@@ -68,73 +68,73 @@
      them to lead with the Arabic face without touching every consumer. */
   --font-sans: var(--font-sans-latin);
   --font-serif: var(--font-serif-latin);
-  --background: oklch(0.985 0.004 75);
-  --foreground: oklch(0.22 0.015 60);
-  --card: oklch(0.995 0.003 75);
-  --card-foreground: oklch(0.22 0.015 60);
-  --popover: oklch(0.995 0.003 75);
-  --popover-foreground: oklch(0.22 0.015 60);
-  --primary: oklch(0.32 0.09 158);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.006 70);
-  --secondary-foreground: oklch(0.32 0.09 158);
-  --muted: oklch(0.96 0.006 70);
-  --muted-foreground: oklch(0.5 0.01 60);
-  --accent: oklch(0.94 0.01 70);
-  --accent-foreground: oklch(0.32 0.09 158);
+  --background: oklch(0.982 0.008 88);
+  --foreground: oklch(0.23 0.03 165);
+  --card: oklch(0.995 0.004 88);
+  --card-foreground: oklch(0.23 0.03 165);
+  --popover: oklch(0.995 0.004 88);
+  --popover-foreground: oklch(0.23 0.03 165);
+  --primary: oklch(0.33 0.075 165);
+  --primary-foreground: oklch(0.985 0.01 88);
+  --secondary: oklch(0.955 0.012 88);
+  --secondary-foreground: oklch(0.33 0.075 165);
+  --muted: oklch(0.955 0.01 88);
+  --muted-foreground: oklch(0.48 0.025 165);
+  --accent: oklch(0.94 0.02 150);
+  --accent-foreground: oklch(0.3 0.07 165);
   --destructive: oklch(0.577 0.245 27.325);
-  --success: oklch(0.6 0.14 158);
+  --success: oklch(0.58 0.12 158);
   --success-foreground: oklch(0.985 0 0);
-  --success-text: oklch(0.45 0.13 158);
+  --success-text: oklch(0.44 0.11 158);
   --warning: oklch(0.75 0.15 80);
   --warning-foreground: oklch(0.2 0.03 80);
   --warning-text: oklch(0.5 0.15 80);
-  --gold: oklch(0.78 0.09 85);
-  --gold-foreground: oklch(0.25 0.05 85);
-  --gold-text: oklch(0.5 0.11 85);
-  --border: oklch(0.9 0.006 70);
-  --input: oklch(0.9 0.006 70);
-  --ring: oklch(0.32 0.09 158 / 0.4);
-  --chart-1: oklch(0.32 0.09 158);
-  --chart-2: oklch(0.78 0.09 85);
-  --chart-3: oklch(0.55 0.03 240);
+  --gold: oklch(0.76 0.115 82);
+  --gold-foreground: oklch(0.25 0.05 75);
+  --gold-text: oklch(0.52 0.11 75);
+  --border: oklch(0.9 0.014 88);
+  --input: oklch(0.88 0.016 88);
+  --ring: oklch(0.76 0.115 82 / 0.55);
+  --chart-1: oklch(0.33 0.075 165);
+  --chart-2: oklch(0.76 0.115 82);
+  --chart-3: oklch(0.55 0.09 165);
   --chart-4: oklch(0.556 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.75rem;
   /* Warm-tinted, low-opacity multi-layer shadows (not default browser black) — this is what
      reads as "physical depth" rather than a generic CSS shadow. Low = resting card state,
      high = hover/lifted state for genuinely interactive cards only. */
-  --elevation-low: 0 1px 2px oklch(0.22 0.02 60 / 0.04), 0 1px 1px oklch(0.22 0.02 60 / 0.03);
-  --elevation-high: 0 12px 32px oklch(0.22 0.02 60 / 0.10), 0 2px 8px oklch(0.22 0.02 60 / 0.06);
+  --elevation-low: 0 1px 2px oklch(0.25 0.05 165 / 0.04), 0 1px 1px oklch(0.25 0.05 165 / 0.03);
+  --elevation-high: 0 12px 32px oklch(0.25 0.05 165 / 0.10), 0 2px 8px oklch(0.25 0.05 165 / 0.06);
   /* Third, sparingly-used tier for the one or two deliberately "featured" cards per
      screen (e.g. a gold-highlighted KPI) — same depth as elevation-high plus a faint
      warm glow, so it reads as a genuine premium moment rather than a bigger shadow. */
-  --elevation-featured: 0 16px 40px oklch(0.22 0.02 60 / 0.12), 0 2px 8px oklch(0.22 0.02 60 / 0.06), 0 0 0 1px oklch(0.78 0.09 85 / 0.12);
-  --sidebar: oklch(0.98 0.004 75);
-  --sidebar-foreground: oklch(0.22 0.015 60);
-  --sidebar-primary: oklch(0.32 0.09 158);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.94 0.01 70);
-  --sidebar-accent-foreground: oklch(0.32 0.09 158);
-  --sidebar-border: oklch(0.9 0.006 70);
-  --sidebar-ring: oklch(0.32 0.09 158 / 0.4);
+  --elevation-featured: 0 16px 40px oklch(0.25 0.05 165 / 0.12), 0 2px 8px oklch(0.25 0.05 165 / 0.06), 0 0 0 1px oklch(0.76 0.115 82 / 0.22);
+  --sidebar: oklch(0.27 0.06 165);
+  --sidebar-foreground: oklch(0.95 0.015 88);
+  --sidebar-primary: oklch(0.78 0.115 82);
+  --sidebar-primary-foreground: oklch(0.22 0.05 75);
+  --sidebar-accent: oklch(0.33 0.065 165);
+  --sidebar-accent-foreground: oklch(0.97 0.02 88);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.78 0.115 82 / 0.5);
 }
 
 .dark {
-  --background: oklch(0.16 0.008 60);
-  --foreground: oklch(0.96 0.004 70);
-  --card: oklch(0.2 0.01 60);
-  --card-foreground: oklch(0.96 0.004 70);
-  --popover: oklch(0.2 0.01 60);
-  --popover-foreground: oklch(0.96 0.004 70);
-  --primary: oklch(0.68 0.12 158);
-  --primary-foreground: oklch(0.15 0.02 158);
-  --secondary: oklch(0.25 0.01 60);
-  --secondary-foreground: oklch(0.96 0.004 70);
-  --muted: oklch(0.25 0.01 60);
-  --muted-foreground: oklch(0.65 0.01 65);
-  --accent: oklch(0.27 0.015 60);
-  --accent-foreground: oklch(0.96 0.004 70);
+  --background: oklch(0.165 0.022 165);
+  --foreground: oklch(0.95 0.012 88);
+  --card: oklch(0.205 0.026 165);
+  --card-foreground: oklch(0.95 0.012 88);
+  --popover: oklch(0.215 0.028 165);
+  --popover-foreground: oklch(0.95 0.012 88);
+  --primary: oklch(0.74 0.1 162);
+  --primary-foreground: oklch(0.17 0.03 165);
+  --secondary: oklch(0.255 0.028 165);
+  --secondary-foreground: oklch(0.95 0.012 88);
+  --muted: oklch(0.25 0.026 165);
+  --muted-foreground: oklch(0.7 0.025 150);
+  --accent: oklch(0.27 0.035 165);
+  --accent-foreground: oklch(0.95 0.012 88);
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.65 0.13 158);
   --success-foreground: oklch(0.1 0.02 158);
@@ -142,15 +142,15 @@
   --warning: oklch(0.75 0.14 80);
   --warning-foreground: oklch(0.15 0.02 80);
   --warning-text: oklch(0.8 0.15 80);
-  --gold: oklch(0.8 0.1 85);
-  --gold-foreground: oklch(0.2 0.04 85);
-  --gold-text: oklch(0.82 0.12 85);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.68 0.12 158 / 0.5);
-  --chart-1: oklch(0.68 0.12 158);
-  --chart-2: oklch(0.8 0.1 85);
-  --chart-3: oklch(0.65 0.03 240);
+  --gold: oklch(0.8 0.11 84);
+  --gold-foreground: oklch(0.2 0.04 75);
+  --gold-text: oklch(0.83 0.11 84);
+  --border: oklch(0.9 0.05 150 / 11%);
+  --input: oklch(0.9 0.05 150 / 16%);
+  --ring: oklch(0.8 0.11 84 / 0.5);
+  --chart-1: oklch(0.74 0.1 162);
+  --chart-2: oklch(0.8 0.11 84);
+  --chart-3: oklch(0.55 0.08 165);
   --chart-4: oklch(0.556 0 0);
   --chart-5: oklch(0.269 0 0);
   /* Dark mode: elevation reads mainly through the card/background lightness
@@ -158,15 +158,15 @@
      rather than a muddy dark blur. */
   --elevation-low: 0 1px 2px oklch(0 0 0 / 0.16), 0 1px 1px oklch(0 0 0 / 0.12);
   --elevation-high: 0 12px 32px oklch(0 0 0 / 0.32), 0 2px 8px oklch(0 0 0 / 0.24);
-  --elevation-featured: 0 16px 40px oklch(0 0 0 / 0.4), 0 2px 8px oklch(0 0 0 / 0.28), 0 0 0 1px oklch(0.8 0.1 85 / 0.16);
-  --sidebar: oklch(0.13 0.008 60);
-  --sidebar-foreground: oklch(0.96 0.004 70);
-  --sidebar-primary: oklch(0.68 0.12 158);
-  --sidebar-primary-foreground: oklch(0.15 0.02 158);
-  --sidebar-accent: oklch(0.22 0.015 60);
-  --sidebar-accent-foreground: oklch(0.96 0.004 70);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.68 0.12 158 / 0.5);
+  --elevation-featured: 0 16px 40px oklch(0 0 0 / 0.4), 0 2px 8px oklch(0 0 0 / 0.28), 0 0 0 1px oklch(0.8 0.11 84 / 0.24);
+  --sidebar: oklch(0.14 0.024 165);
+  --sidebar-foreground: oklch(0.93 0.015 88);
+  --sidebar-primary: oklch(0.8 0.11 84);
+  --sidebar-primary-foreground: oklch(0.2 0.04 75);
+  --sidebar-accent: oklch(0.22 0.035 165);
+  --sidebar-accent-foreground: oklch(0.97 0.02 88);
+  --sidebar-border: oklch(0.9 0.05 150 / 9%);
+  --sidebar-ring: oklch(0.8 0.11 84 / 0.5);
 }
 
 @layer base {
@@ -189,7 +189,7 @@
    Arabic-covering serif is loaded. */
 [dir="rtl"] {
   --font-sans: var(--font-sans-arabic), var(--font-sans-latin);
-  --font-serif: var(--font-sans-arabic), var(--font-sans-latin);
+  --font-serif: var(--font-serif-arabic), var(--font-serif-latin);
 }
 
 /* Skeleton shimmer sweep — see ui/skeleton.tsx. A moving highlight band reads
@@ -216,4 +216,54 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+/* ---------------------------------------------------------------------------
+   Royal touches — used sparingly (hero numbers, the next-patient card, the
+   login emblem). Everything here is decorative and switches off under
+   prefers-reduced-motion via the global rule above.
+   --------------------------------------------------------------------------- */
+.text-royal-gold {
+  background: linear-gradient(100deg, oklch(0.62 0.11 75), oklch(0.84 0.11 88) 45%, oklch(0.66 0.12 72));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-hairline {
+  box-shadow: inset 0 0 0 1px oklch(0.76 0.115 82 / 0.35);
+}
+
+/* Slow light sweep across a surface (e.g. the next-patient card). */
+.royal-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.royal-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -50% auto -50% -60%;
+  width: 40%;
+  transform: rotate(18deg) translateX(-200%);
+  background: linear-gradient(90deg, transparent, oklch(0.9 0.08 88 / 0.18), transparent);
+  animation: royal-sheen 7s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes royal-sheen {
+  0%, 55% { transform: rotate(18deg) translateX(-200%); }
+  100% { transform: rotate(18deg) translateX(650%); }
+}
+
+/* Soft rise-in for page sections; stagger with style={{ animationDelay }}. */
+@keyframes royal-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.royal-rise {
+  animation: royal-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes today-ring {
+  from { stroke-dashoffset: var(--ring-from); }
 }

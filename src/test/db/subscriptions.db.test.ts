@@ -73,7 +73,8 @@ describe("subscriptions", () => {
         tx.query("insert into public.subscription_plans (name_en, name_ar, price_egp, frequency_days) values ('Free', 'مجاني', 1, 30)"),
       ),
     ).rejects.toThrow(/row-level security/);
-    const seen = await asUser(db, ADMIN, async (tx) => (await tx.query<{ name_en: string }>("select name_en from public.subscription_plans")).rows);
+    const seen = await asUser(db, ADMIN, async (tx) => (await tx.query<{ name_en: string }>("select name_en from public.subscription_plans where price_egp in (500, 100)")).rows);
+    // Only this test's own plans (0050 also seeds placeholder plans): the inactive 'Old' one stays hidden.
     expect(seen).toEqual([{ name_en: "Monthly" }]);
   });
 

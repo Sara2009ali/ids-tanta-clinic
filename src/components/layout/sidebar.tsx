@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DentraMark } from "@/components/brand/dentra-mark";
 import { typography } from "@/lib/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -66,16 +67,17 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
   return (
     <aside
       className={cn(
-        "hidden shrink-0 flex-col border-e border-sidebar-border bg-sidebar transition-[width] duration-200 md:flex",
+        "relative hidden shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 md:flex",
+        // A faint emerald glow from the top and a gold hairline on the inner edge.
+        "bg-[radial-gradient(120%_40%_at_50%_0%,oklch(0.4_0.08_165/0.55),transparent_70%)]",
         collapsed ? "w-[68px]" : "w-64",
       )}
     >
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 end-0 w-px bg-gradient-to-b from-transparent via-[oklch(0.78_0.115_82/0.35)] to-transparent" />
       <div className={cn("flex h-16 items-center gap-2.5", collapsed ? "justify-center px-0" : "px-5")}>
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground shadow-elevation-low">
-          D
-        </div>
+        <DentraMark className="size-9" />
         {!collapsed && (
-          <span className={cn(typography.sectionTitle, "text-sidebar-foreground")}>{tx("Dentra")}</span>
+          <span className={cn(typography.sectionTitle, "text-royal-gold text-xl tracking-wide")}>{tx("Dentra")}</span>
         )}
       </div>
 
@@ -83,7 +85,7 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
         {groups.map(({ section, items: sectionItems }) => (
           <div key={section} className="space-y-1">
             {!collapsed && (
-              <h2 className={cn(typography.eyebrow, "px-3 text-sidebar-foreground/50")}>
+              <h2 className={cn(typography.eyebrow, "px-3 text-sidebar-primary/70")}>
                 {dict[NAV_SECTION_LABEL_KEYS[section]]}
               </h2>
             )}
@@ -99,8 +101,8 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
                     "group/nav relative flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition-all duration-150",
                     collapsed ? "justify-center px-0" : "px-3",
                     active
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/65 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground hover:ps-3.5",
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_0_0_0_1px_oklch(0.78_0.115_82/0.22)]"
+                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground hover:ps-3.5",
                   )}
                 >
                   <span
@@ -110,7 +112,7 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
                       active ? "opacity-100" : "opacity-0",
                     )}
                   />
-                  <Icon className="size-4 shrink-0" />
+                  <Icon className={cn("size-4 shrink-0 transition-colors", active && "text-sidebar-primary")} />
                   {!collapsed && <span className="truncate">{label}</span>}
                 </Link>
               );
