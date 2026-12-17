@@ -133,7 +133,8 @@ export function formatViewLabel(view: CalendarView, anchor: Date, locale: Locale
       const start = startOfWeek(anchor);
       const end = addDays(start, 6);
       const part = new Intl.DateTimeFormat(tag, { month: "short", day: "numeric" });
-      return `${part.format(start)} – ${part.format(end)}, ${end.getFullYear()}`;
+      // Arabic takes the Arabic comma, never a Latin one.
+      return `${part.format(start)} – ${part.format(end)}${locale === "ar" ? "،" : ","} ${end.getFullYear()}`;
     }
     case "month":
       return new Intl.DateTimeFormat(tag, { month: "long", year: "numeric" }).format(startOfMonth(anchor));

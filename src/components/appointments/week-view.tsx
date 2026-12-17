@@ -59,7 +59,7 @@ export function WeekView({
 
   return (
     <div className="overflow-x-auto pb-1">
-      <div className="grid min-w-[880px] grid-cols-7 gap-2.5">
+      <div className="grid min-w-[760px] grid-cols-7 gap-2">
         {days.map((day, dayIndex) => {
           const key = dateKey(day.toISOString());
           const dayRows = (grouped.get(key) ?? []).slice().sort((a, b) => a.scheduled_start.localeCompare(b.scheduled_start));

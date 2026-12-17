@@ -130,6 +130,7 @@ describe("formatViewLabel", () => {
 
   it("week: short month/day range with a single trailing year", () => {
     expect(formatViewLabel("week", new Date("2026-07-15T00:00:00"), "en")).toBe("Jul 12 – Jul 18, 2026");
+    expect(formatViewLabel("week", new Date("2026-07-15T00:00:00"), "ar")).toMatch(/، 2026$/);
   });
 
   it("month: month name and year", () => {
