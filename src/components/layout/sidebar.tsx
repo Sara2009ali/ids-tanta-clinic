@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -58,6 +58,39 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
     getCollapsePrefServerSnapshot,
   );
 
+  // The active highlight is one element that glides from item to item instead
+  // of each link painting its own. Positioned straight on the DOM (no state),
+  // re-measured on navigation, collapse and any size change of the nav.
+  const navRef = useRef<HTMLElement>(null);
+  const glideRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const glide = glideRef.current;
+    if (!nav || !glide) return;
+    const place = () => {
+      const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active) {
+        glide.style.opacity = "0";
+        delete nav.dataset.glide;
+        return;
+      }
+      const first = nav.dataset.glide !== "ready";
+      if (first) glide.style.transition = "none";
+      glide.style.transform = `translateY(${active.offsetTop}px)`;
+      glide.style.height = `${active.offsetHeight}px`;
+      glide.style.opacity = "1";
+      nav.dataset.glide = "ready";
+      if (first) {
+        void glide.offsetHeight;
+        glide.style.transition = "";
+      }
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [pathname, collapsed]);
+
   function toggleCollapsed() {
     const next = !getCollapsePref();
     window.localStorage.setItem(COLLAPSE_STORAGE_KEY, next ? "1" : "0");
@@ -81,7 +114,18 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
         )}
       </div>
 
-      <nav className={cn("flex-1 space-y-5 overflow-y-auto py-4", collapsed ? "px-2.5" : "px-3")}>
+      <nav ref={navRef} className={cn("group/navroot relative flex-1 space-y-5 overflow-y-auto py-4", collapsed ? "px-2.5" : "px-3")}>
+        <span
+          ref={glideRef}
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute top-0 rounded-lg bg-sidebar-accent opacity-0 shadow-[inset_0_0_0_1px_oklch(0.78_0.115_82/0.25),0_6px_18px_-8px_oklch(0.1_0.04_165/0.7)]",
+            "transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            collapsed ? "inset-x-2.5" : "inset-x-3",
+          )}
+        >
+          <span className="absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-sidebar-primary shadow-[0_0_10px_oklch(0.8_0.11_84/0.8)]" />
+        </span>
         {groups.map(({ section, items: sectionItems }) => (
           <div key={section} className="space-y-1">
             {!collapsed && (
@@ -101,14 +145,14 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
                     "group/nav relative flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition-all duration-150",
                     collapsed ? "justify-center px-0" : "px-3",
                     active
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_0_0_0_1px_oklch(0.78_0.115_82/0.22)]"
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_0_0_0_1px_oklch(0.78_0.115_82/0.22)] group-data-[glide=ready]/navroot:bg-transparent group-data-[glide=ready]/navroot:shadow-none"
                       : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground hover:ps-3.5",
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-sidebar-primary transition-opacity duration-150",
+                      "absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-sidebar-primary transition-opacity duration-150 group-data-[glide=ready]/navroot:hidden",
                       active ? "opacity-100" : "opacity-0",
                     )}
                   />

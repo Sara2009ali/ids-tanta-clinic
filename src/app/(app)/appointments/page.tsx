@@ -23,7 +23,8 @@ import { getTreatmentRecordsForAppointments } from "@/lib/treatments/queries";
 import { getInvoiceIdsByAppointmentId } from "@/lib/billing/queries";
 import { listDoctors, type DoctorOption } from "@/lib/patients/queries";
 import { getLocale, getDictionary, getTx } from "@/lib/i18n/server";
-import { typography } from "@/lib/typography";
+import { PageHeader } from "@/components/layout/page-header";
+import { dateKey } from "@/lib/appointments/calendar-dates";
 import type { Dictionary } from "@/lib/i18n/types";
 import type { Chair, TreatmentRecord, VisitType } from "@/types/domain";
 
@@ -90,6 +91,7 @@ async function CalendarBody({
     <TodaysSchedule
       uiLocale={await getLocale()}
       rows={rows}
+      nowMarker={dateKey(anchor.toISOString()) === dateKey(new Date().toISOString())}
       emptyMessage={dict.noAppointmentsDay}
       doctorPrefix={dict.doctorPrefix}
       emergencyLabel={dict.emergencyBadge}
@@ -148,33 +150,33 @@ export default async function AppointmentsPage({
 
   return (
     <div className="flex h-full flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className={typography.pageTitle}>{dict.pageTitle}</h1>
-          <p className="text-sm text-muted-foreground">{formatViewLabel(view, anchor, locale)}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" render={<Link href="/appointments/reminders" />}>
-            <MessageCircle className="size-4" />
-            {tx("WhatsApp reminders")}
-          </Button>
-          {canManageSchedules && (
-            <Button variant="outline" render={<Link href="/appointments/doctor-schedule" />}>
-              <CalendarClock className="size-4" />
-              {dict.doctorSchedulesLink}
+      <PageHeader
+        eyebrow={dict.pageTitle}
+        title={formatViewLabel(view, anchor, locale)}
+        actions={
+          <>
+            <Button variant="outline" render={<Link href="/appointments/reminders" />}>
+              <MessageCircle className="size-4" />
+              {tx("WhatsApp reminders")}
             </Button>
-          )}
-          {canManageSchedules && (
-            <Button variant="outline" render={<Link href="/appointments/chairs" />}>
-              <Armchair className="size-4" />
-              {dict.chairsLink}
-            </Button>
-          )}
-          {canCreateAppointment && (
-            <AppointmentFormSheet doctors={doctors} chairs={chairs} visitTypes={visitTypes} />
-          )}
-        </div>
-      </div>
+            {canManageSchedules && (
+              <Button variant="outline" render={<Link href="/appointments/doctor-schedule" />}>
+                <CalendarClock className="size-4" />
+                {dict.doctorSchedulesLink}
+              </Button>
+            )}
+            {canManageSchedules && (
+              <Button variant="outline" render={<Link href="/appointments/chairs" />}>
+                <Armchair className="size-4" />
+                {dict.chairsLink}
+              </Button>
+            )}
+            {canCreateAppointment && (
+              <AppointmentFormSheet doctors={doctors} chairs={chairs} visitTypes={visitTypes} />
+            )}
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <CalendarNav view={view} anchor={anchor} previousLabel={dict.previous} todayLabel={dict.today} nextLabel={dict.next} />

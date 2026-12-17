@@ -17,7 +17,8 @@ export function CountUp({ value, durationMs = 900 }: { value: number; durationMs
     let frame = 0;
     const start = performance.now();
     const tick = (time: number) => {
-      const progress = Math.min(1, (time - start) / durationMs);
+      // rAF timestamps can be a hair earlier than `start`; never count below zero.
+      const progress = Math.min(1, Math.max(0, (time - start) / durationMs));
       const eased = 1 - Math.pow(1 - progress, 3);
       el.textContent = formatter.format(Math.round(value * eased));
       if (progress < 1) frame = requestAnimationFrame(tick);

@@ -10,7 +10,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import type { PatientStatus } from "@/types/domain";
-import { typography } from "@/lib/typography";
+import { PageHeader } from "@/components/layout/page-header";
 import { getLocale, getDictionary, getTx } from "@/lib/i18n/server";
 
 const PAGE_SIZE = 20;
@@ -96,26 +96,24 @@ export default async function PatientsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className={typography.pageTitle}>{t.list.pageTitle}</h1>
-          <p className="text-sm text-muted-foreground">
-            {totalCount === 1 ? t.list.countOne : t.list.countOther.replace("{count}", String(totalCount))}
-          </p>
-        </div>
-        {canCreatePatient && (
-          <div className="flex gap-2">
-            <Button variant="outline" render={<Link href="/patients/import" />}>
-              <FileSpreadsheet className="size-4" />
-              {tx("Import from Excel")}
-            </Button>
-            <Button render={<Link href="/patients/new" />}>
-              <Plus className="size-4" />
-              {t.list.addPatient}
-            </Button>
-          </div>
-        )}
-      </div>
+      <PageHeader
+        eyebrow={totalCount === 1 ? t.list.countOne : t.list.countOther.replace("{count}", String(totalCount))}
+        title={t.list.pageTitle}
+        actions={
+          canCreatePatient && (
+            <>
+              <Button variant="outline" render={<Link href="/patients/import" />}>
+                <FileSpreadsheet className="size-4" />
+                {tx("Import from Excel")}
+              </Button>
+              <Button render={<Link href="/patients/new" />}>
+                <Plus className="size-4" />
+                {t.list.addPatient}
+              </Button>
+            </>
+          )
+        }
+      />
 
       <PatientsFilters value={filterValue} doctors={doctors} />
 

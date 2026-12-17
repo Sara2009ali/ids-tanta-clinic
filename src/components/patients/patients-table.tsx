@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { MonogramAvatar } from "@/components/brand/monogram";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/table";
 import { PatientStatusBadge } from "@/components/patients/status-badge";
 import { PatientRowActions } from "@/components/patients/patient-row-actions";
-import { initials } from "@/lib/patients/utils";
 import { EnumLabel } from "@/components/enum-label";
 import { formatShortDate } from "@/lib/i18n/format";
 import type { Dictionary, Locale } from "@/lib/i18n/types";
@@ -133,11 +132,9 @@ export function PatientsTable({
             <li key={patient.id}>
               <Link
                 href={`/patients/${patient.id}`}
-                className="flex items-center gap-3 rounded-xl bg-card p-3.5 ring-1 ring-foreground/10 shadow-elevation-low"
+                className="flex items-center gap-3 rounded-xl bg-card p-3.5 ring-1 ring-foreground/10 shadow-elevation-low transition-[transform,box-shadow] duration-150 active:scale-[0.99] hover:shadow-elevation-high"
               >
-                <Avatar>
-                  <AvatarFallback>{initials(patient.full_name)}</AvatarFallback>
-                </Avatar>
+                <MonogramAvatar name={patient.full_name} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-sm font-medium">{patient.full_name}</p>
@@ -155,9 +152,9 @@ export function PatientsTable({
         })}
       </ul>
 
-      <div className="hidden overflow-hidden rounded-xl border border-border md:block">
+      <div className="royal-rise hidden overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border md:block">
         <Table>
-        <TableHeader>
+        <TableHeader className="bg-muted/40 [&_tr]:border-b-gold/25">
           <TableRow>
             <TableHead>
               <SortableHeader
@@ -201,15 +198,13 @@ export function PatientsTable({
               : undefined;
 
             return (
-              <TableRow key={patient.id}>
+              <TableRow key={patient.id} className="group/row">
                 <TableCell className="p-0">
                   <Link
                     href={`/patients/${patient.id}`}
                     className="flex items-center gap-3 px-3 py-2.5"
                   >
-                    <Avatar>
-                      <AvatarFallback>{initials(patient.full_name)}</AvatarFallback>
-                    </Avatar>
+                    <MonogramAvatar name={patient.full_name} className="transition-transform duration-200 group-hover/row:scale-110" />
                     <div className="min-w-0">
                       <div className="truncate font-medium">{patient.full_name}</div>
                       <div className="truncate text-xs text-muted-foreground">

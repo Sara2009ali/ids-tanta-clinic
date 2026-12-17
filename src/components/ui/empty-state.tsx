@@ -24,6 +24,7 @@ function EmptyState({
   description,
   action,
   className,
+  style,
   ...props
 }: React.ComponentProps<"div"> & {
   icon?: React.ComponentType<{ className?: string }>;
@@ -41,16 +42,24 @@ function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        "flex animate-in flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-16 text-center fade-in duration-150",
+        // The khatam lattice glows faintly from the middle of the dashed frame.
+        "khatam flex animate-in flex-col items-center gap-3 rounded-2xl border border-dashed border-gold/30 px-6 py-14 text-center fade-in duration-150",
         className,
       )}
+      style={
+        {
+          "--khatam-opacity": "0.07",
+          "--khatam-mask": "radial-gradient(closest-side, black, transparent)",
+          ...style,
+        } as React.CSSProperties
+      }
       {...props}
     >
       {Illustration ? (
-        <Illustration className="mb-1 h-[66px] w-auto" />
+        <Illustration className="mb-1 h-[72px] w-auto" />
       ) : (
-        <div className="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-          <ResolvedIcon className="size-4" />
+        <div className="flex size-11 items-center justify-center rounded-full bg-gradient-to-b from-primary/12 to-transparent text-gold-text ring-1 ring-gold/35">
+          <ResolvedIcon className="size-[18px]" />
         </div>
       )}
       <div className="space-y-1">

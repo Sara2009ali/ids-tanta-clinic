@@ -267,3 +267,97 @@
 @keyframes today-ring {
   from { stroke-dashoffset: var(--ring-from); }
 }
+
+/* ---------------------------------------------------------------------------
+   Khatam — the eight-point star lattice, Dentra's royal ornament. Drawn as a
+   gold line pattern under the content of any surface with `.khatam`; tune
+   with --khatam-opacity and --khatam-mask.
+   --------------------------------------------------------------------------- */
+.khatam {
+  position: relative;
+  isolation: isolate;
+}
+.khatam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='none' stroke='%23c9a04a' stroke-width='0.8'%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3Cpath d='M28 11 45 28 28 45 11 28Z M28 0v11 M45 28h11 M28 45v11 M0 28h11'/%3E%3C/svg%3E");
+  background-size: 56px 56px;
+  background-position: center;
+  opacity: var(--khatam-opacity, 0.1);
+  -webkit-mask-image: var(--khatam-mask, none);
+  mask-image: var(--khatam-mask, none);
+}
+
+/* ---------------------------------------------------------------------------
+   Living backdrop behind every app page: two very soft light pools (emerald
+   and gold) that drift slowly, and the khatam lattice fading out from the
+   top. Cards stay solid, so only the page canvas changes.
+   --------------------------------------------------------------------------- */
+@keyframes ambient-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(8%, 6%, 0) scale(1.1); }
+}
+@keyframes ambient-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); }
+  50% { transform: translate3d(-7%, -5%, 0) scale(0.95); }
+}
+.ambient-pool-a {
+  background: radial-gradient(closest-side, oklch(0.62 0.1 165 / 0.11), transparent);
+  animation: ambient-drift-a 42s ease-in-out infinite;
+}
+.ambient-pool-b {
+  background: radial-gradient(closest-side, oklch(0.82 0.11 84 / 0.1), transparent);
+  animation: ambient-drift-b 56s ease-in-out infinite;
+}
+.dark .ambient-pool-a {
+  background: radial-gradient(closest-side, oklch(0.5 0.1 165 / 0.22), transparent);
+}
+.dark .ambient-pool-b {
+  background: radial-gradient(closest-side, oklch(0.75 0.11 84 / 0.07), transparent);
+}
+
+/* Soft arrival when moving between sections (see app/(app)/template.tsx). */
+@keyframes royal-page {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.royal-page {
+  animation: royal-page 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Line art that draws itself: give each stroke pathLength="1". */
+@keyframes draw-in {
+  to { stroke-dashoffset: 0; }
+}
+.draw-in [pathLength] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-in 1.3s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.draw-in [pathLength]:nth-of-type(2n) { animation-delay: 0.15s; }
+.draw-in [pathLength]:nth-of-type(3n) { animation-delay: 0.3s; }
+@keyframes appear {
+  to { opacity: 1; }
+}
+.draw-in .draw-in-fill {
+  opacity: 0;
+  animation: appear 0.6s ease-out 0.9s forwards;
+}
+
+/* The gold "now" line on timelines. */
+@keyframes now-glow {
+  0%, 100% { box-shadow: 0 0 0 3px oklch(0.8 0.11 84 / 0.22); }
+  50% { box-shadow: 0 0 0 6px oklch(0.8 0.11 84 / 0.08); }
+}
+.now-dot {
+  animation: now-glow 2.4s ease-in-out infinite;
+}
+
+/* Progress ring around a busy chair. */
+.chair-ring {
+  transition: stroke-dashoffset 1s cubic-bezier(0.22, 1, 0.36, 1);
+}

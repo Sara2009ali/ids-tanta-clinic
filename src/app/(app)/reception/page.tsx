@@ -1,7 +1,12 @@
-import { Suspense } from "react";
-import { Armchair, CalendarDays, CheckCircle2, Clock } from "lucide-react";
-import { StatCard } from "@/components/dashboard/stat-card";
+import Link from "next/link";
+import { Suspense, cache } from "react";
 import { typography } from "@/lib/typography";
+import { PageHeader } from "@/components/layout/page-header";
+import { OrnamentDivider } from "@/components/brand/ornament";
+import { LiveBand } from "@/components/reception/live-band";
+import { ClinicFloor } from "@/components/reception/clinic-floor";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppointmentFormSheet } from "@/components/appointments/appointment-form-sheet";
@@ -20,7 +25,74 @@ import { getInvoiceIdsByAppointmentId } from "@/lib/billing/queries";
 import { listDoctors, type DoctorOption } from "@/lib/patients/queries";
 import { getCurrentPermissions } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
-import { getLocale, getDictionary } from "@/lib/i18n/server";
+import { getLocale, getDictionary, getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import { APP_TIMEZONE } from "@/lib/time/app-timezone";
+import { currentBranchId } from "@/lib/branches/queries";
+
+/** Today's visits, fetched once per request and shared by the floor and the schedule. */
+const todaysSchedule = cache(() => getTodaysSchedule());
+
+/** The live chair map and waiting room. Chairs are limited to the branch being viewed. */
+async function ClinicFloorSection({
+  chairs,
+  canManageChairs,
+  doctorPrefix,
+}: {
+  chairs: Chair[];
+  canManageChairs: boolean;
+  doctorPrefix: string;
+}) {
+  const [rows, branchId, tx] = await Promise.all([todaysSchedule(), currentBranchId(), getTx()]);
+  const branchChairs = chairs.filter((chair) => !branchId || chair.branch_id === branchId);
+
+  if (branchChairs.length === 0) {
+    return (
+      <EmptyState
+        illustration="chair"
+        title={tx("Add your chairs to see the clinic floor.")}
+        action={
+          canManageChairs && (
+            <Button size="sm" variant="outline" render={<Link href="/appointments/chairs" />}>
+              {tx("Manage chairs")}
+            </Button>
+          )
+        }
+      />
+    );
+  }
+
+  return (
+    <ClinicFloor
+      doctorPrefix={doctorPrefix}
+      chairs={branchChairs.map((chair) => ({ id: chair.id, label: chair.label }))}
+      rows={rows.map((row) => ({
+        id: row.id,
+        scheduled_start: row.scheduled_start,
+        scheduled_end: row.scheduled_end,
+        status: row.status,
+        patient_id: row.patient_id,
+        patient_name: row.patient_name,
+        doctor_name: row.doctor_name,
+        chair_id: row.chair_id,
+        chair_label: row.chair_label,
+      }))}
+    />
+  );
+}
+
+function FloorSkeleton() {
+  return (
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-40 rounded-2xl" />
+        ))}
+      </div>
+      <Skeleton className="h-40 rounded-2xl" />
+    </div>
+  );
+}
 import type { Chair, TreatmentRecord, VisitType } from "@/types/domain";
 import type { Dictionary } from "@/lib/i18n/types";
 
@@ -45,7 +117,7 @@ async function ReceptionScheduleCard({
   permissions: string[];
   dict: Dictionary["reception"];
 }) {
-  const schedule = await getTodaysSchedule();
+  const schedule = await todaysSchedule();
   const appointmentIds = schedule.map((row) => row.id);
 
   // Only fetched when the viewer can actually see it — clinical data has no
@@ -154,34 +226,58 @@ export default async function ReceptionWorkspacePage() {
     counts.todayTotal - counts.completedToday - counts.cancelledToday - counts.noShowToday,
   );
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className={typography.pageTitle}>{dict.pageTitle}</h1>
-          <p className="text-sm text-muted-foreground">{dict.pageDescription}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <QuickPatientSearch />
-          {canCreateAppointment && (
-            <AppointmentFormSheet doctors={doctors} chairs={chairs} visitTypes={visitTypes} />
-          )}
-        </div>
-      </div>
+  const tx = await getTx();
+  const today = new Date().toLocaleDateString(intlLocale(locale), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: APP_TIMEZONE,
+  });
 
-      <div className="space-y-3">
-        <h2 className={typography.eyebrow}>{dict.todaySectionTitle}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label={dict.statTodayAppointments} value={counts.todayTotal} icon={CalendarDays} />
-          <StatCard label={dict.statCheckedIn} value={counts.checkedIn} icon={CheckCircle2} />
-          <StatCard label={dict.statRemainingToday} value={remainingToday} icon={Clock} />
-          <StatCard label={dict.statAvailableChairs} value={counts.availableChairsCount} icon={Armchair} />
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow={today}
+        title={dict.pageTitle}
+        description={dict.pageDescription}
+        actions={
+          <>
+            <QuickPatientSearch />
+            {canCreateAppointment && <AppointmentFormSheet doctors={doctors} chairs={chairs} visitTypes={visitTypes} />}
+          </>
+        }
+      />
+
+      <LiveBand
+        liveLabel={tx("Live now")}
+        metrics={[
+          { label: dict.statTodayAppointments, value: counts.todayTotal },
+          { label: dict.statCheckedIn, value: counts.checkedIn },
+          { label: dict.statRemainingToday, value: remainingToday },
+          { label: dict.statAvailableChairs, value: counts.availableChairsCount },
+        ]}
+      />
+
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className={typography.sectionTitle}>{tx("Clinic floor")}</h2>
+            <p className="text-sm text-muted-foreground">{tx("Who is in which chair, and who is next.")}</p>
+          </div>
         </div>
-      </div>
+        <Suspense fallback={<FloorSkeleton />}>
+          <ClinicFloorSection
+            chairs={chairs}
+            canManageChairs={hasPermission(permissions, PERMISSIONS.SETTINGS_MANAGE)}
+            doctorPrefix={getDictionary(locale).appointments.doctorPrefix}
+          />
+        </Suspense>
+      </section>
+
+      <OrnamentDivider className="mx-auto max-w-md" />
 
       {/* Today's Schedule is the actual front-desk work happening right now —
-          full width, same weight it gets on the Dashboard, rather than
-          squeezed into two-thirds of the row next to a lighter-weight card. */}
+          full width, as a timeline with the live "now" line. */}
       <Suspense fallback={<ReceptionCardSkeleton />}>
         <ReceptionScheduleCard
           doctors={doctors}

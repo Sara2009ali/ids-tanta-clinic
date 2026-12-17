@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { GlidingTabs } from "@/components/motion/gliding-tabs";
 import { TodaysSchedule } from "@/components/appointments/todays-schedule";
 import { AppointmentRowActions } from "@/components/appointments/appointment-row-actions";
 import { useLocale, useTranslation } from "@/components/locale-provider";
@@ -78,26 +78,24 @@ export function ReceptionSchedule({
 
   return (
     <div className="space-y-3">
-      <div className="flex w-fit flex-wrap gap-1 rounded-lg bg-muted p-[3px]">
-        {filters.map(({ key, label }) => {
-          const count = rows.filter((row) => matchesFilter(row, key, now)).length;
-          return (
-            <Button
-              key={key}
-              type="button"
-              size="sm"
-              variant={filter === key ? "default" : "ghost"}
-              onClick={() => setFilter(key)}
-            >
-              {label} ({count})
-            </Button>
-          );
-        })}
-      </div>
+      <GlidingTabs
+        activeKey={filter}
+        onSelect={(key) => setFilter(key as FilterKey)}
+        tabs={filters.map(({ key, label }) => ({
+          key,
+          label: (
+            <>
+              {label}
+              <span className="tab-count text-xs tabular-nums opacity-80">{rows.filter((row) => matchesFilter(row, key, now)).length}</span>
+            </>
+          ),
+        }))}
+      />
 
       <TodaysSchedule
         uiLocale={locale}
         rows={filteredRows}
+        nowMarker
         emptyMessage={t.filteredEmptyMessage}
         doctorPrefix={tAppointments.doctorPrefix}
         emergencyLabel={tAppointments.emergencyBadge}

@@ -2,6 +2,7 @@ import { requireStaff } from "@/lib/auth/session";
 import { getCurrentPermissions } from "@/lib/authz/session";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { AmbientBackdrop } from "@/components/layout/ambient-backdrop";
 import { BranchProvider } from "@/components/branches/branch-provider";
 import { getBranchContext } from "@/lib/branches/queries";
 import { SubscriptionGate, type SubscriptionNotice } from "@/components/subscriptions/subscription-gate";
@@ -53,7 +54,8 @@ export default async function AppLayout({
     <BranchProvider value={branchContext}>
       <div className="flex min-h-svh">
         <Sidebar permissions={permissions} role={staff.role} />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="relative isolate flex min-w-0 flex-1 flex-col">
+          <AmbientBackdrop />
           <Topbar
             fullName={staff.full_name}
             role={staff.role}

@@ -29,6 +29,7 @@ import { APP_TIMEZONE } from "@/lib/time/app-timezone";
 import { dayPart, pickNextPatient } from "@/lib/dashboard/next-patient";
 import { NextPatientCard } from "@/components/dashboard/next-patient-card";
 import { TodayRing } from "@/components/dashboard/today-ring";
+import { KhatamStar } from "@/components/brand/ornament";
 
 /** One query for today's visits, shared by the next-patient card and the schedule. */
 const todaysSchedule = cache(() => getTodaysSchedule());
@@ -66,6 +67,7 @@ async function TodaysScheduleCard({ t, a }: { t: Dictionary["dashboard"]; a: Dic
         <TodaysSchedule
           uiLocale={await getLocale()}
           rows={schedule}
+          nowMarker
           emptyMessage={a.noAppointmentsDay}
           doctorPrefix={a.doctorPrefix}
           emergencyLabel={a.emergencyBadge}
@@ -186,7 +188,10 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       <div className="royal-rise flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <p className="text-sm text-gold-text">{today}</p>
+          <p className="flex items-center gap-1.5 text-sm text-gold-text">
+            <KhatamStar className="size-3.5" />
+            {today}
+          </p>
           <h1 className={cn(typography.pageTitle, "text-4xl")}>{greeting}</h1>
           <p className="text-sm text-muted-foreground">
             {counts.todayTotal === 0
