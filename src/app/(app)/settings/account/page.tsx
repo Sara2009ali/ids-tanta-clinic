@@ -4,6 +4,8 @@ import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
+import { isDemoClinic } from "@/lib/demo/config";
+import { getTx } from "@/lib/i18n/server";
 
 /**
  * A personal account page, not clinic configuration — requireStaff() only
@@ -20,6 +22,7 @@ export default async function AccountPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const dict = getDictionary(await getLocale());
+  const tx = await getTx();
 
   return (
     <div className="space-y-6">
@@ -56,7 +59,11 @@ export default async function AccountPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">{dict.account.passwordSectionDescription}</p>
-          <PasswordChangeForm email={user?.email ?? ""} />
+          {isDemoClinic(staff.clinic_id) ? (
+            <p className="text-sm text-muted-foreground">{tx("The demo account has no password to change.")}</p>
+          ) : (
+            <PasswordChangeForm email={user?.email ?? ""} />
+          )}
         </CardContent>
       </Card>
     </div>

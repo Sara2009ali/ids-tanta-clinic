@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensurePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
+import { isDemoClinic } from "@/lib/demo/config";
 import { writeAuditLog } from "@/lib/audit/log";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
 import { getAppOrigin } from "@/lib/http/origin";
@@ -47,6 +48,7 @@ export async function inviteStaffMember(formData: FormData): Promise<StaffAction
   if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
   if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
+  if (isDemoClinic(staff.clinic_id)) return { error: await tr("This isn't available in the demo clinic.") };
 
   const parsed = staffCreateFormSchema.safeParse(staffCreateFormValuesFromFormData(formData));
   if (!parsed.success) {
@@ -286,6 +288,7 @@ export async function resendStaffInvite(staffId: string): Promise<StaffActionSta
   if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
   if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
+  if (isDemoClinic(staff.clinic_id)) return { error: await tr("This isn't available in the demo clinic.") };
 
   const supabase = await createClient();
   const { data: target } = await supabase

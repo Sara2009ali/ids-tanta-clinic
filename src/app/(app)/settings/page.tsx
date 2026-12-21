@@ -14,6 +14,7 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { RoyalTile } from "@/components/layout/royal-tile";
 import { KhatamStar } from "@/components/brand/ornament";
+import { isDemoClinic } from "@/lib/demo/config";
 import { requireStaff } from "@/lib/auth/session";
 import { getCurrentPermissions } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
@@ -49,7 +50,7 @@ export default async function SettingsPage() {
       ]
     : [];
   const plans: Tile[] = [
-    ...(canManageClinic && staff.clinic_id
+    ...(canManageClinic && staff.clinic_id && !isDemoClinic(staff.clinic_id)
       ? [{ href: "/settings/subscription", icon: CreditCard, title: tx("Subscription"), description: tx("Your clinic's Dentra plan and payments.") }]
       : []),
     ...(staff.role === "super_admin"

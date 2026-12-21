@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getAppOrigin } from "@/lib/http/origin";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
 import { classifySignInError } from "@/lib/auth/errors";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getDemoConfig } from "@/lib/demo/config";
+import { tr } from "@/lib/i18n/server-messages";
 
 export interface LoginFormState {
   error?: string;
@@ -38,6 +41,41 @@ export async function login(
       return { error: dict.serviceUnavailable };
     }
     return { error: failure === "rate_limited" ? dict.tooManyAttempts : dict.invalidCredentials };
+  }
+
+  redirect("/dashboard");
+}
+
+export interface DemoFormState {
+  error?: string;
+}
+
+/**
+ * Opens the demo clinic without a password: the server makes a one-time
+ * sign-in token for the demo account (no email is sent) and redeems it
+ * straight away into this browser's session. The account's password is
+ * random and never stored, so no one can sign in to it any other way.
+ */
+export async function startDemo(): Promise<DemoFormState> {
+  const config = getDemoConfig();
+  if (!config) return { error: await tr("The demo isn't available right now.") };
+
+  try {
+    const admin = createAdminClient();
+    const { data: userRes, error: userError } = await admin.auth.admin.getUserById(config.userId);
+    const email = userRes?.user?.email;
+    if (userError || !email) throw userError ?? new Error("demo account has no email");
+
+    const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    const tokenHash = link?.properties?.hashed_token;
+    if (linkError || !tokenHash) throw linkError ?? new Error("no demo token");
+
+    const supabase = await createClient();
+    const { error: verifyError } = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
+    if (verifyError) throw verifyError;
+  } catch (thrown) {
+    console.error("[demo] couldn't open the demo clinic", thrown);
+    return { error: await tr("The demo isn't available right now.") };
   }
 
   redirect("/dashboard");

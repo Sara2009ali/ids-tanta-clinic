@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentStaff } from "@/lib/auth/session";
 import { ensurePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
+import { isDemoClinic } from "@/lib/demo/config";
 import { writeAuditLog } from "@/lib/audit/log";
 import { getPaymobConfig } from "@/lib/paymob/config";
 import { cancelPaymobSubscription, createPaymobPlan, createSubscriptionIntention, setPaymobPlanActive } from "@/lib/paymob/api";
@@ -39,6 +40,7 @@ async function authorizeSuperAdmin() {
 export async function startSubscriptionCheckout(planId: string): Promise<SubscriptionActionState> {
   const auth = await authorizeClinicAdmin();
   if ("error" in auth) return { error: auth.error };
+  if (isDemoClinic(auth.clinicId)) return { error: await tr("This isn't available in the demo clinic.") };
   if (!z.uuid().safeParse(planId).success) return { error: await tr("Invalid value") };
   const config = getPaymobConfig();
   if (!config) return { error: await tr("Online payment isn't set up yet.") };
@@ -108,6 +110,7 @@ export async function startSubscriptionCheckout(planId: string): Promise<Subscri
 export async function cancelClinicSubscription(): Promise<SubscriptionActionState> {
   const auth = await authorizeClinicAdmin();
   if ("error" in auth) return { error: auth.error };
+  if (isDemoClinic(auth.clinicId)) return { error: await tr("This isn't available in the demo clinic.") };
   const config = getPaymobConfig();
   if (!config) return { error: await tr("Online payment isn't set up yet.") };
 

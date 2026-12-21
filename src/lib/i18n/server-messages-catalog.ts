@@ -10,6 +10,8 @@ export const AR_SERVER_MESSAGES: Record<string, string> = {
   "Invalid value": "قيمة غير صالحة",
   "Your account isn't assigned to a clinic yet.": "حسابك غير مرتبط بأي عيادة حتى الآن.",
   "Please fix the highlighted fields.": "من فضلك صحّح الحقول المحددة.",
+  "This isn't available in the demo clinic.": "هذا غير متاح في العيادة التجريبية.",
+  "The demo isn't available right now.": "العيادة التجريبية غير متاحة الآن.",
   "Between 0 and 90 days": "من 0 إلى 90 يومًا",
   "Choose how often it renews": "اختر مدة التجديد",
   "Couldn't cancel the subscription. Please try again.": "تعذّر إلغاء الاشتراك. حاول مرة أخرى.",

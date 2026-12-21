@@ -10,6 +10,8 @@ import { getClinicSubscription, type ClinicSubscription } from "@/lib/subscripti
 import { daysLeft, hasAccess } from "@/lib/subscriptions/access";
 import { isBillingEnforced } from "@/lib/paymob/config";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
+import { isDemoClinic } from "@/lib/demo/config";
+import { DemoBanner } from "@/components/layout/demo-banner";
 
 /** Trial reminders start a week before the end. */
 const TRIAL_NOTICE_DAYS = 7;
@@ -48,7 +50,9 @@ export default async function AppLayout({
     getBranchContext(),
     getClinicSubscription(),
   ]);
-  const locked = isBillingEnforced() && staff.role !== "super_admin" && !hasAccess(subscription);
+  // The demo clinic never locks and shows no trial reminders.
+  const demo = isDemoClinic(staff.clinic_id);
+  const locked = !demo && isBillingEnforced() && staff.role !== "super_admin" && !hasAccess(subscription);
 
   return (
     <BranchProvider value={branchContext}>
@@ -63,10 +67,11 @@ export default async function AppLayout({
           />
           <main className="flex-1 overflow-y-auto p-4 sm:p-6">
             <div className="mx-auto max-w-[1800px]">
+              {demo && <DemoBanner />}
               <SubscriptionGate
                 locked={locked}
                 canManage={hasPermission(permissions, PERMISSIONS.SETTINGS_MANAGE)}
-                notice={subscriptionNotice(subscription)}
+                notice={demo ? null : subscriptionNotice(subscription)}
               >
                 {children}
               </SubscriptionGate>

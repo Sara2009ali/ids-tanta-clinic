@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensurePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
+import { isDemoClinic } from "@/lib/demo/config";
 import { writeAuditLog } from "@/lib/audit/log";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
 import {
@@ -46,6 +47,12 @@ function generateTemporaryPassword(): string {
   return randomBytes(14).toString("base64url");
 }
 
+/** e.g. "ahmed@clinic.com" → "ahmed.k3f9x2@demo.example.com" (example.com is reserved; nothing is ever delivered there). */
+function demoStandInEmail(email: string): string {
+  const local = email.split("@")[0].replace(/[^a-z0-9._-]/gi, "").slice(0, 30) || "doctor";
+  return `${local}.${randomBytes(4).toString("hex")}@demo.example.com`;
+}
+
 function randomDoctorColor(): string {
   return DOCTOR_COLOR_PALETTE[Math.floor(Math.random() * DOCTOR_COLOR_PALETTE.length)];
 }
@@ -80,8 +87,11 @@ export async function createDoctor(formData: FormData): Promise<DoctorActionStat
     return { error: await tr("Doctor accounts aren't configured in this environment yet. Contact your administrator.") };
   }
 
+  // In the demo clinic the doctor's login is a stand-in address on a reserved
+  // domain, so visitors can't claim a real person's email for an account.
+  const loginEmail = isDemoClinic(staff.clinic_id) ? demoStandInEmail(values.email) : values.email;
   const { data: created, error: createError } = await admin.auth.admin.createUser({
-    email: values.email,
+    email: loginEmail,
     password: generateTemporaryPassword(),
     email_confirm: true,
     ban_duration: PERMANENT_BAN,
@@ -245,6 +255,7 @@ export async function enableDoctorAccess(doctorId: string): Promise<DoctorAccess
   if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
   if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
+  if (isDemoClinic(staff.clinic_id)) return { error: await tr("This isn't available in the demo clinic.") };
 
   let admin;
   try {
