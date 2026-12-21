@@ -67,6 +67,13 @@ async function must<T>(label: string, run: PromiseLike<{ data: T; error: { messa
   return data;
 }
 
+/** Like must(), for results that have to be there. */
+async function need<T>(label: string, run: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<NonNullable<T>> {
+  const data = await must(label, run);
+  if (data == null) throw new Error(`${label}: nothing returned`);
+  return data;
+}
+
 async function createLogin(email: string, banned: boolean): Promise<string> {
   const { data, error } = await db.auth.admin.createUser({
     email,
@@ -89,10 +96,11 @@ async function main() {
       "look up demo admin",
       db.from("staff_profiles").select("id").eq("clinic_id", existing.id).eq("role", "admin").single(),
     );
-    const doctors = await must(
+    const doctors = await need(
       "look up doctors",
       db.from("staff_profiles").select("id").eq("clinic_id", existing.id).eq("role", "doctor").order("created_at"),
     );
+    if (!admin || !doctors) throw new Error("The demo clinic has no admin or doctors.");
     await seedPatientsAndAppointments(existing.id, admin.id, doctors.map((d) => d.id));
     console.log("Demo clinic finished with sample data.");
     console.log(`DENTRA_DEMO_CLINIC_ID=${existing.id}\nDENTRA_DEMO_USER_ID=${admin.id}`);
@@ -109,9 +117,9 @@ async function main() {
   }
 
   // The clinic's triggers add its default branch, chairs, visit types, price list and trial.
-  const clinic = await must("create clinic", db.from("clinics").insert(CLINIC).select("id").single());
+  const clinic = await need("create clinic", db.from("clinics").insert(CLINIC).select("id").single());
   const adminId = await createLogin(ADMIN.email, false);
-  await must(
+  await need(
     "demo admin profile",
     db.from("staff_profiles").insert({ id: adminId, clinic_id: clinic.id, full_name: ADMIN.full_name, role: "admin" }),
   );
@@ -119,23 +127,23 @@ async function main() {
   const doctorIds: string[] = [];
   for (const doctor of DOCTORS) {
     const id = await createLogin(doctor.email, true);
-    await must("doctor profile", db.from("staff_profiles").insert({ id, clinic_id: clinic.id, full_name: doctor.full_name, role: "doctor" }));
-    await must(
+    await need("doctor profile", db.from("staff_profiles").insert({ id, clinic_id: clinic.id, full_name: doctor.full_name, role: "doctor" }));
+    await need(
       "doctor details",
       db.from("doctor_profiles").insert({ doctor_id: id, clinic_id: clinic.id, specialty: doctor.specialty, color: doctor.color }),
     );
     doctorIds.push(id);
   }
 
-  const visitTypes = await must(
+  const visitTypes = await need(
     "visit types",
     db.from("visit_types").select("id, default_duration_minutes").eq("clinic_id", clinic.id).order("created_at"),
   );
-  const priceList = await must(
+  const priceList = await need(
     "default price list",
     db.from("price_lists").select("id").eq("clinic_id", clinic.id).eq("is_default", true).single(),
   );
-  await must(
+  await need(
     "prices",
     db.from("price_list_items").upsert(
       visitTypes.map((type, i) => ({
@@ -156,11 +164,11 @@ async function main() {
 
 async function seedPatientsAndAppointments(clinicId: string, adminId: string, doctorIds: string[]) {
   const clinic = { id: clinicId };
-  const visitTypes = await must(
+  const visitTypes = await need(
     "visit types",
     db.from("visit_types").select("id, default_duration_minutes").eq("clinic_id", clinic.id).order("created_at"),
   );
-  const patients = await must(
+  const patients = await need(
     "patients",
     db
       .from("patients")
@@ -174,7 +182,7 @@ async function seedPatientsAndAppointments(clinicId: string, adminId: string, do
       .select("id"),
   );
 
-  const chairs = await must("chairs", db.from("chairs").select("id").eq("clinic_id", clinic.id).order("created_at"));
+  const chairs = await need("chairs", db.from("chairs").select("id").eq("clinic_id", clinic.id).order("created_at"));
   // Today and the next two days; each doctor on their own chair, never overlapping.
   const slots = [
     [0, 10, 0], [0, 11, 0], [0, 12, 30], [0, 14, 0],
@@ -197,7 +205,7 @@ async function seedPatientsAndAppointments(clinicId: string, adminId: string, do
       created_by: adminId,
     };
   });
-  await must("appointments", db.from("appointments").insert(appointments));
+  await need("appointments", db.from("appointments").insert(appointments));
 
   await db.from("audit_log").insert({
     clinic_id: clinic.id,
