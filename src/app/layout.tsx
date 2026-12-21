@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Amiri, Inter, Geist_Mono, Newsreader, Noto_Sans_Arabic } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LocaleProvider } from "@/components/locale-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { PwaSetup } from "@/components/pwa/pwa-setup";
 import { getLocale, getTx } from "@/lib/i18n/server";
 import { directionFor } from "@/lib/i18n/cookie";
 import "./globals.css";
@@ -50,8 +51,19 @@ const amiri = Amiri({
 
 export async function generateMetadata(): Promise<Metadata> {
   const tx = await getTx();
-  return { title: "Dentra", description: tx("Dental practice management, done right.") };
+  return {
+    title: "Dentra",
+    description: tx("Dental practice management, done right."),
+    applicationName: "Dentra",
+    appleWebApp: { capable: true, title: "Dentra", statusBarStyle: "black-translucent" },
+    icons: { apple: "/icons/apple-touch-icon.png" },
+  };
 }
+
+/** The installed app's title bar takes the brand emerald. */
+export const viewport: Viewport = {
+  themeColor: "#072b20",
+};
 
 export default async function RootLayout({
   children,
@@ -72,6 +84,7 @@ export default async function RootLayout({
           <LocaleProvider initialLocale={locale}>
             <TooltipProvider>{children}</TooltipProvider>
             <Toaster />
+            <PwaSetup />
           </LocaleProvider>
         </ThemeProvider>
       </body>

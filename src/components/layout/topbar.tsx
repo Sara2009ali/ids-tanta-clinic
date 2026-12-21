@@ -6,6 +6,7 @@ import { PageTitle } from "@/components/layout/page-title";
 import { QuickPatientSearch } from "@/components/appointments/quick-patient-search";
 import { NotificationBellServer } from "@/components/notifications/notification-bell-server";
 import { BranchSwitcher } from "@/components/branches/branch-switcher";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import type { StaffRole } from "@/types/domain";
 
 export function Topbar({
@@ -23,6 +24,7 @@ export function Topbar({
       <MobileNav permissions={permissions} role={role} />
       <PageTitle />
       <div className="ms-auto flex items-center gap-2 sm:gap-3">
+        <InstallAppButton />
         <BranchSwitcher />
         <div className="hidden lg:block">
           <QuickPatientSearch />

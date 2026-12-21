@@ -14,7 +14,9 @@ export const config = {
      * are a different trust boundary than the staff-session pages this
      * proxy governs, and must never be redirected to /login just because
      * no Supabase Auth cookie is present on a machine-to-machine request.
+     * The install files (manifest, service worker, offline page) are public:
+     * browsers fetch them without the session cookie.
      */
-    "/((?!_next/static|_next/image|favicon.ico|api|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api|sw\\.js|offline\\.html|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

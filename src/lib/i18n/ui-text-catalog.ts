@@ -816,6 +816,8 @@ export const AR_UI_TEXT: Record<string, string> = {
   "No procedures yet. Add one above.": "لا توجد إجراءات بعد. أضف واحدًا بالأعلى.",
   "Recall interval": "فترة المتابعة",
   "This permanently removes the procedure. It can only be deleted if no appointments, invoices, compensation rules, or treatment records reference it — otherwise, disable it instead. This can't be undone from this UI.": "سيُحذف الإجراء نهائيًا. يمكن حذفه فقط إذا لم يرتبط بمواعيد أو فواتير أو قواعد مستحقات أو سجلات علاج، وإلا أوقفه. لا يمكن التراجع من هنا.",
+  "Install Dentra on this computer": "ثبّت Dentra على هذا الجهاز",
+  "Install Dentra": "تثبيت Dentra",
   "Recall deleted": "تم حذف المتابعة",
   "New Recall": "متابعة جديدة",
   "No recalls for this patient": "لا توجد متابعات لهذا المريض",
