@@ -16,7 +16,7 @@ export default async function DoctorsReportLoading() {
 
       <Skeleton className="h-16 w-72" />
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
         <Table>
           <TableHeader>
             <TableRow>

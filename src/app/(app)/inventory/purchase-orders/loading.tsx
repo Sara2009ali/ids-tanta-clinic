@@ -19,7 +19,7 @@ export default async function PurchaseOrdersLoading() {
         <Skeleton className="h-9 w-44" />
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
         <Table>
           <TableHeader>
             <TableRow>

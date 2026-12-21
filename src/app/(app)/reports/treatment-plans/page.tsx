@@ -91,7 +91,7 @@ export default async function TreatmentPlansReportPage({
             {conversion.plansCreated === 0 ? (
               <EmptyState title={tx("No treatment plans created in this period.")} />
             ) : (
-              <div className="overflow-hidden rounded-xl border border-border">
+              <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -117,7 +117,7 @@ export default async function TreatmentPlansReportPage({
             {Object.keys(conversion.itemsByStatus).length === 0 ? (
               <EmptyState title={tx("No proposed or decided items in this period.")} />
             ) : (
-              <div className="overflow-hidden rounded-xl border border-border">
+              <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
                 <Table>
                   <TableHeader>
                     <TableRow>

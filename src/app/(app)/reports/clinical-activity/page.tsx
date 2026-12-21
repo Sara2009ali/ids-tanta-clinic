@@ -100,7 +100,7 @@ export default async function ClinicalActivityReportPage({
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
               <p className="mb-2 text-xs text-muted-foreground">{tx("Most-performed procedures")}</p>
-              <div className="overflow-hidden rounded-xl border border-border">
+              <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -122,7 +122,7 @@ export default async function ClinicalActivityReportPage({
 
             <div>
               <p className="mb-2 text-xs text-muted-foreground">{tx("By doctor")}</p>
-              <div className="overflow-hidden rounded-xl border border-border">
+              <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -156,7 +156,7 @@ export default async function ClinicalActivityReportPage({
             {workloadRows.length === 0 ? (
               <EmptyState title={tx("No treatment recorded in this period.")} />
             ) : (
-              <div className="overflow-hidden rounded-xl border border-border">
+              <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -182,7 +182,7 @@ export default async function ClinicalActivityReportPage({
             {completedAppointmentRows.length === 0 ? (
               <EmptyState title={tx("No completed appointments in this period.")} />
             ) : (
-              <div className="overflow-hidden rounded-xl border border-border">
+              <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
                 <Table>
                   <TableHeader>
                     <TableRow>

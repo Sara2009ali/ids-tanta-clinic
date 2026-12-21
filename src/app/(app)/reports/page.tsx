@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   Activity,
   Banknote,
@@ -13,12 +12,11 @@ import {
   UserPlus,
   Users,
   Wallet,
-  XCircle,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { StatCard } from "@/components/dashboard/stat-card";
-import { formatCurrency } from "@/lib/billing/format";
+import { PageHeader } from "@/components/layout/page-header";
+import { RoyalTile } from "@/components/layout/royal-tile";
+import { TreasuryBand, type TreasuryMetric } from "@/components/billing/treasury-band";
 import { getBillingDashboardCounts } from "@/lib/billing/queries";
 import {
   getAppointmentCount,
@@ -27,12 +25,11 @@ import {
   getRevenueTotal,
 } from "@/lib/reports/queries";
 import { defaultReportRange } from "@/lib/reports/date-range";
-import { cardHoverLift } from "@/lib/interactive-styles";
-import { cn } from "@/lib/utils";
 import { getCurrentPermissions, requirePermission } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
-import { typography } from "@/lib/typography";
 import { getTx } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/format";
+import { APP_TIMEZONE } from "@/lib/time/app-timezone";
 import { msg } from "@/lib/i18n/ui-text";
 
 const CATEGORIES = [
@@ -116,48 +113,55 @@ export default async function ReportsHubPage() {
 
   const visibleCategories = CATEGORIES.filter((category) => hasPermission(permissions, category.permission));
 
+  const month = new Intl.DateTimeFormat(intlLocale(tx.locale), {
+    month: "long",
+    year: "numeric",
+    timeZone: APP_TIMEZONE,
+  }).format(new Date());
+
+  // Only the figures this role may see; the band leaves out the coin when money is hidden.
+  const metrics: TreasuryMetric[] = [];
+  if (canViewBilling) {
+    metrics.push({ label: tx("Outstanding"), value: billingCounts?.outstandingTotal ?? 0, decimals: 2, gold: true, href: "/reports/revenue" });
+  }
+  if (canViewAppointments) {
+    metrics.push({
+      label: tx("Appointments (this month)"),
+      value: appointmentCount,
+      href: "/reports/appointments",
+      note: cancellationRate !== null ? tx("{percent}% cancelled", { percent: cancellationRate }) : undefined,
+    });
+  }
+  if (canViewPatients) {
+    metrics.push({ label: tx("New patients (this month)"), value: newPatientCount, href: "/reports/patients" });
+  }
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className={typography.pageTitle}>{tx("Reports")}</h1>
-        <p className="text-sm text-muted-foreground">{tx("Clinic performance this month, with drill-downs by category.")}</p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow={tx("Overview")}
+        title={tx("Reports")}
+        description={tx("Clinic performance this month, with drill-downs by category.")}
+      />
+
+      {(canViewBilling || metrics.length > 0) && (
+        <TreasuryBand
+          primary={canViewBilling ? { label: tx("Revenue (this month)"), value: revenueTotal, decimals: 2 } : undefined}
+          caption={month}
+          metrics={metrics}
+        />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {canViewBilling && (
-          <>
-            <StatCard label={tx("Revenue (this month)")} value={formatCurrency(revenueTotal)} icon={Wallet} />
-            <StatCard label={tx("Outstanding")} value={formatCurrency(billingCounts?.outstandingTotal ?? 0)} icon={Receipt} />
-          </>
-        )}
-        {canViewAppointments && (
-          <>
-            <StatCard label={tx("Appointments (this month)")} value={appointmentCount} icon={CalendarDays} />
-            <StatCard
-              label={tx("Cancellation rate")}
-              value={cancellationRate !== null ? `${cancellationRate}%` : "—"}
-              icon={XCircle}
-            />
-          </>
-        )}
-        {canViewPatients && <StatCard label={tx("New patients (this month)")} value={newPatientCount} icon={UserPlus} />}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleCategories.map((category) => (
-          <Link key={category.href} href={category.href}>
-            <Card className={cn("h-full", cardHoverLift)}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <category.icon className="size-4 text-muted-foreground" />
-                  {tx(category.label)}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">{tx(category.description)}</p>
-              </CardContent>
-            </Card>
-          </Link>
+        {visibleCategories.map((category, index) => (
+          <RoyalTile
+            key={category.href}
+            href={category.href}
+            icon={category.icon}
+            title={tx(category.label)}
+            description={tx(category.description)}
+            index={index}
+          />
         ))}
       </div>
 

@@ -22,7 +22,7 @@ export default function PatientsReportLoading() {
 
       <Skeleton className="h-4 w-40" />
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
         <Table>
           <TableBody>
             {Array.from({ length: SKELETON_ROWS }).map((_, i) => (

@@ -68,7 +68,7 @@ export default async function InventoryReportPage() {
         {lowStock.length === 0 ? (
           <EmptyState title={tx("Nothing is running low right now.")} />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -104,7 +104,7 @@ export default async function InventoryReportPage() {
         {expiringSoon.length === 0 ? (
           <EmptyState title={tx("Nothing is expiring soon.")} />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
             <Table>
               <TableHeader>
                 <TableRow>

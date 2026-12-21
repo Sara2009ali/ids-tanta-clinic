@@ -89,7 +89,7 @@ export function PatientsTable({
 
   if (rows.length === 0) {
     return (
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
         {hasFilters ? (
           <EmptyState
             title={t.noMatchTitle}

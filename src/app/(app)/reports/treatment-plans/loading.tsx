@@ -24,7 +24,7 @@ export default function TreatmentPlansReportLoading() {
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             {Array.from({ length: 2 }).map((_, tableIndex) => (
-              <div key={tableIndex} className="overflow-hidden rounded-xl border border-border">
+              <div key={tableIndex} className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
                 <Table>
                   <TableBody>
                     {Array.from({ length: SKELETON_ROWS }).map((_, i) => (

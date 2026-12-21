@@ -25,7 +25,7 @@ export default async function UnresolvedCompensationLoading() {
 
       <Skeleton className="h-8 w-full sm:w-48" />
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
         <Table>
           <TableHeader>
             <TableRow>

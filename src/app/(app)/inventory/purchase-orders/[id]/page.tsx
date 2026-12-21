@@ -79,7 +79,7 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
 
       <div>
         <h2 className="mb-2 text-sm font-medium">{tx("Items")}</h2>
-        <div className="overflow-hidden rounded-xl border border-border">
+        <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
           <Table>
             <TableHeader>
               <TableRow>

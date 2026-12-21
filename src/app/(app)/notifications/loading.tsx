@@ -15,7 +15,7 @@ export default function NotificationsLoading() {
 
       <Skeleton className="h-8 w-40" />
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
         <div className="divide-y divide-border">
           {Array.from({ length: SKELETON_ROWS }).map((_, i) => (
             <div key={i} className="flex items-start gap-3 px-4 py-3">

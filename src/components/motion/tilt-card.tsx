@@ -11,10 +11,13 @@ import { cn } from "@/lib/utils";
 export function TiltCard({
   children,
   className,
+  wrapperClassName,
   maxTilt = 5,
 }: {
   children: React.ReactNode;
   className?: string;
+  /** On the outer perspective box, e.g. "h-full" inside a grid. */
+  wrapperClassName?: string;
   maxTilt?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -49,7 +52,7 @@ export function TiltCard({
   }
 
   return (
-    <div className="[perspective:1100px]">
+    <div className={cn("[perspective:1100px]", wrapperClassName)}>
       <div
         ref={ref}
         onPointerMove={onMove}

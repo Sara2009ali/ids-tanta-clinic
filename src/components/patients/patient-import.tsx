@@ -199,7 +199,7 @@ export function PatientImport() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">{tx("We matched what we could from the column names. Check each one, or choose \"Don't import\".")}</p>
-            <div className="overflow-hidden rounded-xl border border-border">
+            <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
               <Table>
                 <TableHeader>
                   <TableRow>

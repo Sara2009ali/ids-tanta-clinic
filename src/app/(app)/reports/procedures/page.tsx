@@ -60,7 +60,7 @@ export default async function ProceduresReportPage({
         {procedureRows.length === 0 ? (
           <EmptyState title={tx("No billing activity in this period.")} />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -88,7 +88,7 @@ export default async function ProceduresReportPage({
         {paymentMethods.length === 0 ? (
           <EmptyState title={tx("No payments recorded in this period.")} />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
             <Table>
               <TableHeader>
                 <TableRow>

@@ -17,7 +17,7 @@ export default function ProceduresReportLoading() {
       {Array.from({ length: 2 }).map((_, section) => (
         <div key={section} className="space-y-2">
           <Skeleton className="h-4 w-32" />
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
             <Table>
               <TableBody>
                 {Array.from({ length: SKELETON_ROWS }).map((_, i) => (

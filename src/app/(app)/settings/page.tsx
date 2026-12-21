@@ -1,12 +1,23 @@
-import Link from "next/link";
-import { Building2, CreditCard, GitBranch, Receipt, Users, UsersRound, SlidersHorizontal, Tags, ShieldCheck, KeyRound } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import {
+  Building2,
+  CreditCard,
+  GitBranch,
+  KeyRound,
+  Receipt,
+  ShieldCheck,
+  SlidersHorizontal,
+  Tags,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { RoyalTile } from "@/components/layout/royal-tile";
+import { KhatamStar } from "@/components/brand/ornament";
 import { requireStaff } from "@/lib/auth/session";
 import { getCurrentPermissions } from "@/lib/authz/session";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { getLocale, getDictionary, getTx } from "@/lib/i18n/server";
-import { typography } from "@/lib/typography";
 
 /**
  * Settings hub — reachable by every signed-in staff member (Preferences is
@@ -22,178 +33,53 @@ export default async function SettingsPage() {
   const tx = await getTx();
   const canManageClinic = hasPermission(permissions, PERMISSIONS.SETTINGS_MANAGE);
 
+  type Tile = { href: string; icon: LucideIcon; title: string; description: string };
+  const personal: Tile[] = [
+    { href: "/settings/preferences", icon: SlidersHorizontal, title: dict.preferencesCardTitle, description: dict.preferencesCardDescription },
+    { href: "/settings/account", icon: KeyRound, title: dict.accountCardTitle, description: dict.accountCardDescription },
+  ];
+  const clinic: Tile[] = canManageClinic
+    ? [
+        { href: "/settings/clinic", icon: Building2, title: dict.clinicCardTitle, description: dict.clinicCardDescription },
+        { href: "/settings/branches", icon: GitBranch, title: tx("Branches"), description: tx("Add your clinic's branches and choose the default one.") },
+        { href: "/settings/doctors", icon: Users, title: dict.doctorsCardTitle, description: dict.doctorsCardDescription },
+        { href: "/settings/staff", icon: UsersRound, title: dict.staffCardTitle, description: dict.staffCardDescription },
+        { href: "/procedures/price-lists", icon: Tags, title: dict.priceListsCardTitle, description: dict.priceListsCardDescription },
+        { href: "/settings/insurance", icon: ShieldCheck, title: dict.insuranceCardTitle, description: dict.insuranceCardDescription },
+      ]
+    : [];
+  const plans: Tile[] = [
+    ...(canManageClinic && staff.clinic_id
+      ? [{ href: "/settings/subscription", icon: CreditCard, title: tx("Subscription"), description: tx("Your clinic's Dentra plan and payments.") }]
+      : []),
+    ...(staff.role === "super_admin"
+      ? [{ href: "/settings/plans", icon: Receipt, title: tx("Dentra plans"), description: tx("The plans clinics can subscribe to, and the length of the free trial.") }]
+      : []),
+  ];
+  const groups = [
+    { label: tx("Personal"), tiles: personal },
+    { label: tx("Clinic setup"), tiles: clinic },
+    { label: tx("Plans and billing"), tiles: plans },
+  ].filter((group) => group.tiles.length > 0);
+
+  let index = 0;
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className={typography.pageTitle}>{dict.title}</h1>
-        <p className="text-sm text-muted-foreground">{dict.subtitle}</p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader title={dict.title} description={dict.subtitle} />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <SlidersHorizontal className="size-4" />
-              {dict.preferencesCardTitle}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">{dict.preferencesCardDescription}</p>
-            <Button size="sm" render={<Link href="/settings/preferences" />}>
-              {dict.managePreferences}
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <KeyRound className="size-4" />
-              {dict.accountCardTitle}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">{dict.accountCardDescription}</p>
-            <Button size="sm" render={<Link href="/settings/account" />}>
-              {dict.manageAccount}
-            </Button>
-          </CardContent>
-        </Card>
-
-        {canManageClinic && (
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Building2 className="size-4" />
-                {dict.clinicCardTitle}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{dict.clinicCardDescription}</p>
-              <Button size="sm" render={<Link href="/settings/clinic" />}>
-                {dict.manageClinic}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {canManageClinic && (
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <GitBranch className="size-4" />
-                {tx("Branches")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{tx("Add your clinic's branches and choose the default one.")}</p>
-              <Button size="sm" render={<Link href="/settings/branches" />}>
-                {tx("Manage branches")}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-        {canManageClinic && staff.clinic_id && (
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <CreditCard className="size-4" />
-                {tx("Subscription")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{tx("Your clinic's Dentra plan and payments.")}</p>
-              <Button size="sm" render={<Link href="/settings/subscription" />}>
-                {tx("Manage subscription")}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-        {staff.role === "super_admin" && (
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Receipt className="size-4" />
-                {tx("Dentra plans")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{tx("The plans clinics can subscribe to, and the length of the free trial.")}</p>
-              <Button size="sm" render={<Link href="/settings/plans" />}>
-                {tx("Manage plans")}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {canManageClinic && (
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="size-4" />
-                {dict.doctorsCardTitle}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{dict.doctorsCardDescription}</p>
-              <Button size="sm" render={<Link href="/settings/doctors" />}>
-                {dict.manageDoctors}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {canManageClinic && (
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <UsersRound className="size-4" />
-                {dict.staffCardTitle}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{dict.staffCardDescription}</p>
-              <Button size="sm" render={<Link href="/settings/staff" />}>
-                {dict.manageStaff}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {canManageClinic && (
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Tags className="size-4" />
-                {dict.priceListsCardTitle}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{dict.priceListsCardDescription}</p>
-              <Button size="sm" render={<Link href="/procedures/price-lists" />}>
-                {dict.managePriceLists}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {canManageClinic && (
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <ShieldCheck className="size-4" />
-                {dict.insuranceCardTitle}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{dict.insuranceCardDescription}</p>
-              <Button size="sm" render={<Link href="/settings/insurance" />}>
-                {dict.manageInsurance}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      {groups.map((group) => (
+        <section key={group.label} className="space-y-3">
+          <h2 className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-gold-text">
+            <KhatamStar className="size-3.5" />
+            {group.label}
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {group.tiles.map((tile) => (
+              <RoyalTile key={tile.href} {...tile} index={index++} />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

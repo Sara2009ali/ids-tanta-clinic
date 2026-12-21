@@ -60,7 +60,7 @@ export function NotificationList({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
+    <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
       <ul className="divide-y divide-border">
         {items.map((item) => {
           const meta = NOTIFICATION_TYPE_META[item.notification.type as NotificationType];

@@ -104,7 +104,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           {purchaseOrderItems.length === 0 ? (
             <EmptyState title={tx("No purchase history for this product yet.")} />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-border">
+            <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
               <Table>
                 <TableHeader>
                   <TableRow>

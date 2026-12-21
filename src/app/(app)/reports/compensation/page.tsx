@@ -54,7 +54,7 @@ export default async function CompensationReportPage() {
         {doctorTotals.length === 0 ? (
           <EmptyState title={tx("No pending earnings right now.")} />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
             <Table>
               <TableHeader>
                 <TableRow>

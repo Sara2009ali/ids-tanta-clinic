@@ -89,7 +89,7 @@ export default async function AppointmentsReportPage({
                 .filter((status) => (countsByStatus.get(status) ?? 0) > 0)
                 .map((status) => ({ label: statusLabels[status], value: countsByStatus.get(status) ?? 0 }))}
             />
-            <div className="overflow-hidden rounded-xl border border-border">
+            <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -118,7 +118,7 @@ export default async function AppointmentsReportPage({
         {cancellationHistory.length === 0 ? (
           <EmptyState title={tx("No cancellations or no-shows in this period.")} />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
             <Table>
               <TableHeader>
                 <TableRow>

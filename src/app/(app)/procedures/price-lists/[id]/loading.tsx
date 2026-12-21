@@ -16,7 +16,7 @@ export default async function PriceListDetailLoading() {
       <div className="space-y-4 rounded-xl border border-border p-6">
         <Skeleton className="h-5 w-28" />
 
-        <div className="overflow-hidden rounded-xl border border-border">
+        <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
           <Table>
             <TableHeader>
               <TableRow>

@@ -22,7 +22,7 @@ export default function PurchaseOrderDetailLoading() {
       </div>
 
       <Skeleton className="h-4 w-16" />
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-low ring-1 ring-border">
         <Table>
           <TableBody>
             {Array.from({ length: SKELETON_ROWS }).map((_, i) => (

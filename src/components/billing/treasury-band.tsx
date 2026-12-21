@@ -13,6 +13,8 @@ export interface TreasuryMetric {
   href?: string;
   /** Gold figure, for the number that needs chasing. */
   gold?: boolean;
+  /** A short line under the figure, e.g. "8% cancelled". */
+  note?: string;
 }
 
 /**
@@ -25,9 +27,10 @@ export function TreasuryBand({
   caption,
   metrics,
 }: {
-  primary: TreasuryMetric;
+  /** The headline figure beside the gold coin. Leave out for a band of plain figures. */
+  primary?: TreasuryMetric;
   /** Under the primary figure, e.g. the month's name. */
-  caption: string;
+  caption?: string;
   metrics: TreasuryMetric[];
 }) {
   return (
@@ -42,7 +45,15 @@ export function TreasuryBand({
         } as React.CSSProperties
       }
     >
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-[1.35fr_repeat(3,1fr)]">
+      <div
+        className={cn(
+          "grid",
+          primary
+            ? "grid-cols-2 sm:grid-cols-3 xl:grid-cols-[1.35fr_repeat(3,1fr)]"
+            : "grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]",
+        )}
+      >
+        {primary && (
         <div className="col-span-2 flex items-center gap-4 border-[oklch(0.8_0.11_84/0.22)] px-6 py-5 max-xl:border-b sm:col-span-3 xl:col-span-1">
           <RoyalCoin />
           <div className="min-w-0">
@@ -50,9 +61,10 @@ export function TreasuryBand({
             <p className="font-heading text-3xl font-medium sm:text-4xl">
               <CountUp value={primary.value} decimals={primary.decimals} />
             </p>
-            <p className="text-xs text-[oklch(0.86_0.03_150)]">{caption}</p>
+            {caption && <p className="text-xs text-[oklch(0.86_0.03_150)]">{caption}</p>}
           </div>
         </div>
+        )}
         {metrics.map((metric, index) => {
           const body = (
             <>
@@ -68,11 +80,18 @@ export function TreasuryBand({
               <p className={cn("font-heading text-3xl font-medium", metric.gold && "text-[oklch(0.84_0.11_84)]")}>
                 <CountUp value={metric.value} decimals={metric.decimals} />
               </p>
+              {metric.note && <p className="truncate text-xs text-[oklch(0.86_0.03_150)]">{metric.note}</p>}
             </>
           );
           const cellClass = cn(
             "group/metric block border-[oklch(0.8_0.11_84/0.22)] px-6 py-5 text-start",
-            index === 0 ? "xl:border-s" : index === 2 ? "max-sm:col-span-2 max-sm:border-t sm:border-s" : "border-s",
+            !primary
+              ? index > 0 && "border-s"
+              : index === 0
+                ? "xl:border-s"
+                : index === 2
+                  ? "max-sm:col-span-2 max-sm:border-t sm:border-s"
+                  : "border-s",
           );
           return metric.href ? (
             <Link
