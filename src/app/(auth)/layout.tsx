@@ -4,7 +4,7 @@ import { AuthLocaleSwitch } from "@/components/auth/auth-locale-switch";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
 import { DentraMark } from "@/components/brand/dentra-mark";
-import { RoyalEmblemLazy } from "@/components/motion/royal-emblem-lazy";
+import { GoldDustToothLazy } from "@/components/motion/gold-dust-tooth-lazy";
 import { getTx } from "@/lib/i18n/server";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -25,16 +25,16 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         // surfaces), which would turn this hero panel a jarring mint green if left themed.
         style={
           {
-            "--primary": "oklch(0.27 0.065 165)",
+            "--primary": "oklch(0.33 0.085 160)",
             "--primary-foreground": "oklch(0.97 0.015 88)",
             background:
-              "radial-gradient(90% 70% at 85% 45%, oklch(0.36 0.08 165) 0%, transparent 60%), linear-gradient(165deg, oklch(0.27 0.065 165), oklch(0.17 0.04 168))",
+              "radial-gradient(80% 65% at 50% 60%, oklch(0.47 0.115 160) 0%, transparent 70%), linear-gradient(165deg, oklch(0.35 0.09 160), oklch(0.23 0.062 162))",
           } as React.CSSProperties
         }
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_15%_0%,oklch(1_0_0/0.14)_0%,transparent_60%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_15%_0%,oklch(0.62_0.13_160/0.28)_0%,transparent_60%)]"
         />
         <div
           aria-hidden="true"
@@ -42,9 +42,9 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 -right-24 size-96 rounded-full bg-[oklch(0.78_0.11_84/0.14)] blur-3xl"
+          className="pointer-events-none absolute -bottom-32 -right-24 size-96 rounded-full bg-[oklch(0.78_0.11_84/0.08)] blur-3xl"
         />
-        <RoyalEmblemLazy className="pointer-events-none absolute -bottom-10 -end-16 size-[min(34rem,48vw)] opacity-90 [mask-image:radial-gradient(closest-side,black_70%,transparent)]" />
+        <GoldDustToothLazy className="pointer-events-none absolute -bottom-10 -end-16 size-[22rem] xl:size-[34rem] opacity-90 [mask-image:radial-gradient(closest-side,black_70%,transparent)]" />
 
         <Link href="/login" className="relative flex items-center gap-2.5">
           <DentraMark className="size-14" />
@@ -80,7 +80,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <div className="absolute end-4 top-4 z-10">
           <AuthLocaleSwitch />
         </div>
-        <div className="relative w-full max-w-sm animate-in fade-in zoom-in-95 duration-500">
+        {/* Royal emerald for the main button in both themes, matching the panel beside it. */}
+        <div className="relative w-full max-w-sm [--primary-foreground:oklch(0.98_0.012_90)] [--primary:oklch(0.47_0.115_160)] animate-in fade-in zoom-in-95 duration-500">
           <Link href="/login" className="mb-8 flex items-center gap-2.5 lg:hidden">
             <DentraMark className="size-14" />
             <span className={typography.sectionTitle}>{tx("Dentra")}</span>
