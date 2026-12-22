@@ -35,7 +35,7 @@ export function ReportDateRangeFilter({
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3" key={`${value.start}_${value.end}`}>
+    <div data-denny="report-dates" className="flex w-fit flex-wrap items-end gap-3" key={`${value.start}_${value.end}`}>
       <div className="space-y-1.5">
         <Label htmlFor="report-from">{tx("From")}</Label>
         <Input

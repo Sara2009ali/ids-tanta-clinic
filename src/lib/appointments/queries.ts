@@ -284,6 +284,25 @@ export async function getTodaysSchedule(): Promise<ScheduleRow[]> {
   return getScheduleForRange(startOfTodayIso(), startOfTomorrowIso());
 }
 
+/** Today's visits that are still on (not cancelled, not a no-show), counted without loading them. Null if the count fails. */
+export async function countTodaysAppointments(): Promise<number | null> {
+  const [supabase, branchId] = await Promise.all([createClient(), currentBranchId()]);
+  let query = supabase
+    .from("appointments")
+    .select("id", { count: "exact", head: true })
+    .is("deleted_at", null)
+    .not("status", "in", "(cancelled,no_show)")
+    .gte("scheduled_start", startOfTodayIso())
+    .lt("scheduled_start", startOfTomorrowIso());
+  if (branchId) query = query.eq("branch_id", branchId);
+  const { count, error } = await query;
+  if (error) {
+    console.error("countTodaysAppointments failed", error);
+    return null;
+  }
+  return count;
+}
+
 /** One patient's full appointment history, most recent first — for Patient Profile's Appointments tab and Timeline. Same select/row-mapping as getScheduleForRange(), scoped by patient instead of a date range. */
 export async function getAppointmentsForPatient(patientId: string): Promise<ScheduleRow[]> {
   const supabase = await createClient();

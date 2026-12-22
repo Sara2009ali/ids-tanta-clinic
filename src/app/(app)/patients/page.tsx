@@ -106,7 +106,7 @@ export default async function PatientsPage({
                 <FileSpreadsheet className="size-4" />
                 {tx("Import from Excel")}
               </Button>
-              <Button render={<Link href="/patients/new" />}>
+              <Button data-denny="add-patient" render={<Link href="/patients/new" />}>
                 <Plus className="size-4" />
                 {t.list.addPatient}
               </Button>

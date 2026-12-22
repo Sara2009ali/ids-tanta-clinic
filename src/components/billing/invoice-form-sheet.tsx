@@ -535,7 +535,7 @@ export function InvoiceFormSheet({
       }}
     >
       {!isControlled && (
-        <SheetTrigger render={<Button className={className} />}>
+        <SheetTrigger data-denny="new-invoice" render={<Button className={className} />}>
           <FilePlus2 className="size-4" />
           {tx("New Invoice")}
         </SheetTrigger>

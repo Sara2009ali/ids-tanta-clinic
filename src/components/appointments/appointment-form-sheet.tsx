@@ -73,7 +73,7 @@ export function AppointmentFormSheet({
         if (!nextOpen) setFieldErrors({});
       }}
     >
-      <SheetTrigger render={<Button className={className} />}>
+      <SheetTrigger data-denny="new-appointment" render={<Button className={className} />}>
         <CalendarPlus className="size-4" />
         {t.newAppointment}
       </SheetTrigger>

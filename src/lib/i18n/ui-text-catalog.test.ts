@@ -23,7 +23,7 @@ describe("Arabic UI text", () => {
   });
 
   it("has no Latin words left in the Arabic (except brand and code names)", () => {
-    const allowed = /\b(Dentra|Excel|CSV|PDF|WhatsApp|SMS|ID|FDI|hex|EGP|PO|INV|URL|Paymob)\b/g;
+    const allowed = /\b(Dentra|Denny|Excel|CSV|PDF|WhatsApp|SMS|ID|FDI|hex|EGP|PO|INV|URL|Paymob)\b/g;
     for (const [english, arabic] of Object.entries(AR_UI_TEXT)) {
       const rest = arabic.replace(/\{\w+\}/g, "").replace(allowed, "").replace(/#[0-9a-f]{3,6}/gi, "");
       expect(/[A-Za-z]{2,}/.test(rest), `${english} -> ${arabic}`).toBe(false);

@@ -90,7 +90,7 @@ export function DoctorFormSheet({ doctor, className, open: controlledOpen, onOpe
       }}
     >
       {!isControlled && (
-        <SheetTrigger render={<Button variant={isEdit ? "outline" : "default"} className={className} />}>
+        <SheetTrigger data-denny="add-doctor" render={<Button variant={isEdit ? "outline" : "default"} className={className} />}>
           {isEdit ? <Pencil className="size-4" /> : <UserPlus className="size-4" />}
           {isEdit ? tx("Edit") : tx("Add Doctor")}
         </SheetTrigger>

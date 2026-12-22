@@ -12,6 +12,8 @@ import { isBillingEnforced } from "@/lib/paymob/config";
 import { hasPermission, PERMISSIONS } from "@/lib/authz/permissions";
 import { isDemoClinic } from "@/lib/demo/config";
 import { DemoBanner } from "@/components/layout/demo-banner";
+import { Denny } from "@/components/assistant/denny";
+import { supportWhatsAppNumber } from "@/lib/assistant/guides";
 
 /** Trial reminders start a week before the end. */
 const TRIAL_NOTICE_DAYS = 7;
@@ -65,7 +67,7 @@ export default async function AppLayout({
             role={staff.role}
             permissions={permissions}
           />
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <main className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24">
             <div className="mx-auto max-w-[1800px]">
               {demo && <DemoBanner />}
               <SubscriptionGate
@@ -79,6 +81,13 @@ export default async function AppLayout({
           </main>
         </div>
       </div>
+      {!locked && (
+        <Denny
+          staffId={staff.id}
+          permissions={permissions}
+          supportNumber={supportWhatsAppNumber(process.env.DENTRA_SUPPORT_WHATSAPP)}
+        />
+      )}
     </BranchProvider>
   );
 }

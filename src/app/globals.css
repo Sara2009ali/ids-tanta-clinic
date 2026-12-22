@@ -462,3 +462,13 @@
   0%, 100% { background-position: 115% 0; }
   50% { background-position: -15% 0; }
 }
+
+/* Denny's ring around the control a guide step points at. */
+@keyframes denny-ring {
+  50% {
+    box-shadow: 0 0 0 8px oklch(0.76 0.115 82 / 0.22);
+  }
+}
+.denny-ring {
+  animation: denny-ring 1.6s ease-in-out infinite;
+}

@@ -54,7 +54,7 @@ export function StaffFormSheet() {
         if (!nextOpen) setFieldErrors({});
       }}
     >
-      <SheetTrigger render={<Button />}>
+      <SheetTrigger data-denny="add-staff" render={<Button />}>
         <UserPlus className="size-4" />
         {dict.addStaff}
       </SheetTrigger>
