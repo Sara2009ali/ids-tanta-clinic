@@ -4,7 +4,7 @@
  * Appointment dates and times arrive from forms as plain "2026-12-11" +
  * "10:00" and are turned into instants with `new Date(...)`, working hours
  * are checked with getHours(), and "today" is computed with setHours(0).
- * All of that uses the process's local timezone. Vercel runs in UTC, so
+ * All of that uses the process's local timezone. Servers run in UTC, so
  * without this a 10:00 booking was stored as 10:00 UTC and shown in Cairo
  * as 12:00, and each edit-and-save moved it two more hours.
  *

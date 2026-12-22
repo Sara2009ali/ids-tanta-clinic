@@ -11,8 +11,7 @@ import "server-only";
  *   used for the first payment that saves the card.
  * - PAYMOB_MOTO_INTEGRATION_ID: the MOTO integration Paymob uses for the
  *   automatic renewals (required by its subscription plans).
- * - DENTRA_APP_URL (optional): public address for callbacks; defaults to the
- *   Vercel production address.
+ * - DENTRA_APP_URL: public address of the site, for callbacks.
  */
 export interface PaymobConfig {
   secretKey: string;
@@ -29,9 +28,7 @@ export const PAYMOB_CHECKOUT_BASE = "https://eg.checkout.paymob.com";
 
 export function appUrl(): string | null {
   const explicit = process.env.DENTRA_APP_URL?.trim();
-  if (explicit) return explicit.replace(/\/+$/, "");
-  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  return vercel ? `https://${vercel}` : null;
+  return explicit ? explicit.replace(/\/+$/, "") : null;
 }
 
 export function getPaymobConfig(): PaymobConfig | null {

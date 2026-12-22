@@ -9,7 +9,7 @@ import { claimSchedulerRun, finishSchedulerRun } from "@/lib/scheduler/persisten
 /**
  * External cron provider → this endpoint → scheduler execution guard →
  * registered jobs → existing notification service (once jobs are added).
- * GET (Vercel Cron) and POST (manual/external) are exported — Next.js
+ * GET (the hosting cron) and POST (manual/external) are exported — Next.js
  * route handlers automatically respond 405 Method Not Allowed to any
  * other method, so PUT/DELETE/etc. are rejected without any code here.
  *
@@ -48,10 +48,9 @@ function authorize(request: Request, secretEnvName: "DENTRA_SCHEDULER_SECRET" | 
 }
 
 /**
- * Vercel Cron trigger (see vercel.json). Vercel Cron only sends GET, with
- * `Authorization: Bearer <CRON_SECRET>` when the project has a CRON_SECRET
- * environment variable — so this verb authenticates against CRON_SECRET
- * and always runs the full registry (no job selector: cron sends no body).
+ * Daily trigger from the Hostinger cron job (see docs/Security.md). It sends
+ * GET with `Authorization: Bearer <CRON_SECRET>`, so this verb authenticates
+ * against CRON_SECRET and always runs the full registry (no job selector).
  */
 export async function GET(request: Request): Promise<Response> {
   const denied = authorize(request, "CRON_SECRET");

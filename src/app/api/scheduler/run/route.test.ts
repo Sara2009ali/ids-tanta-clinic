@@ -31,7 +31,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("scheduler route — GET (Vercel Cron)", () => {
+describe("scheduler route — GET (daily cron)", () => {
   it("fails closed with 503 when CRON_SECRET isn't configured", async () => {
     vi.stubEnv("CRON_SECRET", "");
     const response = await GET(request("GET", CRON_SECRET));
