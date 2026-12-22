@@ -32,6 +32,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Fonts never change under the same name (see src/app/fonts.css).
+        source: "/fonts/:file*.woff2",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         // Always fetch the newest service worker, so a fix reaches installed apps at once.
         source: "/sw.js",
         headers: [

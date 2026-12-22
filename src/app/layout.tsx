@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Amiri, Inter, Geist_Mono, Newsreader, Noto_Sans_Arabic } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LocaleProvider } from "@/components/locale-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,47 +6,20 @@ import { Toaster } from "@/components/ui/sonner";
 import { PwaSetup } from "@/components/pwa/pwa-setup";
 import { getLocale, getTx } from "@/lib/i18n/server";
 import { directionFor } from "@/lib/i18n/cookie";
+import "./fonts.css";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-sans-latin",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-// Editorial serif reserved for headings and hero figures only — pairing it
-// with the neutral sans grotesk for body/UI chrome is what gives the product
-// a designed, premium feel instead of reading as one more Inter-everywhere
-// admin template. Kept to a narrow weight range; italic isn't used anywhere.
-const newsreader = Newsreader({
-  variable: "--font-serif-latin",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-// Neither Inter nor Newsreader ships Arabic glyphs — this is the Arabic
-// fallback for both body text and headings when dir="rtl" (see globals.css's
-// `[dir="rtl"]` block, which swaps --font-sans/--font-serif to lead with
-// this stack). No separate Arabic serif is loaded: headings fall back to
-// this sans face in Arabic rather than a mismatched/absent serif.
-const notoSansArabic = Noto_Sans_Arabic({
-  variable: "--font-sans-arabic",
-  subsets: ["arabic"],
-  weight: ["400", "500", "600", "700"],
-});
-
-// Classical Arabic serif for headings only (the Arabic counterpart of
-// Newsreader) — gives page titles and hero figures the calm, "royal" voice
-// of the brand while body text stays in the highly legible Noto Sans Arabic.
-const amiri = Amiri({
-  variable: "--font-serif-arabic",
-  subsets: ["arabic"],
-  weight: ["400", "700"],
-});
+/**
+ * The fonts live in public/fonts (see fonts.css). Inter and Newsreader are
+ * the Latin body and heading faces; neither has Arabic, so Arabic mode leads
+ * with Noto Sans Arabic for body text and Amiri, a classical serif, for
+ * headings (the [dir="rtl"] block in globals.css). These are the files each
+ * language needs on every page, so the browser fetches them right away.
+ */
+const PRELOADED_FONTS = {
+  ar: ["noto-sans-arabic-arabic", "amiri-arabic-400"],
+  en: ["inter-latin", "newsreader-latin"],
+} as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const tx = await getTx();
@@ -77,8 +49,13 @@ export default async function RootLayout({
       lang={locale}
       dir={directionFor(locale)}
       suppressHydrationWarning
-      className={`${inter.variable} ${notoSansArabic.variable} ${amiri.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
+      <head>
+        {PRELOADED_FONTS[locale].map((name) => (
+          <link key={name} rel="preload" href={`/fonts/${name}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
+        ))}
+      </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <LocaleProvider initialLocale={locale}>

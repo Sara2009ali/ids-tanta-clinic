@@ -63,7 +63,7 @@
 :root {
   /* Active font stacks the @theme inline block above exposes as font-sans /
      font-heading utilities. Kept as their own variables (rather than having
-     next/font's Inter/Newsreader classes set --font-sans/--font-serif
+     fonts.css set --font-sans/--font-serif
      directly) so the [dir="rtl"] block near the end of this file can swap
      them to lead with the Arabic face without touching every consumer. */
   --font-sans: var(--font-sans-latin);
