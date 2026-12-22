@@ -56,7 +56,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: tx("Dental practice management, done right."),
     applicationName: "Dentra",
     appleWebApp: { capable: true, title: "Dentra", statusBarStyle: "black-translucent" },
-    icons: { apple: "/icons/apple-touch-icon.png" },
+    icons: { apple: "/icons/dentra-apple-180.png" },
   };
 }
 

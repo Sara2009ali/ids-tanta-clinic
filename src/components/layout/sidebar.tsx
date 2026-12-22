@@ -108,7 +108,7 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
     >
       <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 end-0 w-px bg-gradient-to-b from-transparent via-[oklch(0.78_0.115_82/0.35)] to-transparent" />
       <div className={cn("flex h-16 items-center gap-2.5", collapsed ? "justify-center px-0" : "px-5")}>
-        <DentraMark className="size-9" />
+        <DentraMark className="size-11" />
         {!collapsed && (
           <span className={cn(typography.sectionTitle, "text-royal-gold text-xl tracking-wide")}>{tx("Dentra")}</span>
         )}

@@ -43,7 +43,7 @@ export function MobileNav({ permissions, role }: { permissions: string[]; role: 
       <SheetContent side="left" className="w-3/4 max-w-xs p-0">
         <SheetHeader className="border-b border-border">
           <SheetTitle className="flex items-center gap-2">
-            <DentraMark className="size-8" />
+            <DentraMark className="size-10" />
             <span className="font-heading text-lg">{tx("Dentra")}</span>
           </SheetTitle>
         </SheetHeader>

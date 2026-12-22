@@ -23,9 +23,9 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     theme_color: "#072b20",
     categories: ["business", "medical", "productivity"],
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/dentra-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/dentra-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/dentra-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

@@ -47,7 +47,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <RoyalEmblemLazy className="pointer-events-none absolute -bottom-10 -end-16 size-[min(34rem,48vw)] opacity-90 [mask-image:radial-gradient(closest-side,black_70%,transparent)]" />
 
         <Link href="/login" className="relative flex items-center gap-2.5">
-          <DentraMark className="size-10" />
+          <DentraMark className="size-14" />
           <span className="font-heading text-2xl font-medium text-royal-gold">{tx("Dentra")}</span>
         </Link>
 
@@ -82,7 +82,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         </div>
         <div className="relative w-full max-w-sm animate-in fade-in zoom-in-95 duration-500">
           <Link href="/login" className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <DentraMark className="size-10" />
+            <DentraMark className="size-14" />
             <span className={typography.sectionTitle}>{tx("Dentra")}</span>
           </Link>
 

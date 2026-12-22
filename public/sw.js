@@ -5,9 +5,9 @@
  * cached, so no clinic or patient data is ever stored on the device, and
  * every page always comes fresh from the server.
  */
-const CACHE = "dentra-offline-v1";
+const CACHE = "dentra-offline-v2";
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png"];
+const PRECACHE = [OFFLINE_URL, "/icons/dentra-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
