@@ -66,6 +66,7 @@ export default async function AppLayout({
             fullName={staff.full_name}
             role={staff.role}
             permissions={permissions}
+            multiBranch={branchContext.branches.length > 1}
           />
           <main className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24">
             <div className="mx-auto max-w-[1800px]">

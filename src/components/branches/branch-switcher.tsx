@@ -32,18 +32,21 @@ export function BranchSwitcher() {
 
   if (!multiBranch) return null;
   return (
-    <Select items={items} value={currentId ?? ALL} onValueChange={(v) => v && change(v)} disabled={pending}>
-      <SelectTrigger className="h-9 w-40 gap-1.5 sm:w-48" aria-label={tx("Branch")}>
-        <GitBranch className="size-4 shrink-0 text-muted-foreground" />
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {Object.entries(items).map(([value, label]) => (
-          <SelectItem key={value} value={value}>
-            {label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    // contain-layout: keeps the select's hidden (position: fixed) input in here, or the page scrolls sideways by a pixel in Arabic.
+    <div className="w-40 min-w-0 contain-layout sm:w-48">
+      <Select items={items} value={currentId ?? ALL} onValueChange={(v) => v && change(v)} disabled={pending}>
+        <SelectTrigger className="h-9 w-full gap-1.5" aria-label={tx("Branch")}>
+          <GitBranch className="size-4 shrink-0 text-muted-foreground" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.entries(items).map(([value, label]) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

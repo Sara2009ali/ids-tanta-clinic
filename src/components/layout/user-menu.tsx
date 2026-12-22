@@ -31,7 +31,7 @@ export async function UserMenu({ fullName, role }: { fullName: string; role: Sta
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="group/profile flex items-center gap-2 rounded-full py-1 ps-1 pe-1 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring sm:rounded-lg sm:pe-2.5">
+      <DropdownMenuTrigger className="group/profile flex shrink-0 items-center gap-2 rounded-full py-1 ps-1 pe-1 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring sm:rounded-lg sm:pe-2.5">
         <Avatar className="size-8">
           <AvatarFallback className="bg-primary text-xs text-primary-foreground">{initials(fullName)}</AvatarFallback>
         </Avatar>

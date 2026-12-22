@@ -33,9 +33,9 @@ export function PageTitle() {
 
   const Icon = current.icon;
   return (
-    <div className="hidden items-center gap-2 text-sm font-medium text-foreground/80 md:flex">
-      <Icon className="size-4 text-muted-foreground" />
-      {dict[current.labelKey]}
+    <div className="hidden min-w-0 items-center gap-2 text-sm font-medium text-foreground/80 md:flex">
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
+      <span className="truncate">{dict[current.labelKey]}</span>
     </div>
   );
 }
