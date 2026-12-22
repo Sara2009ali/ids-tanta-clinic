@@ -3,6 +3,7 @@ import type { Dictionary } from "@/lib/i18n/types";
 export const en: Dictionary = {
   nav: {
     dashboard: "Dashboard",
+    branches: "Branches summary",
     patients: "Patients",
     doctors: "Doctors",
     procedures: "Procedures",

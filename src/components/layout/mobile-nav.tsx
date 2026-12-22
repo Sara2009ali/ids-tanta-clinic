@@ -16,6 +16,7 @@ import {
   isNavItemActive,
   visibleNavItems,
 } from "@/components/layout/nav-items";
+import { useBranches } from "@/components/branches/branch-provider";
 import { useTranslation } from "@/components/locale-provider";
 import type { StaffRole } from "@/types/domain";
 import { useTx } from "@/components/locale-provider";
@@ -32,7 +33,8 @@ export function MobileNav({ permissions, role }: { permissions: string[]; role: 
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { nav: dict } = useTranslation();
-  const items = visibleNavItems(NAV_ITEMS, permissions, role);
+  const { multiBranch } = useBranches();
+  const items = visibleNavItems(NAV_ITEMS, permissions, role, multiBranch);
   const groups = groupNavItemsBySection(items);
 
   return (

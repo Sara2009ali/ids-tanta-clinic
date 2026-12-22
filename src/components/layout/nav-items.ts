@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  GitBranch,
   Users,
   Stethoscope,
   Tags,
@@ -30,6 +31,8 @@ export interface NavItem {
   permission?: Permission;
   /** Shown to this legacy role regardless of permissions — e.g. a doctor's own self-service view needs no permission key at all (see compensation.view/compensation.manage: doctors are deliberately granted neither). */
   visibleToRole?: StaffRole;
+  /** Only for clinics with more than one active branch. */
+  multiBranchOnly?: boolean;
 }
 
 /**
@@ -40,6 +43,14 @@ export interface NavItem {
  */
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard, section: "Overview" },
+  {
+    href: "/branches",
+    labelKey: "branches",
+    icon: GitBranch,
+    section: "Overview",
+    permission: PERMISSIONS.SETTINGS_MANAGE,
+    multiBranchOnly: true,
+  },
   { href: "/patients", labelKey: "patients", icon: Users, section: "Clinical", permission: PERMISSIONS.PATIENTS_VIEW },
   {
     href: "/settings/doctors",
@@ -132,12 +143,13 @@ export const NAV_SECTION_LABEL_KEYS: Record<NavSection, keyof Dictionary["nav"]>
   System: "sectionSystem",
 };
 
-export function visibleNavItems(items: NavItem[], permissions: string[], role: StaffRole): NavItem[] {
+export function visibleNavItems(items: NavItem[], permissions: string[], role: StaffRole, multiBranch: boolean): NavItem[] {
   return items.filter(
     (item) =>
-      !item.permission ||
-      hasPermission(permissions, item.permission) ||
-      (item.visibleToRole && item.visibleToRole === role),
+      (multiBranch || !item.multiBranchOnly) &&
+      (!item.permission ||
+        hasPermission(permissions, item.permission) ||
+        (item.visibleToRole && item.visibleToRole === role)),
   );
 }
 

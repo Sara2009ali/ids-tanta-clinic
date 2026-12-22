@@ -15,6 +15,7 @@ import {
   isNavItemActive,
   visibleNavItems,
 } from "@/components/layout/nav-items";
+import { useBranches } from "@/components/branches/branch-provider";
 import { useTranslation } from "@/components/locale-provider";
 import type { StaffRole } from "@/types/domain";
 import { useTx } from "@/components/locale-provider";
@@ -43,7 +44,8 @@ export function Sidebar({ permissions, role }: { permissions: string[]; role: St
   const tx = useTx();
   const pathname = usePathname();
   const { nav: dict } = useTranslation();
-  const items = visibleNavItems(NAV_ITEMS, permissions, role);
+  const { multiBranch } = useBranches();
+  const items = visibleNavItems(NAV_ITEMS, permissions, role, multiBranch);
   const groups = groupNavItemsBySection(items);
 
   // Reads the persisted preference through the external-store API rather than

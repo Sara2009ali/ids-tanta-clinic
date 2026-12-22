@@ -12,6 +12,7 @@ export type Locale = "en" | "ar";
 export interface Dictionary {
   nav: {
     dashboard: string;
+    branches: string;
     patients: string;
     doctors: string;
     procedures: string;
