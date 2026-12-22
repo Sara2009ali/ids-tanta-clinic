@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { buildSurface, DUST_LOOP, dustSpread, scatterOnSurface, toothDistance } from "./tooth-geometry";
 
-const GRAINS = 14000;
+/** Enough for the laptop panel; the small phone band needs far fewer to look full. */
+const GRAINS_LARGE = 14000;
+const GRAINS_SMALL = 5000;
 
 const vertexShader = /* glsl */ `
   attribute vec3 away;
@@ -50,8 +52,9 @@ export function GoldDustTooth({ className }: { className?: string }) {
 
   useEffect(() => {
     const host = hostRef.current;
-    // Phones hide this panel, so they skip the 3D work entirely.
+    // The login page has one spot for laptops and one for phones: the hidden one does no work.
     if (!host || host.clientWidth === 0) return;
+    const grains = host.clientHeight < 340 ? GRAINS_SMALL : GRAINS_LARGE;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -69,10 +72,10 @@ export function GoldDustTooth({ className }: { className?: string }) {
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
     camera.position.set(0, -0.1, 7.6);
 
-    const home = scatterOnSurface(buildSurface(toothDistance, [-1.4, -1.6, -0.9], [1.4, 1.6, 0.9], 0.07), GRAINS, Math.random);
-    const away = new Float32Array(GRAINS * 3);
-    const seeds = new Float32Array(GRAINS);
-    for (let i = 0; i < GRAINS; i++) {
+    const home = scatterOnSurface(buildSurface(toothDistance, [-1.4, -1.6, -0.9], [1.4, 1.6, 0.9], 0.07), grains, Math.random);
+    const away = new Float32Array(grains * 3);
+    const seeds = new Float32Array(grains);
+    for (let i = 0; i < grains; i++) {
       const angle = Math.random() * Math.PI * 2;
       const radius = 1.2 + Math.random() * 1.9;
       away[i * 3] = Math.cos(angle) * radius;
@@ -121,6 +124,8 @@ export function GoldDustTooth({ className }: { className?: string }) {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      // Finer grains on a smaller scene, so the tooth stays dust instead of a solid blob.
+      material.uniforms.pixelRatio.value = pixelRatio * Math.min(1, Math.max(0.6, height / 544));
       if (reducedMotion) frame();
     };
     const observer = new ResizeObserver(resize);
