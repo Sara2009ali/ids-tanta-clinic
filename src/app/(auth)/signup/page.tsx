@@ -11,8 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: tx("Create your clinic — Dentra") };
 }
 
-export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ code?: string | string[] }> }) {
-  const { code } = await searchParams;
+export default async function SignUpPage() {
   const dict = getDictionary(await getLocale()).onboarding.signup;
 
   if (!isSignUpOpen()) {
@@ -38,7 +37,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
         <h1 className={typography.pageTitle}>{dict.pageTitle}</h1>
         <p className="text-sm text-muted-foreground">{dict.pageSubtitle}</p>
       </div>
-      <SignUpForm code={typeof code === "string" ? code : ""} />
+      <SignUpForm />
     </div>
   );
 }

@@ -85,19 +85,19 @@ by `private.has_permission(key)` in addition to the existing clinic-tenancy chec
 `ensurePermission()` calls added to every patient server action close this gap at both layers
 simultaneously. See RBAC.md for exactly which permission gates which policy/action.
 
-## Clinic sign-up needs a code
+## Clinic sign-up is open
 
-`signUpClinic()` (`src/lib/onboarding/actions.ts`) creates the owner's auth user with
-`email_confirm: true`, without checking that the email address is theirs. Open to everyone, that
-would let anyone create unlimited clinics under other people's addresses, so a new clinic needs
-the code in `DENTRA_SIGNUP_CODE` (server-only, read in `src/lib/onboarding/signup-mode.ts`):
+Any clinic can create its own account (`signUpClinic()` in `src/lib/onboarding/actions.ts`), by
+the owner's decision. The email address is not confirmed yet, because the project has no mail
+service, so someone could register an address that isn't theirs. What limits abuse:
 
-- **Unset, or shorter than 10 characters (default):** closed. `/signup` says so, the login page
-  hides its link, and the action refuses a direct POST too.
-- **Set:** open to whoever has the code. `/signup?code=...` fills it in. After 20 wrong codes in
-  10 minutes, sign-up pauses for everyone (counted in memory, per server process).
+- a hidden field that only automated sign-ups fill in;
+- 10 accounts an hour per network (in memory, per server process; the address comes from a header
+  a determined attacker can fake);
+- 50 new clinics a day in total, counted in the database.
 
-One code is shared by all new clinics. Change it if it leaks; existing clinics aren't affected.
+`DENTRA_PUBLIC_SIGNUP=closed` stops sign-up at once. Confirm email addresses as soon as real email
+is set up.
 
 ## Branches
 

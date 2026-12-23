@@ -461,8 +461,6 @@ export interface Dictionary {
       submit: string;
       haveAccount: string;
       signIn: string;
-      codeLabel: string;
-      codeHint: string;
       newClinicQuestion: string;
       newClinicCta: string;
       closedTitle: string;

@@ -1,13 +1,19 @@
 "use server";
 
 import { localizedFieldErrors, tr } from "@/lib/i18n/server-messages";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentStaff } from "@/lib/auth/session";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
-import { getSignUpCode } from "@/lib/onboarding/signup-mode";
-import { createAttemptLimiter, signUpCodeMatches } from "@/lib/onboarding/signup-code";
+import { isSignUpOpen } from "@/lib/onboarding/signup-mode";
+import {
+  clientIp,
+  createRateLimiter,
+  MAX_NEW_CLINICS_PER_DAY,
+  MAX_SIGNUPS_PER_IP_PER_HOUR,
+} from "@/lib/onboarding/signup-limits";
 import {
   signUpFormSchema,
   signUpFormValuesFromFormData,
@@ -19,11 +25,11 @@ export interface SignUpActionState {
   error?: string;
   fieldErrors?: Record<string, string>;
   /** What was typed, minus the passwords: React clears the form after each try. */
-  values?: { code: string; clinic_name: string; address: string; timezone: string; full_name: string; email: string };
+  values?: { clinic_name: string; address: string; timezone: string; full_name: string; email: string };
 }
 
-/** Wrong codes allowed, from everyone together, before sign-up pauses. */
-const codeAttempts = createAttemptLimiter(20, 10 * 60 * 1000);
+/** In memory, so per server process: a brake, with the daily cap below as the backstop. */
+const signUpsByIp = createRateLimiter(MAX_SIGNUPS_PER_IP_PER_HOUR, 60 * 60 * 1000);
 
 /**
  * Creates a brand-new clinic, its owner's login identity, and their admin
@@ -40,8 +46,9 @@ const codeAttempts = createAttemptLimiter(20, 10 * 60 * 1000);
  * created — this flow is for provisioning a brand-new clinic only, never a
  * second clinic for an existing staff member.
  *
- * Also needs the sign-up code (see signup-mode.ts; closed when none is set).
- * Checked here, so a direct POST to this action is refused just the same.
+ * Open to everyone, and the email address isn't confirmed, so three quiet
+ * brakes hold back automated sign-ups: a field people never see, a limit per
+ * network, and a daily cap on new clinics.
  */
 export async function signUpClinic(_prevState: SignUpActionState, formData: FormData): Promise<SignUpActionState> {
   const text = (key: string) => {
@@ -49,9 +56,8 @@ export async function signUpClinic(_prevState: SignUpActionState, formData: Form
     return typeof value === "string" ? value : "";
   };
   return {
-    ...(await createClinicAccount(formData, text("signup_code"))),
+    ...(await createClinicAccount(formData)),
     values: {
-      code: text("signup_code"),
       clinic_name: text("clinic_name"),
       address: text("address"),
       timezone: text("timezone"),
@@ -61,20 +67,12 @@ export async function signUpClinic(_prevState: SignUpActionState, formData: Form
   };
 }
 
-async function createClinicAccount(
-  formData: FormData,
-  code: string,
-): Promise<SignUpActionState> {
-  const expectedCode = getSignUpCode();
-  if (!expectedCode) {
-    return { error: await tr("Sign-up is by invitation only right now.") };
+async function createClinicAccount(formData: FormData): Promise<SignUpActionState> {
+  if (!isSignUpOpen()) {
+    return { error: await tr("Sign-up is closed right now. Please contact us.") };
   }
-  if (codeAttempts.blocked(Date.now())) {
-    return { error: await tr("Too many tries. Wait a few minutes and try again.") };
-  }
-  if (!signUpCodeMatches(expectedCode, code)) {
-    codeAttempts.fail(Date.now());
-    return { error: await tr("Please fix the highlighted fields."), fieldErrors: { signup_code: await tr("This code isn't right") } };
+  if (formData.get("fax_number")) {
+    return { error: await tr("Couldn't create your account. Please try again.") };
   }
 
   const existingStaff = await getCurrentStaff();
@@ -94,6 +92,19 @@ async function createClinicAccount(
   } catch (error) {
     console.error("signUpClinic: admin client unavailable", error);
     return { error: await tr("Sign-up isn't configured in this environment yet. Please contact support.") };
+  }
+
+  const ip = clientIp((await headers()).get("x-forwarded-for"));
+  if (ip && !signUpsByIp.take(ip, Date.now())) {
+    return { error: await tr("Too many tries. Wait an hour and try again.") };
+  }
+  const { count: newToday } = await admin
+    .from("clinics")
+    .select("id", { count: "exact", head: true })
+    .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+  if ((newToday ?? 0) >= MAX_NEW_CLINICS_PER_DAY) {
+    console.error("signUpClinic: daily cap on new clinics reached");
+    return { error: await tr("Sign-up is closed right now. Please contact us.") };
   }
 
   const desiredSlug = generateClinicSlug(values.clinic_name, []);

@@ -14,8 +14,7 @@ import { useTimezoneLabels } from "@/components/clinic/use-timezone-labels";
 
 const initialState: SignUpActionState = {};
 
-/** `code` comes from an invitation link (/signup?code=…), so the clinic doesn't have to type it. */
-export function SignUpForm({ code }: { code: string }) {
+export function SignUpForm() {
   const zones = useTimezoneLabels();
   const dict = useTranslation().onboarding.signup;
   const [state, formAction, pending] = useActionState(signUpClinic, initialState);
@@ -24,18 +23,10 @@ export function SignUpForm({ code }: { code: string }) {
 
   return (
     <form action={formAction} className="space-y-5">
-      <FormField label={dict.codeLabel} htmlFor="signup_code" required description={dict.codeHint} error={fieldErrors.signup_code}>
-        <Input
-          id="signup_code"
-          name="signup_code"
-          dir="ltr"
-          autoComplete="off"
-          defaultValue={values?.code ?? code}
-          required
-          autoFocus={!code}
-          aria-invalid={!!fieldErrors.signup_code}
-        />
-      </FormField>
+      {/* Not for people: automated sign-ups fill every field, and are refused for it. */}
+      <div className="hidden" aria-hidden="true">
+        <input name="fax_number" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
 
       <FormField label={dict.clinicNameLabel} htmlFor="clinic_name" required error={fieldErrors.clinic_name}>
         <Input
@@ -43,7 +34,7 @@ export function SignUpForm({ code }: { code: string }) {
           name="clinic_name"
           placeholder={dict.clinicNamePlaceholder}
           required
-          autoFocus={!!code}
+          autoFocus
           defaultValue={values?.clinic_name}
           aria-invalid={!!fieldErrors.clinic_name}
         />
