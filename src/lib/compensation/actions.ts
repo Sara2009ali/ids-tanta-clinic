@@ -247,6 +247,7 @@ export async function previewDoctorSettlement(doctorId: string): Promise<Settlem
 async function friendlySettlementError(message?: string): Promise<string> {
   if (message?.includes("nothing to settle")) return tr("There's nothing pending to settle for this doctor.");
   if (message?.includes("invalid period range")) return tr("The settlement period is invalid.");
+  if (message?.includes("access to every branch")) return tr("Settlements cover the whole clinic, so they need someone who sees every branch.");
   if (message?.includes("insufficient permission")) return tr("You don't have permission to run settlements.");
   if (message?.includes("doctor not found")) return tr("Doctor not found.");
   return tr("Couldn't run the settlement. Please try again.");

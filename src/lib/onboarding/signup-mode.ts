@@ -1,21 +1,23 @@
 import "server-only";
 
-import { isPublicSignUpValue } from "@/lib/onboarding/signup-mode-value";
+import { parseSignUpCode } from "@/lib/onboarding/signup-code";
 
 /**
- * Whether anyone on the internet may create a brand-new clinic through
- * /signup. Closed by default: signUpClinic() creates an auth user with
- * email_confirm: true and has no CAPTCHA or rate limiting yet, so an open
- * form lets anyone mint unlimited clinics under any email address,
- * including addresses they don't own. Until verification + abuse
- * protection exist, clinics are provisioned deliberately (pilot phase)
- * and the form is only opened on purpose by setting
- * DENTRA_PUBLIC_SIGNUP=enabled in the deployment environment.
+ * The code a new clinic needs to create its account on /signup, from
+ * DENTRA_SIGNUP_CODE. Unset (the default) means sign-up is closed.
  *
- * Read on the server only — the signup page, the login page's link, and
- * (authoritatively) the signUpClinic() action all call this, so hiding
- * the UI is never the only guard.
+ * Why a code: the account is created without confirming the email address,
+ * so a form open to everyone would let anyone make unlimited clinics under
+ * other people's addresses. The code goes only to clinics Dentra has
+ * talked to; changing it stops the old one.
+ *
+ * The signup page, the login page's link and (authoritatively) the
+ * signUpClinic() action all go through here.
  */
-export function isPublicSignUpEnabled(): boolean {
-  return isPublicSignUpValue(process.env.DENTRA_PUBLIC_SIGNUP);
+export function getSignUpCode(): string | null {
+  return parseSignUpCode(process.env.DENTRA_SIGNUP_CODE);
+}
+
+export function isSignUpOpen(): boolean {
+  return getSignUpCode() !== null;
 }

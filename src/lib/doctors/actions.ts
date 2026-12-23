@@ -10,6 +10,9 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { isDemoClinic } from "@/lib/demo/config";
 import { writeAuditLog } from "@/lib/audit/log";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
+import { generateTemporaryPassword } from "@/lib/auth/temporary-password";
+import { getBranchContext } from "@/lib/branches/queries";
+import { decideStaffBranch } from "@/lib/branches/staff-branch";
 import {
   doctorCreateFormSchema,
   doctorCreateFormValuesFromFormData,
@@ -42,9 +45,21 @@ function revalidateDoctorPaths(doctorId?: string) {
   if (doctorId) revalidatePath(`${DOCTORS_PATH}/${doctorId}`);
 }
 
-/** 14 random bytes as base64url (~19 chars) — short enough to read aloud, well past Supabase's default minimum password strength. */
-function generateTemporaryPassword(): string {
-  return randomBytes(14).toString("base64url");
+/**
+ * The Admin API ignores row-level security, so an id must be checked against
+ * the caller's own clinic before it touches an account: otherwise one
+ * clinic's admin could reset a password in another clinic.
+ */
+async function isOwnDoctor(clinicId: string, doctorId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("staff_profiles")
+    .select("id")
+    .eq("id", doctorId)
+    .eq("clinic_id", clinicId)
+    .eq("role", "doctor")
+    .maybeSingle();
+  return !!data;
 }
 
 /** e.g. "ahmed@clinic.com" → "ahmed.k3f9x2@demo.example.com" (example.com is reserved; nothing is ever delivered there). */
@@ -78,6 +93,12 @@ export async function createDoctor(formData: FormData): Promise<DoctorActionStat
     return { error: await tr("Please fix the highlighted fields."), fieldErrors: await localizedFieldErrors(parsed.error) };
   }
   const values = parsed.data;
+
+  const { branches } = await getBranchContext();
+  const branch = decideStaffBranch("doctor", values.branch_id, branches.map((b) => b.id));
+  if (!branch.ok) {
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: { branch_id: await tr("Choose a branch") } };
+  }
 
   let admin;
   try {
@@ -114,6 +135,7 @@ export async function createDoctor(formData: FormData): Promise<DoctorActionStat
     full_name: values.full_name,
     role: "doctor",
     phone: values.phone ?? null,
+    branch_id: branch.branchId,
   });
 
   if (staffError) {
@@ -155,6 +177,7 @@ export async function updateDoctor(doctorId: string, formData: FormData): Promis
   if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
   if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
+  if (!(await isOwnDoctor(staff.clinic_id, doctorId))) return { error: await tr("Doctor not found.") };
 
   const parsed = doctorEditFormSchema.safeParse(doctorEditFormValuesFromFormData(formData));
   if (!parsed.success) {
@@ -218,6 +241,7 @@ export async function setDoctorActive(doctorId: string, isActive: boolean): Prom
   if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
   if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
+  if (!(await isOwnDoctor(staff.clinic_id, doctorId))) return { error: await tr("Doctor not found.") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("staff_profiles").update({ is_active: isActive }).eq("id", doctorId);
@@ -255,6 +279,7 @@ export async function enableDoctorAccess(doctorId: string): Promise<DoctorAccess
   if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
   if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
+  if (!(await isOwnDoctor(staff.clinic_id, doctorId))) return { error: await tr("Doctor not found.") };
   if (isDemoClinic(staff.clinic_id)) return { error: await tr("This isn't available in the demo clinic.") };
 
   let admin;
@@ -294,6 +319,7 @@ export async function revokeDoctorAccess(doctorId: string): Promise<DoctorAccess
   if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
   if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
+  if (!(await isOwnDoctor(staff.clinic_id, doctorId))) return { error: await tr("Doctor not found.") };
 
   let admin;
   try {

@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentStaff } from "@/lib/auth/session";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
-import { isPublicSignUpEnabled } from "@/lib/onboarding/signup-mode";
+import { getSignUpCode } from "@/lib/onboarding/signup-mode";
+import { createAttemptLimiter, signUpCodeMatches } from "@/lib/onboarding/signup-code";
 import {
   signUpFormSchema,
   signUpFormValuesFromFormData,
@@ -17,7 +18,12 @@ import {
 export interface SignUpActionState {
   error?: string;
   fieldErrors?: Record<string, string>;
+  /** What was typed, minus the passwords: React clears the form after each try. */
+  values?: { code: string; clinic_name: string; address: string; timezone: string; full_name: string; email: string };
 }
+
+/** Wrong codes allowed, from everyone together, before sign-up pauses. */
+const codeAttempts = createAttemptLimiter(20, 10 * 60 * 1000);
 
 /**
  * Creates a brand-new clinic, its owner's login identity, and their admin
@@ -34,16 +40,41 @@ export interface SignUpActionState {
  * created — this flow is for provisioning a brand-new clinic only, never a
  * second clinic for an existing staff member.
  *
- * Also guarded by isPublicSignUpEnabled (closed by default): the action
- * refuses on its own, so hiding the form/link is never the only barrier —
- * a direct POST to this action is rejected just the same.
+ * Also needs the sign-up code (see signup-mode.ts; closed when none is set).
+ * Checked here, so a direct POST to this action is refused just the same.
  */
-export async function signUpClinic(
-  _prevState: SignUpActionState,
+export async function signUpClinic(_prevState: SignUpActionState, formData: FormData): Promise<SignUpActionState> {
+  const text = (key: string) => {
+    const value = formData.get(key);
+    return typeof value === "string" ? value : "";
+  };
+  return {
+    ...(await createClinicAccount(formData, text("signup_code"))),
+    values: {
+      code: text("signup_code"),
+      clinic_name: text("clinic_name"),
+      address: text("address"),
+      timezone: text("timezone"),
+      full_name: text("full_name"),
+      email: text("email"),
+    },
+  };
+}
+
+async function createClinicAccount(
   formData: FormData,
+  code: string,
 ): Promise<SignUpActionState> {
-  if (!isPublicSignUpEnabled()) {
+  const expectedCode = getSignUpCode();
+  if (!expectedCode) {
     return { error: await tr("Sign-up is by invitation only right now.") };
+  }
+  if (codeAttempts.blocked(Date.now())) {
+    return { error: await tr("Too many tries. Wait a few minutes and try again.") };
+  }
+  if (!signUpCodeMatches(expectedCode, code)) {
+    codeAttempts.fail(Date.now());
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: { signup_code: await tr("This code isn't right") } };
   }
 
   const existingStaff = await getCurrentStaff();

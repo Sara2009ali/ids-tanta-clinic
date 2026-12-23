@@ -67,6 +67,12 @@ export const patientFormSchema = z.object({
     .transform((value) => (value ? value : undefined)),
   insurance_member_id: trimmedOptional,
   insurance_group_number: trimmedOptional,
+
+  // Only sent by someone who sees several branches; the database fills it in otherwise.
+  branch_id: z
+    .union([z.uuid("Choose a branch"), z.literal("")])
+    .optional()
+    .transform((value) => (value ? value : undefined)),
 });
 
 export type PatientFormValues = z.infer<typeof patientFormSchema>;
@@ -124,5 +130,6 @@ export function patientFormValuesFromFormData(formData: FormData) {
     insurance_plan_id: str(formData, "insurance_plan_id"),
     insurance_member_id: str(formData, "insurance_member_id"),
     insurance_group_number: str(formData, "insurance_group_number"),
+    branch_id: str(formData, "branch_id"),
   };
 }

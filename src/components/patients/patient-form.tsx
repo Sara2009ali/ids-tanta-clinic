@@ -8,7 +8,8 @@ import { Loader2 } from "lucide-react";
 import { createPatient, updatePatient } from "@/lib/patients/actions";
 import { calculateAge, MEDICAL_FLAG_KEYS } from "@/lib/patients/utils";
 import { useEnumLabels } from "@/components/enum-label";
-import { useTranslation } from "@/components/locale-provider";
+import { useTranslation, useTx } from "@/components/locale-provider";
+import { useBranches } from "@/components/branches/branch-provider";
 import { toLocalDateTimeInputs } from "@/lib/appointments/default-slot";
 import type { DoctorOption } from "@/lib/patients/queries";
 import type { PriceListOption } from "@/lib/pricing/queries";
@@ -61,6 +62,7 @@ export interface PatientFormDefaultValues {
   insurance_plan_id?: string | null;
   insurance_member_id?: string | null;
   insurance_group_number?: string | null;
+  branch_id?: string | null;
 }
 
 interface PatientFormProps {
@@ -88,6 +90,9 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
   const age = calculateAge(dateOfBirth);
   const t = useTranslation().patients.form;
   const enumLabelMaps = useEnumLabels();
+  const tx = useTx();
+  const { branches, defaultForNew, multiBranch } = useBranches();
+  const branchItems = Object.fromEntries(branches.map((b) => [b.id, b.name]));
   const genderItems = enumLabelMaps.gender;
 
   function handleSubmit(formData: FormData) {
@@ -169,6 +174,22 @@ export function PatientForm({ mode, patientId, defaultValues, doctors, priceList
               </SelectContent>
             </Select>
           </FormField>
+          {multiBranch && (
+            <FormField label={tx("Branch")} htmlFor="patient_branch" error={fieldErrors.branch_id}>
+              <Select name="branch_id" items={branchItems} defaultValue={defaultValues?.branch_id ?? defaultForNew ?? undefined}>
+                <SelectTrigger id="patient_branch" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {branches.map((branch) => (
+                    <SelectItem key={branch.id} value={branch.id}>
+                      {branch.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+          )}
           <FormField label={t.phone} htmlFor="phone" error={fieldErrors.phone}>
             <Input
               id="phone"

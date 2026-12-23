@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { updateClinic } from "@/lib/clinic/actions";
 import { CLINIC_TIMEZONE_OPTIONS } from "@/lib/onboarding/schema";
+import { useTimezoneLabels } from "@/components/clinic/use-timezone-labels";
 import { ClinicLogoUploader } from "@/components/clinic/clinic-logo-uploader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,8 @@ export function ClinicSettingsForm({ clinic }: { clinic: ClinicForSettings }) {
   const [pending, startTransition] = useTransition();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+
+  const zones = useTimezoneLabels();
 
   function handleSubmit(formData: FormData) {
     startTransition(async () => {
@@ -77,14 +80,14 @@ export function ClinicSettingsForm({ clinic }: { clinic: ClinicForSettings }) {
         </div>
 
         <FormField label={dict.timezoneLabel} htmlFor="timezone" error={fieldErrors.timezone} className="max-w-xs">
-          <Select name="timezone" defaultValue={clinic.timezone}>
+          <Select name="timezone" items={zones} defaultValue={clinic.timezone}>
             <SelectTrigger id="timezone" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {CLINIC_TIMEZONE_OPTIONS.map((tz) => (
                 <SelectItem key={tz} value={tz}>
-                  {tz}
+                  {zones[tz]}
                 </SelectItem>
               ))}
             </SelectContent>

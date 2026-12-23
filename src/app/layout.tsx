@@ -57,7 +57,7 @@ export default async function RootLayout({
         ))}
       </head>
       <body className="min-h-full flex flex-col">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
           <LocaleProvider initialLocale={locale}>
             <TooltipProvider>{children}</TooltipProvider>
             <Toaster />

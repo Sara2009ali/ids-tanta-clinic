@@ -32,6 +32,7 @@ export const staffCreateFormSchema = z.object({
     .email("Enter a valid email address")
     .max(150, "Keep it under 150 characters"),
   role: z.enum(STAFF_ASSIGNABLE_ROLES, "Choose a role"),
+  branch_id: trimmedOptional,
 });
 
 export type StaffCreateFormValues = z.infer<typeof staffCreateFormSchema>;
@@ -47,6 +48,7 @@ export function staffCreateFormValuesFromFormData(formData: FormData) {
     phone: str(formData, "phone"),
     email: str(formData, "email") ?? "",
     role: str(formData, "role") ?? "",
+    branch_id: str(formData, "branch_id"),
   };
 }
 
@@ -97,8 +99,8 @@ export type StaffInvitationStatus = "pending" | "active" | "inactive";
 
 /**
  * Pure status classifier for the Staff list: deactivated beats everything
- * else, then "has this account ever signed in" distinguishes an activated
- * account from one still waiting on its invite email. Mirrors the same
+ * else, then "has this account ever signed in" distinguishes an account in
+ * use from one whose temporary password hasn't been used yet. Mirrors the same
  * banned_until/last_sign_in_at fields getDoctorAccessMap already reads off
  * the Admin API for Doctors, just resolved to one label instead of a
  * boolean, since Staff has no separate "access enabled" concept.

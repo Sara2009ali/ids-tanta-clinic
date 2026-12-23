@@ -9,7 +9,9 @@ import { PERMISSIONS } from "@/lib/authz/permissions";
 import { isDemoClinic } from "@/lib/demo/config";
 import { writeAuditLog } from "@/lib/audit/log";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
-import { getAppOrigin } from "@/lib/http/origin";
+import { generateTemporaryPassword } from "@/lib/auth/temporary-password";
+import { getBranchContext } from "@/lib/branches/queries";
+import { decideStaffBranch } from "@/lib/branches/staff-branch";
 import {
   staffCreateFormSchema,
   staffCreateFormValuesFromFormData,
@@ -25,25 +27,26 @@ export interface StaffActionState {
   fieldErrors?: Record<string, string>;
   success?: boolean;
   staffId?: string;
+  /** Shown to the manager exactly once, never stored. */
+  temporaryPassword?: string;
 }
 
 const STAFF_PATH = "/settings/staff";
 /** Supabase's documented convention for an effectively permanent ban (~100 years) — matches PERMANENT_BAN in doctors/actions.ts. */
 const PERMANENT_BAN = "876000h";
 
+async function activeBranchIds(): Promise<string[]> {
+  return (await getBranchContext()).branches.map((branch) => branch.id);
+}
+
 /**
- * Invites a new staff member by email — the general-purpose counterpart to
- * createDoctor(), for every role that doesn't need doctor_profiles' extra
- * fields. Unlike doctors (created with a permanently-banned auto-generated
- * password an admin later enables), this uses a real Supabase Auth invite:
- * the new account only gets a password once the invitee sets one themselves
- * from the emailed link (see /activate), so the application never handles
- * or stores a staff member's password. clinic_id always comes from the
- * caller's own session (ensurePermission → staff.clinic_id), never from the
- * form, so a crafted request can't attach a new staff member to a
- * different clinic.
+ * Adds a staff member with a temporary password, shown to the manager once
+ * to hand over (never stored, changed from Account after signing in). No
+ * email is involved: the project has no mail service of its own, and
+ * Supabase's built-in one doesn't deliver to clinics' addresses. clinic_id
+ * always comes from the caller's session, never from the form.
  */
-export async function inviteStaffMember(formData: FormData): Promise<StaffActionState> {
+export async function createStaffMember(formData: FormData): Promise<StaffActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
   if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
@@ -60,26 +63,33 @@ export async function inviteStaffMember(formData: FormData): Promise<StaffAction
     return { error: await tr("Choose a valid role."), fieldErrors: { role: await tr("Choose a valid role") } };
   }
 
+  const branch = decideStaffBranch(values.role, values.branch_id, await activeBranchIds());
+  if (!branch.ok) {
+    return { error: await tr("Please fix the highlighted fields."), fieldErrors: { branch_id: await tr("Choose a branch") } };
+  }
+
   let admin;
   try {
     admin = createAdminClient();
   } catch (error) {
-    console.error("inviteStaffMember: admin client unavailable", error);
+    console.error("createStaffMember: admin client unavailable", error);
     return { error: await tr("Staff accounts aren't configured in this environment yet. Contact your administrator.") };
   }
 
-  const origin = await getAppOrigin();
-  const { data: created, error: inviteError } = await admin.auth.admin.inviteUserByEmail(values.email, {
-    data: { full_name: values.full_name },
-    redirectTo: `${origin}/activate`,
+  const temporaryPassword = generateTemporaryPassword();
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email: values.email,
+    password: temporaryPassword,
+    email_confirm: true,
+    user_metadata: { full_name: values.full_name },
   });
 
-  if (inviteError || !created?.user) {
-    if (isDuplicateAuthError(inviteError)) {
+  if (createError || !created?.user) {
+    if (isDuplicateAuthError(createError)) {
       return { error: await tr("This email is already in use."), fieldErrors: { email: await tr("Already in use") } };
     }
-    console.error("inviteStaffMember: invite failed", inviteError);
-    return { error: await tr("Couldn't send the invitation. Please try again.") };
+    console.error("createStaffMember: account creation failed", createError);
+    return { error: await tr("Couldn't add the staff member. Please try again.") };
   }
 
   const staffId = created.user.id;
@@ -91,10 +101,11 @@ export async function inviteStaffMember(formData: FormData): Promise<StaffAction
     full_name: values.full_name,
     role: values.role,
     phone: values.phone ?? null,
+    branch_id: branch.branchId,
   });
 
   if (staffError) {
-    console.error("inviteStaffMember: staff_profiles insert failed", staffError);
+    console.error("createStaffMember: staff_profiles insert failed", staffError);
     await admin.auth.admin.deleteUser(staffId);
     return { error: await tr("Couldn't add the staff member. Please try again.") };
   }
@@ -105,16 +116,10 @@ export async function inviteStaffMember(formData: FormData): Promise<StaffAction
     action: "staff.invited",
     entityType: "staff",
     entityId: staffId,
-    changes: { role: values.role },
+    changes: { role: values.role, branch_id: branch.branchId },
   });
 
-  // Best-effort, informational only — never blocks the invite that already
-  // succeeded above. No email, invite link, or token is included (per the
-  // approved design: this is an internal event notice, not a substitute for
-  // the actual Supabase Auth invite email). No separate dedup mechanism is
-  // needed here: a retried call can only ever reach this point once per
-  // email, since a second `inviteUserByEmail` for the same address fails
-  // with isDuplicateAuthError() well before this line runs.
+  // Best-effort, informational only. The email and password are never in it.
   const recipientStaffIds = await getStaffIdsWithPermission(supabase, staff.clinic_id, PERMISSIONS.SETTINGS_MANAGE);
   await createNotification(
     supabase,
@@ -129,7 +134,7 @@ export async function inviteStaffMember(formData: FormData): Promise<StaffAction
   );
 
   revalidatePath(STAFF_PATH);
-  return { success: true, staffId };
+  return { success: true, staffId, temporaryPassword };
 }
 
 /**
@@ -203,7 +208,7 @@ export async function setStaffActive(staffId: string, isActive: boolean): Promis
 
 /**
  * Reassigns a staff member's role among the same clinic-manageable set
- * inviteStaffMember() already allows (admin/assistant/reception/
+ * createStaffMember() already allows (admin/assistant/reception/
  * accounting) — never doctor or super_admin, so this action can never
  * become a path into either the doctor-specific flow or the platform
  * role. Mirrors setStaffActive()'s exact guard shape: self-modification is
@@ -252,9 +257,19 @@ export async function changeStaffRole(staffId: string, newRole: string): Promise
     return { success: true, staffId };
   }
 
+  // An admin always has every branch (the database insists). Someone who stops
+  // being one goes to the main branch, not to "every branch", until the
+  // manager chooses otherwise.
+  const branchUpdate =
+    newRole === "admin"
+      ? { branch_id: null }
+      : target.role === "admin"
+        ? { branch_id: (await getBranchContext()).branches.find((branch) => branch.isDefault)?.id ?? null }
+        : {};
+
   const { error } = await supabase
     .from("staff_profiles")
-    .update(buildStaffRoleUpdate(newRole))
+    .update({ ...buildStaffRoleUpdate(newRole), ...branchUpdate })
     .eq("id", staffId)
     .eq("clinic_id", staff.clinic_id);
 
@@ -277,59 +292,97 @@ export async function changeStaffRole(staffId: string, newRole: string): Promise
 }
 
 /**
- * Resends an invite — the only "duplicate invitation" case worth a
- * dedicated action in v1 (a fresh invite for a brand-new email is just
- * inviteStaffMember, which already rejects emails already in use). Blocks
- * resending to an account that has already completed activation, so a
- * stale "Resend" click can't reset an active teammate's credentials.
+ * Moves a staff member or doctor to a branch, or to every branch ("all").
+ * The database reads the branch on every request, so it applies at once.
+ * Admins have every branch and are never tied to one.
  */
-export async function resendStaffInvite(staffId: string): Promise<StaffActionState> {
+export async function changeStaffBranch(staffId: string, branch: string): Promise<StaffActionState> {
+  const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
+  if (!authz.ok) return { error: await tr(authz.error) };
+  const staff = authz.staff;
+  if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
+
+  const supabase = await createClient();
+  const { data: target } = await supabase
+    .from("staff_profiles")
+    .select("id, role, branch_id")
+    .eq("id", staffId)
+    .eq("clinic_id", staff.clinic_id)
+    .maybeSingle();
+  if (!target) return { error: await tr("Staff member not found.") };
+  if (target.role === "admin" || target.role === "super_admin") {
+    return { error: await tr("Admins always see every branch.") };
+  }
+
+  const decision = decideStaffBranch(target.role, branch, await activeBranchIds());
+  if (!decision.ok) return { error: await tr("Choose a branch") };
+
+  const { error } = await supabase
+    .from("staff_profiles")
+    .update({ branch_id: decision.branchId })
+    .eq("id", staffId)
+    .eq("clinic_id", staff.clinic_id);
+  if (error) {
+    console.error("changeStaffBranch: update failed", error);
+    return { error: await tr("Couldn't update the staff member. Please try again.") };
+  }
+
+  await writeAuditLog(supabase, {
+    clinicId: staff.clinic_id,
+    actorId: staff.id,
+    action: "staff.branch_changed",
+    entityType: "staff",
+    entityId: staffId,
+    changes: { from: target.branch_id, to: decision.branchId },
+  });
+
+  revalidatePath(STAFF_PATH);
+  return { success: true, staffId };
+}
+
+/**
+ * New temporary password for a staff member who lost theirs or never signed
+ * in. The target is looked up in the caller's own clinic first: the Admin
+ * API ignores row-level security.
+ */
+export async function resetStaffPassword(staffId: string): Promise<StaffActionState> {
   const authz = await ensurePermission(PERMISSIONS.SETTINGS_MANAGE);
   if (!authz.ok) return { error: await tr(authz.error) };
   const staff = authz.staff;
   if (!staff.clinic_id) return { error: await tr("Your account isn't assigned to a clinic yet.") };
   if (isDemoClinic(staff.clinic_id)) return { error: await tr("This isn't available in the demo clinic.") };
+  if (staffId === staff.id) return { error: await tr("You can't change your own access here.") };
 
   const supabase = await createClient();
   const { data: target } = await supabase
     .from("staff_profiles")
-    .select("id, full_name, role, is_active")
+    .select("id, role, is_active")
     .eq("id", staffId)
     .eq("clinic_id", staff.clinic_id)
     .maybeSingle();
 
   if (!target) return { error: await tr("Staff member not found.") };
   if (!isStaffAssignableRole(target.role)) return { error: await tr("This account is managed from a different screen.") };
-  if (!target.is_active) return { error: await tr("Reactivate this staff member before resending their invite.") };
+  if (!target.is_active) return { error: await tr("Reactivate this staff member first.") };
 
-  let admin;
+  const temporaryPassword = generateTemporaryPassword();
   try {
-    admin = createAdminClient();
+    const admin = createAdminClient();
+    const { error } = await admin.auth.admin.updateUserById(staffId, { password: temporaryPassword });
+    if (error) throw error;
   } catch (error) {
-    console.error("resendStaffInvite: admin client unavailable", error);
-    return { error: await tr("Staff accounts aren't configured in this environment yet. Contact your administrator.") };
+    console.error("resetStaffPassword failed", error);
+    return { error: await tr("Couldn't reset the password. Please try again.") };
   }
 
-  const { data: userRes, error: userError } = await admin.auth.admin.getUserById(staffId);
-  if (userError || !userRes?.user?.email) {
-    console.error("resendStaffInvite: account lookup failed", userError);
-    return { error: await tr("Couldn't find this account's email.") };
-  }
-  if (userRes.user.last_sign_in_at) {
-    return { error: await tr("This staff member has already activated their account.") };
-  }
-
-  const origin = await getAppOrigin();
-  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(userRes.user.email, {
-    data: { full_name: target.full_name },
-    redirectTo: `${origin}/activate`,
+  await writeAuditLog(supabase, {
+    clinicId: staff.clinic_id,
+    actorId: staff.id,
+    action: "staff.password_reset",
+    entityType: "staff",
+    entityId: staffId,
   });
 
-  if (inviteError) {
-    console.error("resendStaffInvite: invite failed", inviteError);
-    return { error: await tr("Couldn't resend the invitation. Please try again.") };
-  }
-
   revalidatePath(STAFF_PATH);
-  return { success: true, staffId };
+  return { success: true, staffId, temporaryPassword };
 }

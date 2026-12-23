@@ -20,6 +20,7 @@ export function patientRowFromValues(values: PatientFormValues, clinicId: string
     insurance_provider: values.insurance_provider ?? null,
     insurance_policy_number: values.insurance_policy_number ?? null,
     price_list_id: values.price_list_id ?? null,
+    ...(values.branch_id ? { branch_id: values.branch_id } : {}),
   };
 }
 

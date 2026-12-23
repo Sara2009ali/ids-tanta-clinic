@@ -20,6 +20,10 @@ export interface PatientActionState {
 
 const DUPLICATE_KEY_ERROR = "23505";
 
+/** A duplicate that branch staff couldn't see when it was looked up is a patient of another branch. */
+function duplicateMessage(staffBranchId: string | null, message: string): Promise<string> {
+  return tr(staffBranchId ? "This patient is already registered in another branch. Ask the manager to book them in yours." : message);
+}
 
 export async function createPatient(formData: FormData): Promise<PatientActionState> {
   const authz = await ensurePermission(PERMISSIONS.PATIENTS_CREATE);
@@ -68,12 +72,12 @@ export async function createPatient(formData: FormData): Promise<PatientActionSt
     if (error?.code === DUPLICATE_KEY_ERROR) {
       if (error.message?.includes("national_id")) {
         return {
-          error: await tr("A patient with this national ID already exists."),
+          error: await duplicateMessage(staff.branch_id, "A patient with this national ID already exists."),
           fieldErrors: { national_id: await tr("National ID already in use") },
         };
       }
       return {
-        error: await tr("A patient with this phone number already exists."),
+        error: await duplicateMessage(staff.branch_id, "A patient with this phone number already exists."),
         fieldErrors: { phone: await tr("Phone number already in use") },
       };
     }
@@ -164,12 +168,12 @@ export async function updatePatient(patientId: string, formData: FormData): Prom
     if (error.code === DUPLICATE_KEY_ERROR) {
       if (error.message?.includes("national_id")) {
         return {
-          error: await tr("A patient with this national ID already exists."),
+          error: await duplicateMessage(staff.branch_id, "A patient with this national ID already exists."),
           fieldErrors: { national_id: await tr("National ID already in use") },
         };
       }
       return {
-        error: await tr("A patient with this phone number already exists."),
+        error: await duplicateMessage(staff.branch_id, "A patient with this phone number already exists."),
         fieldErrors: { phone: await tr("Phone number already in use") },
       };
     }

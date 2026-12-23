@@ -85,22 +85,35 @@ by `private.has_permission(key)` in addition to the existing clinic-tenancy chec
 `ensurePermission()` calls added to every patient server action close this gap at both layers
 simultaneously. See RBAC.md for exactly which permission gates which policy/action.
 
-## Public sign-up is closed by default
+## Clinic sign-up needs a code
 
 `signUpClinic()` (`src/lib/onboarding/actions.ts`) creates the owner's auth user with
-`email_confirm: true` and has no CAPTCHA or rate limiting. Left open on the internet, that lets
-anyone create unlimited clinics under any email address, including addresses they don't own.
+`email_confirm: true`, without checking that the email address is theirs. Open to everyone, that
+would let anyone create unlimited clinics under other people's addresses, so a new clinic needs
+the code in `DENTRA_SIGNUP_CODE` (server-only, read in `src/lib/onboarding/signup-mode.ts`):
 
-Until email verification and abuse protection exist, self-serve sign-up is gated by
-`DENTRA_PUBLIC_SIGNUP` (server-only, read via `src/lib/onboarding/signup-mode.ts`):
+- **Unset, or shorter than 10 characters (default):** closed. `/signup` says so, the login page
+  hides its link, and the action refuses a direct POST too.
+- **Set:** open to whoever has the code. `/signup?code=...` fills it in. After 20 wrong codes in
+  10 minutes, sign-up pauses for everyone (counted in memory, per server process).
 
-- **Unset / any other value (default):** closed. `/signup` shows an "invitation only" message, the
-  login page hides its "Create one" link, and the action itself refuses — so a direct POST to the
-  server action is rejected too, not just hidden in the UI.
-- **`enabled` (exact value):** the original self-serve flow.
+One code is shared by all new clinics. Change it if it leaks; existing clinics aren't affected.
 
-Clinics for the pilot are provisioned deliberately: open the flag briefly in a controlled
-environment, or create the clinic and its admin through the service-role tooling.
+## Branches
+
+A clinic is one tenant; its branches live inside it. `staff_profiles.branch_id` ties a person to
+one branch (null = every branch, always so for admins). Migration 0051 enforces it in the database
+with restrictive RLS policies, on top of the clinic and permission policies: patients (registered
+or booked in the branch), appointments, invoices, payments, clinical records and patient files.
+`src/test/db/staff-branches.db.test.ts` proves it, and fails when a new patient-linked table has
+no branch rule. Shared by the whole clinic on purpose: services and prices, insurance companies,
+stock, and colleagues' names.
+
+## Accounts made by a manager
+
+Staff and doctors get a temporary password, shown to the manager once and never stored. Every
+action that touches another account through the Admin API, which ignores RLS, first looks the
+target up in the caller's own clinic.
 
 ## Tenant isolation tests
 

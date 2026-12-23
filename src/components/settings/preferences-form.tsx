@@ -36,10 +36,10 @@ function ThemeToggle({ dict }: { dict: Dictionary }) {
           key={value}
           type="button"
           onClick={() => setTheme(value)}
-          aria-pressed={(theme ?? "system") === value}
+          aria-pressed={(theme ?? "dark") === value}
           className={cn(
             "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-            (theme ?? "system") === value
+            (theme ?? "dark") === value
               ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:text-foreground",
           )}

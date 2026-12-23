@@ -5,7 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StaffStatusActions } from "@/components/staff/staff-status-actions";
 import { StaffRoleSelect } from "@/components/staff/staff-role-select";
-import { useTranslation } from "@/components/locale-provider";
+import { StaffBranchSelect } from "@/components/staff/staff-branch-select";
+import { useBranches } from "@/components/branches/branch-provider";
+import { useTranslation, useTx } from "@/components/locale-provider";
 import type { StaffForManagement } from "@/lib/staff/queries";
 import { isStaffAssignableRole, type StaffInvitationStatus } from "@/lib/staff/schema";
 
@@ -16,6 +18,8 @@ function StatusBadge({ status, labels }: { status: StaffInvitationStatus; labels
 
 export function StaffTable({ staff, currentStaffId }: { staff: StaffForManagement[]; currentStaffId: string }) {
   const dict = useTranslation().staff;
+  const tx = useTx();
+  const { multiBranch } = useBranches();
 
   if (staff.length === 0) {
     return <EmptyState title={dict.noStaffTitle} description={dict.noStaffDescription} />;
@@ -34,6 +38,7 @@ export function StaffTable({ staff, currentStaffId }: { staff: StaffForManagemen
           <TableRow>
             <TableHead>{dict.nameColumn}</TableHead>
             <TableHead>{dict.roleColumn}</TableHead>
+            {multiBranch && <TableHead>{tx("Branch")}</TableHead>}
             <TableHead>{dict.statusColumn}</TableHead>
             <TableHead />
           </TableRow>
@@ -54,12 +59,21 @@ export function StaffTable({ staff, currentStaffId }: { staff: StaffForManagemen
                   dict.roles[member.role]
                 )}
               </TableCell>
+              {multiBranch && (
+                <TableCell className="text-muted-foreground">
+                  {member.role === "admin" || member.role === "super_admin" ? (
+                    tx("All branches")
+                  ) : (
+                    <StaffBranchSelect staffId={member.id} branchId={member.branch_id} />
+                  )}
+                </TableCell>
+              )}
               <TableCell>
                 <StatusBadge status={member.status} labels={statusLabels} />
               </TableCell>
               <TableCell>
                 {member.role !== "doctor" && member.role !== "super_admin" && (
-                  <StaffStatusActions staffId={member.id} isActive={member.is_active} status={member.status} />
+                  <StaffStatusActions staffId={member.id} isActive={member.is_active} status={member.status} isSelf={member.id === currentStaffId} />
                 )}
               </TableCell>
             </TableRow>

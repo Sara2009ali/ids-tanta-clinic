@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { FormField } from "@/components/ui/form-field";
 import { useTx } from "@/components/locale-provider";
+import { StaffBranchField } from "@/components/staff/staff-branch-field";
 
 const DEFAULT_COLOR = "#6366f1";
 
@@ -69,7 +70,7 @@ export function DoctorFormSheet({ doctor, className, open: controlledOpen, onOpe
         toast.error(result.error);
         setFieldErrors(result.fieldErrors ?? {});
       } else {
-        toast.success(isEdit ? "Doctor updated" : "Doctor added");
+        toast.success(isEdit ? tx("Doctor updated") : tx("Doctor added"));
         setOpen(false);
         resetForm();
         if (!isEdit && result.doctorId) {
@@ -132,6 +133,8 @@ export function DoctorFormSheet({ doctor, className, open: controlledOpen, onOpe
               <Input id="email" name="email" type="email" placeholder="doctor@clinic.com" aria-invalid={!!fieldErrors.email} />
             </FormField>
           )}
+
+          {!isEdit && <StaffBranchField error={fieldErrors.branch_id} />}
 
           <FormField label={tx("Specialty")} htmlFor="specialty" error={fieldErrors.specialty}>
             <Input

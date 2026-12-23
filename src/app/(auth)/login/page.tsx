@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth/login-form";
 import { DemoButton } from "@/components/auth/demo-button";
 import { getDemoConfig } from "@/lib/demo/config";
-import { isPublicSignUpEnabled } from "@/lib/onboarding/signup-mode";
+import { isSignUpOpen } from "@/lib/onboarding/signup-mode";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { typography } from "@/lib/typography";
 import { getTx } from "@/lib/i18n/server";
@@ -21,7 +21,7 @@ export default async function LoginPage() {
         <h1 className={typography.pageTitle}>{dict.pageTitle}</h1>
         <p className="text-sm text-muted-foreground">{dict.pageSubtitle}</p>
       </div>
-      <LoginForm showSignUpLink={isPublicSignUpEnabled()} />
+      <LoginForm showSignUpLink={isSignUpOpen()} />
       {getDemoConfig() && <DemoButton />}
     </div>
   );

@@ -2246,6 +2246,7 @@ export type Database = {
       patients: {
         Row: {
           address: string | null
+          branch_id: string
           clinic_id: string
           created_at: string
           created_by: string | null
@@ -2279,6 +2280,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          branch_id?: string
           clinic_id: string
           created_at?: string
           created_by?: string | null
@@ -2312,6 +2314,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          branch_id?: string
           clinic_id?: string
           created_at?: string
           created_by?: string | null
@@ -2881,6 +2884,7 @@ export type Database = {
       staff_profiles: {
         Row: {
           avatar_url: string | null
+          branch_id: string | null
           clinic_id: string | null
           created_at: string
           deleted_at: string | null
@@ -2894,6 +2898,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          branch_id?: string | null
           clinic_id?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -2907,6 +2912,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          branch_id?: string | null
           clinic_id?: string | null
           created_at?: string
           deleted_at?: string | null

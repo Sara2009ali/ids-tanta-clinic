@@ -28,7 +28,7 @@ export function StaffRoleSelect({ staffId, role }: { staffId: string; role: Staf
   }
 
   return (
-    <Select value={role} onValueChange={handleChange} disabled={pending}>
+    <Select items={Object.fromEntries(STAFF_ASSIGNABLE_ROLES.map((r) => [r, dict.roles[r]]))} value={role} onValueChange={handleChange} disabled={pending}>
       <SelectTrigger size="sm" aria-label={dict.changeRoleLabel}>
         <SelectValue />
       </SelectTrigger>

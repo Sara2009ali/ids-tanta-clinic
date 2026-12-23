@@ -76,8 +76,8 @@ export const GUIDES: Guide[] = [
     permissions: [PERMISSIONS.SETTINGS_MANAGE],
     steps: [
       { text: msg("Open Staff and press “Add Staff”."), href: "/settings/staff", target: "add-staff" },
-      { text: msg("Enter their name and email, then choose a role. The role decides which pages they can open.") },
-      { text: msg("Press “Send invite”. They get an email to set their own password.") },
+      { text: msg("Enter their name and email, then choose a role. The role decides which pages they can open, and their branch decides whose data they see.") },
+      { text: msg("Press “Add staff member”. A temporary password appears: give it to them so they can sign in.") },
       { text: msg("You can change someone's role or deactivate them later from the same list.") },
     ],
   },

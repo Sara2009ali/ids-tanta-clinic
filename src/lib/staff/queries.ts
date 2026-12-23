@@ -11,6 +11,8 @@ export interface StaffForManagement {
   phone: string | null;
   role: StaffRole;
   is_active: boolean;
+  /** null = every branch. */
+  branch_id: string | null;
   email: string | null;
   status: StaffInvitationStatus;
 }
@@ -25,7 +27,7 @@ export async function listStaffForManagement(): Promise<StaffForManagement[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("staff_profiles")
-    .select("id, full_name, phone, role, is_active")
+    .select("id, full_name, phone, role, is_active, branch_id")
     .is("deleted_at", null)
     .order("full_name");
 
@@ -45,6 +47,7 @@ export async function listStaffForManagement(): Promise<StaffForManagement[]> {
       phone: row.phone,
       role: row.role,
       is_active: row.is_active,
+      branch_id: row.branch_id,
       email: account?.email ?? null,
       status: deriveStaffInvitationStatus({ isActive: row.is_active, lastSignInAt: account?.lastSignInAt ?? null }),
     };

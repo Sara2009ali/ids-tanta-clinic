@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, UserPlus } from "lucide-react";
 
-import { inviteStaffMember } from "@/lib/staff/actions";
+import { createStaffMember } from "@/lib/staff/actions";
 import { STAFF_ASSIGNABLE_ROLES, type StaffAssignableRole } from "@/lib/staff/schema";
 import { useTranslation } from "@/components/locale-provider";
 
@@ -21,6 +21,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
+import { StaffBranchField } from "@/components/staff/staff-branch-field";
+import { TemporaryPasswordDialog } from "@/components/ui/temporary-password-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function StaffFormSheet() {
@@ -29,16 +31,19 @@ export function StaffFormSheet() {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [role, setRole] = useState<string | null>(null);
+  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
+  const roleItems = Object.fromEntries(STAFF_ASSIGNABLE_ROLES.map((value: StaffAssignableRole) => [value, dict.roles[value]]));
 
   function handleSubmit(formData: FormData) {
     startTransition(async () => {
-      const result = await inviteStaffMember(formData);
+      const result = await createStaffMember(formData);
 
       if (result.error) {
         toast.error(result.error);
         setFieldErrors(result.fieldErrors ?? {});
       } else {
-        toast.success(dict.form.invitedToast);
+        setTemporaryPassword(result.temporaryPassword ?? null);
         setOpen(false);
         setFieldErrors({});
         router.refresh();
@@ -47,11 +52,13 @@ export function StaffFormSheet() {
   }
 
   return (
+    <>
     <Sheet
       open={open}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
         if (!nextOpen) setFieldErrors({});
+        if (nextOpen) setRole(null);
       }}
     >
       <SheetTrigger data-denny="add-staff" render={<Button />}>
@@ -90,7 +97,7 @@ export function StaffFormSheet() {
           </FormField>
 
           <FormField label={dict.form.roleLabel} htmlFor="role" required error={fieldErrors.role}>
-            <Select name="role" required>
+            <Select name="role" required items={roleItems} value={role} onValueChange={setRole}>
               <SelectTrigger id="role" className="w-full">
                 <SelectValue placeholder={dict.form.rolePlaceholder} />
               </SelectTrigger>
@@ -104,6 +111,8 @@ export function StaffFormSheet() {
             </Select>
           </FormField>
 
+          {role !== "admin" && <StaffBranchField error={fieldErrors.branch_id} />}
+
           <div className="mt-auto flex justify-end gap-2 pt-2">
             <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>{dict.form.cancel}</SheetClose>
             <Button type="submit" disabled={pending}>
@@ -114,5 +123,12 @@ export function StaffFormSheet() {
         </form>
       </SheetContent>
     </Sheet>
+    <TemporaryPasswordDialog
+      password={temporaryPassword}
+      title={dict.form.passwordTitle}
+      description={dict.form.passwordDescription}
+      onClose={() => setTemporaryPassword(null)}
+    />
+    </>
   );
 }

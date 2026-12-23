@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentStaff } from "@/lib/auth/session";
 import type { PatientInsurance, PatientSearchRow, PatientStatus } from "@/types/domain";
 
 export interface PatientSearchParams {
@@ -109,16 +110,19 @@ export interface DoctorOption {
   full_name: string;
 }
 
-/** Doctors selectable as a patient's preferred dentist. */
+/** Doctors to choose from. Someone tied to a branch gets the doctors who work there (or everywhere). */
 export async function listDoctors(): Promise<DoctorOption[]> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const branchId = (await getCurrentStaff())?.branch_id;
+  let query = supabase
     .from("staff_profiles")
     .select("id, full_name")
     .eq("role", "doctor")
     .eq("is_active", true)
     .is("deleted_at", null)
     .order("full_name");
+  if (branchId) query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`);
+  const { data } = await query;
 
   return data ?? [];
 }

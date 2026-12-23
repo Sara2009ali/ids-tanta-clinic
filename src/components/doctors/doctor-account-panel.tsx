@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, KeyRound, Loader2, ShieldOff } from "lucide-react";
+import { KeyRound, Loader2, ShieldOff } from "lucide-react";
 import { enableDoctorAccess, revokeDoctorAccess } from "@/lib/doctors/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TemporaryPasswordDialog } from "@/components/ui/temporary-password-dialog";
 import { useTranslation } from "@/components/locale-provider";
 import { useTx } from "@/components/locale-provider";
 
@@ -56,14 +56,6 @@ export function DoctorAccountPanel({
     });
   }
 
-  function handleCopyPassword() {
-    if (!temporaryPassword) return;
-    navigator.clipboard.writeText(temporaryPassword).then(
-      () => toast.success(tx("Password copied")),
-      () => toast.error(tx("Couldn't copy — select and copy it manually.")),
-    );
-  }
-
   return (
     <>
       <div className="space-y-3 rounded-xl border border-border p-4">
@@ -96,29 +88,12 @@ export function DoctorAccountPanel({
         </div>
       </div>
 
-      <Dialog open={!!temporaryPassword} onOpenChange={(open) => !open && setTemporaryPassword(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{tx("Access enabled")}</DialogTitle>
-            <DialogDescription>
-              {tx("Share this temporary password with the doctor directly — it won't be shown again. They can change it after signing in.")}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2">
-            <code className="text-sm">{temporaryPassword}</code>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              onClick={handleCopyPassword}
-              aria-label={tx("Copy password")}
-            >
-              <Copy className="size-3.5" />
-            </Button>
-          </div>
-          <DialogFooter showCloseButton />
-        </DialogContent>
-      </Dialog>
+      <TemporaryPasswordDialog
+        password={temporaryPassword}
+        title={tx("Access enabled")}
+        description={tx("Share this temporary password with the doctor directly — it won't be shown again. They can change it after signing in.")}
+        onClose={() => setTemporaryPassword(null)}
+      />
     </>
   );
 }

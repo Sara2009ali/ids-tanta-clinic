@@ -24,6 +24,7 @@ export const doctorCreateFormSchema = z.object({
     .max(150, "Keep it under 150 characters"),
   specialty: trimmedOptional,
   license_number: trimmedOptional,
+  branch_id: trimmedOptional,
 });
 
 export type DoctorCreateFormValues = z.infer<typeof doctorCreateFormSchema>;
@@ -55,6 +56,7 @@ export function doctorCreateFormValuesFromFormData(formData: FormData) {
     email: str(formData, "email") ?? "",
     specialty: str(formData, "specialty"),
     license_number: str(formData, "license_number"),
+    branch_id: str(formData, "branch_id"),
   };
 }
 

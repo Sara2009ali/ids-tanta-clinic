@@ -461,6 +461,8 @@ export interface Dictionary {
       submit: string;
       haveAccount: string;
       signIn: string;
+      codeLabel: string;
+      codeHint: string;
       newClinicQuestion: string;
       newClinicCta: string;
       closedTitle: string;
@@ -489,7 +491,7 @@ export interface Dictionary {
     statusPending: string;
     statusActive: string;
     statusInactive: string;
-    resendInvite: string;
+    resetPassword: string;
     deactivate: string;
     reactivate: string;
     noStaffTitle: string;
@@ -508,7 +510,8 @@ export interface Dictionary {
       rolePlaceholder: string;
       submit: string;
       cancel: string;
-      invitedToast: string;
+      passwordTitle: string;
+      passwordDescription: string;
     };
     roles: {
       super_admin: string;

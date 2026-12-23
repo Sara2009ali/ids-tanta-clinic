@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SignUpForm } from "@/components/auth/signup-form";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
-import { isPublicSignUpEnabled } from "@/lib/onboarding/signup-mode";
+import { isSignUpOpen } from "@/lib/onboarding/signup-mode";
 import { typography } from "@/lib/typography";
 import { getTx } from "@/lib/i18n/server";
 
@@ -11,10 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: tx("Create your clinic — Dentra") };
 }
 
-export default async function SignUpPage() {
+export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ code?: string | string[] }> }) {
+  const { code } = await searchParams;
   const dict = getDictionary(await getLocale()).onboarding.signup;
 
-  if (!isPublicSignUpEnabled()) {
+  if (!isSignUpOpen()) {
     return (
       <div className="space-y-8">
         <div className="space-y-1.5">
@@ -37,7 +38,7 @@ export default async function SignUpPage() {
         <h1 className={typography.pageTitle}>{dict.pageTitle}</h1>
         <p className="text-sm text-muted-foreground">{dict.pageSubtitle}</p>
       </div>
-      <SignUpForm />
+      <SignUpForm code={typeof code === "string" ? code : ""} />
     </div>
   );
 }

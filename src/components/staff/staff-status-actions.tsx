@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Loader2, Mail, Power, PowerOff } from "lucide-react";
-import { setStaffActive, resendStaffInvite } from "@/lib/staff/actions";
+import { Loader2, KeyRound, Power, PowerOff } from "lucide-react";
+import { setStaffActive, resetStaffPassword } from "@/lib/staff/actions";
 import { Button } from "@/components/ui/button";
+import { TemporaryPasswordDialog } from "@/components/ui/temporary-password-dialog";
 import { useTranslation } from "@/components/locale-provider";
 import type { StaffInvitationStatus } from "@/lib/staff/schema";
 
@@ -14,14 +15,17 @@ export function StaffStatusActions({
   staffId,
   isActive,
   status,
+  isSelf,
 }: {
   staffId: string;
   isActive: boolean;
   status: StaffInvitationStatus;
+  isSelf: boolean;
 }) {
   const dict = useTranslation().staff;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
 
   function handleToggle() {
     startTransition(async () => {
@@ -34,13 +38,13 @@ export function StaffStatusActions({
     });
   }
 
-  function handleResend() {
+  function handleReset() {
     startTransition(async () => {
-      const result = await resendStaffInvite(staffId);
+      const result = await resetStaffPassword(staffId);
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(dict.form.invitedToast);
+        setTemporaryPassword(result.temporaryPassword ?? null);
         router.refresh();
       }
     });
@@ -48,10 +52,10 @@ export function StaffStatusActions({
 
   return (
     <div className="flex justify-end gap-2">
-      {status === "pending" && (
-        <Button variant="outline" size="sm" disabled={pending} onClick={handleResend}>
-          {pending ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />}
-          {dict.resendInvite}
+      {status !== "inactive" && !isSelf && (
+        <Button variant="outline" size="sm" disabled={pending} onClick={handleReset}>
+          {pending ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
+          {dict.resetPassword}
         </Button>
       )}
       <Button variant="outline" size="sm" disabled={pending} onClick={handleToggle}>
@@ -64,6 +68,12 @@ export function StaffStatusActions({
         )}
         {isActive ? dict.deactivate : dict.reactivate}
       </Button>
+      <TemporaryPasswordDialog
+        password={temporaryPassword}
+        title={dict.form.passwordTitle}
+        description={dict.form.passwordDescription}
+        onClose={() => setTemporaryPassword(null)}
+      />
     </div>
   );
 }

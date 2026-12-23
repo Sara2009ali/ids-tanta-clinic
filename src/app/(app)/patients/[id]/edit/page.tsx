@@ -61,6 +61,7 @@ export default async function EditPatientPage({
     insurance_provider: patient.insurance_provider,
     insurance_policy_number: patient.insurance_policy_number,
     price_list_id: patient.price_list_id,
+    branch_id: patient.branch_id,
     insurance_plan_id: insurance?.insurancePlanId ?? null,
     insurance_member_id: insurance?.memberId ?? null,
     insurance_group_number: insurance?.groupNumber ?? null,
