@@ -729,13 +729,10 @@ export const ar: Dictionary = {
     forgotPasswordLink: "نسيت كلمة المرور؟",
     forgotPassword: {
       pageTitle: "إعادة تعيين كلمة المرور",
-      pageSubtitle: "أدخل بريدك الإلكتروني وسنرسل لك رابطًا لإعادة تعيين كلمة المرور.",
+      pageSubtitle: "أدخل بريدك الإلكتروني وسنرسل لك رمزًا من 6 أرقام.",
       emailLabel: "البريد الإلكتروني",
       emailPlaceholder: "you@clinic.com",
-      submit: "إرسال رابط إعادة التعيين",
-      successMessage: "إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد أرسلنا رابطًا لإعادة تعيين كلمة المرور.",
       backToLogin: "العودة لتسجيل الدخول",
-      missingEmailError: "أدخل بريدك الإلكتروني.",
     },
   },
   account: {

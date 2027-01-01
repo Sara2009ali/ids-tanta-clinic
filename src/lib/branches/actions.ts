@@ -15,6 +15,8 @@ export interface BranchActionState {
   error?: string;
   fieldErrors?: Record<string, string>;
   success?: boolean;
+  /** The new branch, from createBranch. */
+  branchId?: string;
 }
 
 const DUPLICATE_KEY = "23505";
@@ -70,7 +72,7 @@ export async function createBranch(formData: FormData): Promise<BranchActionStat
     changes: { name: parsed.data.name },
   });
   revalidatePath("/", "layout");
-  return { success: true };
+  return { success: true, branchId: data.id };
 }
 
 export async function updateBranch(branchId: string, formData: FormData): Promise<BranchActionState> {

@@ -14,6 +14,7 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { RoyalTile } from "@/components/layout/royal-tile";
 import { KhatamStar } from "@/components/brand/ornament";
+import { listBranches } from "@/lib/branches/queries";
 import { isDemoClinic } from "@/lib/demo/config";
 import { requireStaff } from "@/lib/auth/session";
 import { getCurrentPermissions } from "@/lib/authz/session";
@@ -34,6 +35,9 @@ export default async function SettingsPage() {
   const tx = await getTx();
   const canManageClinic = hasPermission(permissions, PERMISSIONS.SETTINGS_MANAGE);
 
+  // One-branch clinics never see branches here; opening a second one starts from Clinic settings.
+  const hasBranches = canManageClinic && (await listBranches()).length > 1;
+
   type Tile = { href: string; icon: LucideIcon; title: string; description: string };
   const personal: Tile[] = [
     { href: "/settings/preferences", icon: SlidersHorizontal, title: dict.preferencesCardTitle, description: dict.preferencesCardDescription },
@@ -42,7 +46,9 @@ export default async function SettingsPage() {
   const clinic: Tile[] = canManageClinic
     ? [
         { href: "/settings/clinic", icon: Building2, title: dict.clinicCardTitle, description: dict.clinicCardDescription },
-        { href: "/settings/branches", icon: GitBranch, title: tx("Branches"), description: tx("Add your clinic's branches and choose the default one.") },
+        ...(hasBranches
+          ? [{ href: "/settings/branches", icon: GitBranch, title: tx("Branches"), description: tx("Add your clinic's branches and choose the default one.") }]
+          : []),
         { href: "/settings/doctors", icon: Users, title: dict.doctorsCardTitle, description: dict.doctorsCardDescription },
         { href: "/settings/staff", icon: UsersRound, title: dict.staffCardTitle, description: dict.staffCardDescription },
         { href: "/procedures/price-lists", icon: Tags, title: dict.priceListsCardTitle, description: dict.priceListsCardDescription },

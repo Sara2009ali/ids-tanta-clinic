@@ -76,9 +76,19 @@ export const GUIDES: Guide[] = [
     permissions: [PERMISSIONS.SETTINGS_MANAGE],
     steps: [
       { text: msg("Open Staff and press “Add Staff”."), href: "/settings/staff", target: "add-staff" },
-      { text: msg("Enter their name and email, then choose a role. The role decides which pages they can open, and their branch decides whose data they see.") },
+      { text: msg("Enter their name and email, then choose a role. The role decides which pages they can open.") },
       { text: msg("Press “Add staff member”. A temporary password appears: give it to them so they can sign in.") },
       { text: msg("You can change someone's role or deactivate them later from the same list.") },
+    ],
+  },
+  {
+    id: "new-branch",
+    title: msg("Open another branch"),
+    permissions: [PERMISSIONS.SETTINGS_MANAGE],
+    steps: [
+      { text: msg("Open the new branch page and write the branch's name."), href: "/settings/branches/new" },
+      { text: msg("Choose who works in it. Each person sees only their own branch, and you see them all.") },
+      { text: msg("The branch doesn't need an account. Everyone signs in on the same page with their own email.") },
     ],
   },
   {

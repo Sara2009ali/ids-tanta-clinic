@@ -12,7 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: tx("Sign in — Dentra") };
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ reset?: string }> }) {
+  const [tx, { reset }] = await Promise.all([getTx(), searchParams]);
   const dict = getDictionary(await getLocale()).auth.login;
 
   return (
@@ -21,6 +22,11 @@ export default async function LoginPage() {
         <h1 className={typography.pageTitle}>{dict.pageTitle}</h1>
         <p className="text-sm text-muted-foreground">{dict.pageSubtitle}</p>
       </div>
+      {reset === "done" && (
+        <p className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm" role="status">
+          {tx("Your new password is saved. Sign in with it now.")}
+        </p>
+      )}
       <LoginForm showSignUpLink={isSignUpOpen()} />
       {getDemoConfig() && <DemoButton />}
     </div>

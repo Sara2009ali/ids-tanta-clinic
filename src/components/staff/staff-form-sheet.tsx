@@ -25,7 +25,7 @@ import { StaffBranchField } from "@/components/staff/staff-branch-field";
 import { TemporaryPasswordDialog } from "@/components/ui/temporary-password-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export function StaffFormSheet() {
+export function StaffFormSheet({ defaultBranchId }: { defaultBranchId?: string }) {
   const dict = useTranslation().staff;
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -111,7 +111,7 @@ export function StaffFormSheet() {
             </Select>
           </FormField>
 
-          {role !== "admin" && <StaffBranchField error={fieldErrors.branch_id} />}
+          {role !== "admin" && <StaffBranchField defaultBranchId={defaultBranchId} error={fieldErrors.branch_id} />}
 
           <div className="mt-auto flex justify-end gap-2 pt-2">
             <SheetClose render={<Button type="button" variant="outline" disabled={pending} />}>{dict.form.cancel}</SheetClose>

@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { BackLink } from "@/components/layout/back-link";
+import { buttonVariants } from "@/components/ui/button";
+import { listBranches } from "@/lib/branches/queries";
 import { ClinicSettingsForm } from "@/components/clinic/clinic-settings-form";
 import { requirePermission } from "@/lib/authz/session";
 import { PERMISSIONS } from "@/lib/authz/permissions";
@@ -25,7 +28,7 @@ export default async function ClinicSettingsPage() {
     notFound();
   }
 
-  const clinic = await getClinicForSettings(staff.clinic_id);
+  const [clinic, branches] = await Promise.all([getClinicForSettings(staff.clinic_id), listBranches()]);
   if (!clinic) {
     notFound();
   }
@@ -45,6 +48,15 @@ export default async function ClinicSettingsPage() {
           <ClinicSettingsForm clinic={clinic} />
         </CardContent>
       </Card>
+
+      {branches.length === 1 && (
+        <div className="flex max-w-2xl flex-wrap items-center justify-between gap-3 px-1">
+          <p className="text-sm text-muted-foreground">{tx("Opening your clinic in a second place?")}</p>
+          <Link href="/settings/branches/new" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            {tx("Open a new branch")}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

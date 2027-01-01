@@ -7,6 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentStaff } from "@/lib/auth/session";
 import { isDuplicateAuthError } from "@/lib/auth/errors";
+import { checkCode, findLoginUser, issueCode } from "@/lib/auth/codes";
+import { getLocale, getTx } from "@/lib/i18n/server";
+import { isEmailConfirmationOn, sendMail } from "@/lib/mail/send";
+import { alreadyRegisteredMail, signUpCodeMail } from "@/lib/mail/templates";
 import { isSignUpOpen } from "@/lib/onboarding/signup-mode";
 import {
   clientIp,
@@ -24,6 +28,8 @@ import {
 export interface SignUpActionState {
   error?: string;
   fieldErrors?: Record<string, string>;
+  /** A code went to the email: nothing is created until it comes back with the same details. */
+  codeRequestId?: string;
   /** What was typed, minus the passwords: React clears the form after each try. */
   values?: { clinic_name: string; address: string; timezone: string; full_name: string; email: string };
 }
@@ -46,8 +52,11 @@ const signUpsByIp = createRateLimiter(MAX_SIGNUPS_PER_IP_PER_HOUR, 60 * 60 * 100
  * created — this flow is for provisioning a brand-new clinic only, never a
  * second clinic for an existing staff member.
  *
- * Open to everyone, and the email address isn't confirmed, so three quiet
- * brakes hold back automated sign-ups: a field people never see, a limit per
+ * With email confirmation on (isEmailConfirmationOn), the first submit only
+ * emails a code; the second, with the code, creates everything. A mistyped
+ * address is therefore caught before an account exists.
+ *
+ * Open to everyone, so three quiet brakes hold back automated sign-ups: a field people never see, a limit per
  * network, and a daily cap on new clinics.
  */
 export async function signUpClinic(_prevState: SignUpActionState, formData: FormData): Promise<SignUpActionState> {
@@ -94,8 +103,14 @@ async function createClinicAccount(formData: FormData): Promise<SignUpActionStat
     return { error: await tr("Sign-up isn't configured in this environment yet. Please contact support.") };
   }
 
+  const confirming = isEmailConfirmationOn();
+  const code = formData.get("code");
+  const codeRequestId = formData.get("code_request_id");
+  const hasCode = confirming && typeof code === "string" && typeof codeRequestId === "string";
+
+  // With a code the visitor was counted when asking for it.
   const ip = clientIp((await headers()).get("x-forwarded-for"));
-  if (ip && !signUpsByIp.take(ip, Date.now())) {
+  if (!hasCode && ip && !signUpsByIp.take(ip, Date.now())) {
     return { error: await tr("Too many tries. Wait an hour and try again.") };
   }
   const { count: newToday } = await admin
@@ -105,6 +120,23 @@ async function createClinicAccount(formData: FormData): Promise<SignUpActionStat
   if ((newToday ?? 0) >= MAX_NEW_CLINICS_PER_DAY) {
     console.error("signUpClinic: daily cap on new clinics reached");
     return { error: await tr("Sign-up is closed right now. Please contact us.") };
+  }
+
+  if (confirming && !hasCode) {
+    // Asking again keeps the earlier code usable if a new one can't be sent.
+    return { codeRequestId: typeof codeRequestId === "string" ? codeRequestId : undefined, ...(await sendSignUpCode(values.email)) };
+  }
+  if (hasCode) {
+    const result = await checkCode("signup", { requestId: codeRequestId, email: values.email, code }, true);
+    if (result !== "ok") {
+      return {
+        codeRequestId,
+        error:
+          result === "wrong"
+            ? await tr("That code is wrong or has expired. Check it, or ask for a new one.")
+            : await tr("We can't do this right now. Please try again in a few minutes."),
+      };
+    }
   }
 
   const desiredSlug = generateClinicSlug(values.clinic_name, []);
@@ -179,4 +211,22 @@ async function createClinicAccount(formData: FormData): Promise<SignUpActionStat
   }
 
   redirect("/dashboard");
+}
+
+/** Emails the code, or a "you already have an account" note; the page shows the same either way. */
+async function sendSignUpCode(email: string): Promise<SignUpActionState> {
+  const issued = await issueCode("signup", email);
+  if (issued.status === "limited") {
+    return { error: await tr("You asked for several codes. Use the last one we sent, or wait a while and try again.") };
+  }
+  if (issued.status === "issued") {
+    try {
+      const [tx, locale, existing] = await Promise.all([getTx(), getLocale(), findLoginUser(email)]);
+      const mail = existing ? alreadyRegisteredMail(tx, locale) : signUpCodeMail(tx, locale, issued.code);
+      if (await sendMail(email, mail)) return { codeRequestId: issued.requestId };
+    } catch (error) {
+      console.error("signUpClinic: couldn't send the code", error);
+    }
+  }
+  return { error: await tr("We couldn't send the code to your email. Please try again in a few minutes.") };
 }

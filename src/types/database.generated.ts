@@ -3289,6 +3289,32 @@ export type Database = {
         Args: { p_patient_id: string }
         Returns: string[]
       }
+      check_auth_code: {
+        Args: {
+          p_code_hash: string
+          p_consume: boolean
+          p_email_hash: string
+          p_id: string
+          p_purpose: string
+        }
+        Returns: boolean
+      }
+      clear_auth_limits: {
+        Args: { p_key_hashes: string[] }
+        Returns: undefined
+      }
+      find_login_user: {
+        Args: { p_email: string }
+        Returns: string
+      }
+      issue_auth_code: {
+        Args: { p_code_hash: string; p_email_hash: string; p_purpose: string }
+        Returns: string
+      }
+      take_auth_limit: {
+        Args: { p_key_hash: string; p_max: number; p_window_seconds: number }
+        Returns: boolean
+      }
       claim_scheduler_run: {
         Args: { p_stale_after_seconds?: number }
         Returns: string

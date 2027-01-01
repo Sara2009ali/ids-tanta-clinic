@@ -88,16 +88,51 @@ simultaneously. See RBAC.md for exactly which permission gates which policy/acti
 ## Clinic sign-up is open
 
 Any clinic can create its own account (`signUpClinic()` in `src/lib/onboarding/actions.ts`), by
-the owner's decision. The email address is not confirmed yet, because the project has no mail
-service, so someone could register an address that isn't theirs. What limits abuse:
+the owner's decision. The email address is confirmed with an emailed code once
+`DENTRA_EMAIL_CONFIRMATION=enabled` is set (see below); until then someone could register an address
+that isn't theirs, or mistype their own. What limits abuse:
 
 - a hidden field that only automated sign-ups fill in;
 - 10 accounts an hour per network (in memory, per server process; the address comes from a header
   a determined attacker can fake);
 - 50 new clinics a day in total, counted in the database.
 
-`DENTRA_PUBLIC_SIGNUP=closed` stops sign-up at once. Confirm email addresses as soon as real email
-is set up.
+`DENTRA_PUBLIC_SIGNUP=closed` stops sign-up at once.
+
+Supabase's own public sign-up endpoint is also open on the live project (checked 2027-01-01). An
+account made there has no staff profile and sees nothing, but the app doesn't need it: turn off
+"Allow new users to sign up" in Supabase's Auth settings.
+
+## Emailed codes
+
+`src/lib/auth/codes.ts` and migration 0052, used for a forgotten password and for confirming an
+email at sign-up.
+
+- 6 digits, 10 minutes, one use, 5 wrong tries. One code a minute, 5 an hour and 10 a day per email.
+- Emails and codes are stored only as HMACs keyed with the server's secret.
+- A code works only with the request id held by the browser that asked, so a stranger can't use up
+  someone's tries. A stranger can still use up an address's hourly or daily codes.
+- The forgotten-password answer is the same for unknown emails; the lookup and the email happen after
+  the response. At sign-up an address that already has an account gets a note instead of a code.
+
+Email goes through Resend (`src/lib/mail/send.ts`). Order for switching it on:
+
+1. apply migration 0052 to the live database;
+2. set `RESEND_API_KEY` and `DENTRA_MAIL_FROM` (a sender on a verified domain). Until both are set,
+   "Forgot password?" tells people who can help them instead of promising an email;
+3. reset one real password to prove that email arrives;
+4. only then set `DENTRA_EMAIL_CONFIRMATION=enabled`.
+
+## Sign-in limits
+
+`src/lib/auth/throttle.ts`, per 15 minutes: 8 tries at one account from one network, 30 at one account
+from anywhere, 60 from one network. A browser that signed in to the account before has its own
+allowance of 10, so strangers' guesses can't lock the owner out of it. Counted in the database (0052)
+and in memory; in memory only while 0052 isn't applied.
+
+This covers Dentra's own sign-in form. Someone calling Supabase's sign-in API directly meets only
+Supabase's per-address limits. Dentra's sign-ins all reach Supabase from the server's address, so
+those limits are shared by every clinic: watch for "too many attempts" reports as clinics are added.
 
 ## Branches
 
@@ -184,9 +219,6 @@ each other's secret (`route.test.ts`). The run lock (`claim_scheduler_run`) is s
 To be direct about what Phase 2.1 does *not* cover, so it isn't mistaken for a comprehensive
 security pass:
 
-- **No rate limiting on login.** `src/lib/auth/actions.ts`'s sign-in action has no attempt
-  throttling, lockout, or CAPTCHA; brute-forcing is only as hard as Supabase Auth's own default
-  protections make it.
 - **No centralized error/monitoring service.** Errors from Supabase calls are logged with
   `console.error` at the call site (see the patient server actions); there is no Sentry (or
   equivalent) integration, so failures are only visible in server logs.

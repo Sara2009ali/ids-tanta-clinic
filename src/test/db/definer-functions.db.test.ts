@@ -22,6 +22,11 @@ const SERVICE_ROLE_ONLY = [
   "claim_scheduler_run(integer)",
   "finish_scheduler_run(uuid,text,jsonb)",
   "recalculate_invoice_totals(uuid)",
+  "issue_auth_code(text,text,text)",
+  "check_auth_code(uuid,text,text,text,boolean)",
+  "take_auth_limit(text,integer,integer)",
+  "clear_auth_limits(text[])",
+  "find_login_user(text)",
 ];
 
 let db: PGlite;

@@ -750,10 +750,7 @@ export interface Dictionary {
       pageSubtitle: string;
       emailLabel: string;
       emailPlaceholder: string;
-      submit: string;
-      successMessage: string;
       backToLogin: string;
-      missingEmailError: string;
     };
   };
   account: {

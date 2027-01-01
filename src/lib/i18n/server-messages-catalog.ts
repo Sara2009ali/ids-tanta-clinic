@@ -341,6 +341,11 @@ export const AR_SERVER_MESSAGES: Record<string, string> = {
   "Couldn't save the installment plan. Please try again.": "تعذّر حفظ خطة الأقساط. حاول مرة أخرى.",
   "Can't record more than the {amount} balance due.": "لا يمكن تسجيل أكثر من المتبقي ({amount}).",
   "Can't refund more than the {amount} already paid.": "لا يمكن استرداد أكثر من المدفوع ({amount}).",
+  "We can't do this right now. Please try again in a few minutes.": "لا يمكننا تنفيذ ذلك الآن. حاول مرة أخرى بعد دقائق.",
+  "You asked for several codes. Use the last one we sent, or wait a while and try again.": "طلبت أكثر من رمز. استخدم آخر رمز أرسلناه، أو انتظر قليلًا ثم حاول مرة أخرى.",
+  "That code is wrong or has expired. Check it, or ask for a new one.": "الرمز غير صحيح أو انتهت صلاحيته. راجعه، أو اطلب رمزًا جديدًا.",
+  "Couldn't change your password. Please ask for a new code and try again.": "تعذّر تغيير كلمة المرور. اطلب رمزًا جديدًا وحاول مرة أخرى.",
+  "We couldn't send the code to your email. Please try again in a few minutes.": "تعذّر إرسال الرمز إلى بريدك الإلكتروني. حاول مرة أخرى بعد دقائق.",
 };
 
 /** The message in the given locale; English, or an unknown message, comes back unchanged. */

@@ -731,13 +731,10 @@ export const en: Dictionary = {
     forgotPasswordLink: "Forgot password?",
     forgotPassword: {
       pageTitle: "Reset your password",
-      pageSubtitle: "Enter your email and we'll send you a link to reset your password.",
+      pageSubtitle: "Enter your email and we'll send you a 6-digit code.",
       emailLabel: "Email",
       emailPlaceholder: "you@clinic.com",
-      submit: "Send reset link",
-      successMessage: "If an account exists for that email, we've sent a link to reset your password.",
       backToLogin: "Back to sign in",
-      missingEmailError: "Enter your email address.",
     },
   },
   account: {

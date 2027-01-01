@@ -18,6 +18,9 @@ export function createRateLimiter(max: number, windowMs: number) {
       uses.set(key, [...recent, now]);
       return true;
     },
+    clear(key: string) {
+      uses.delete(key);
+    },
   };
 }
 
