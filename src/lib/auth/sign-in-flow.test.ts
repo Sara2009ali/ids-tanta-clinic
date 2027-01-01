@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   updateUserById: vi.fn(),
   createUser: vi.fn(),
   signIn: vi.fn(),
+  sendMail: vi.fn(),
   after: [] as Promise<unknown>[],
   cookies: new Map<string, string>(),
   ip: "1.1.1.1",
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("nodemailer", () => ({ createTransport: () => ({ sendMail: mocks.sendMail }) }));
 vi.mock("next/server", () => ({ after: (fn: () => Promise<unknown>) => mocks.after.push(fn()) }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -48,7 +50,6 @@ import { KNOWN_BROWSER_COOKIE, SIGN_IN_LIMITS } from "./throttle";
 import { signUpClinic } from "@/lib/onboarding/actions";
 
 const REQUEST = "11111111-1111-4111-8111-111111111111";
-const fetchMock = vi.fn();
 let account: string | null;
 let codeIsRight: boolean;
 let issued: string | null;
@@ -67,15 +68,15 @@ const form = (values: Record<string, string>) => {
   for (const [key, value] of Object.entries(values)) data.set(key, value);
   return data;
 };
-const sentMail = () => JSON.parse(fetchMock.mock.calls[0][1].body);
+const sentMail = () => mocks.sendMail.mock.calls[0][0];
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.stubGlobal("fetch", fetchMock.mockResolvedValue({ ok: true }));
+  mocks.sendMail.mockResolvedValue({});
   vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
-  vi.stubEnv("RESEND_API_KEY", "test-key");
-  vi.stubEnv("DENTRA_MAIL_FROM", "Dentra <no-reply@clinic.test>");
+  vi.stubEnv("DENTRA_MAIL_USER", "support@dentra.test");
+  vi.stubEnv("DENTRA_MAIL_PASSWORD", "test-password");
   vi.stubEnv("DENTRA_EMAIL_CONFIRMATION", "");
   mocks.cookies.clear();
   mocks.after.length = 0;
@@ -92,15 +93,15 @@ describe("forgotten password", () => {
   it("answers the same for known and unknown emails, but only emails the known one", async () => {
     const known = await requestResetCode("owner@clinic.test");
     await Promise.all(mocks.after);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(sentMail().to).toEqual(["owner@clinic.test"]);
+    expect(mocks.sendMail).toHaveBeenCalledTimes(1);
+    expect(sentMail().to).toBe("owner@clinic.test");
     expect(sentMail().text).toMatch(/\b\d{6}\b/);
 
     account = null;
     const unknown = await requestResetCode("nobody@clinic.test");
     await Promise.all(mocks.after);
     expect(unknown).toEqual(known);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mocks.sendMail).toHaveBeenCalledTimes(1);
   });
 
   it("never sends the database the email or the code itself", async () => {
@@ -121,7 +122,7 @@ describe("forgotten password", () => {
   });
 
   it("does nothing while email isn't set up", async () => {
-    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("DENTRA_MAIL_PASSWORD", "");
     expect((await requestResetCode("owner@clinic.test")).ok).toBe(false);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
@@ -207,12 +208,12 @@ describe("confirming the email at sign-up", () => {
   it("is skipped until it's switched on", async () => {
     await signUpClinic({}, form(details));
     expect(mocks.createUser).toHaveBeenCalledTimes(1);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.sendMail).not.toHaveBeenCalled();
   });
 
   it("is skipped when switched on without a mail service, so nobody is locked out", async () => {
     vi.stubEnv("DENTRA_EMAIL_CONFIRMATION", "enabled");
-    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("DENTRA_MAIL_PASSWORD", "");
     await signUpClinic({}, form(details));
     expect(mocks.createUser).toHaveBeenCalledTimes(1);
   });
@@ -221,7 +222,7 @@ describe("confirming the email at sign-up", () => {
     vi.stubEnv("DENTRA_EMAIL_CONFIRMATION", "enabled");
     const first = await signUpClinic({}, form(details));
     expect(first.codeRequestId).toBe(REQUEST);
-    expect(sentMail().to).toEqual(["new@clinic.test"]);
+    expect(sentMail().to).toBe("new@clinic.test");
 
     codeIsRight = false;
     const second = await signUpClinic({}, form({ ...details, code: "000000", code_request_id: REQUEST }));
@@ -231,6 +232,16 @@ describe("confirming the email at sign-up", () => {
     codeIsRight = true;
     await signUpClinic({}, form({ ...details, code: "123456", code_request_id: REQUEST }));
     expect(mocks.createUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when the email can't be sent, and creates nothing", async () => {
+    vi.stubEnv("DENTRA_EMAIL_CONFIRMATION", "enabled");
+    mocks.sendMail.mockRejectedValue(Object.assign(new Error("new@clinic.test refused"), { code: "EAUTH" }));
+    const result = await signUpClinic({}, form(details));
+    expect(result.codeRequestId).toBeUndefined();
+    expect(result.error).toMatch(/couldn't send the code/);
+    expect(mocks.createUser).not.toHaveBeenCalled();
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("new@clinic.test");
   });
 
   it("shows the same screen for an email that already has an account, and emails a note without a code", async () => {

@@ -115,10 +115,11 @@ email at sign-up.
 - The forgotten-password answer is the same for unknown emails; the lookup and the email happen after
   the response. At sign-up an address that already has an account gets a note instead of a code.
 
-Email goes through Resend (`src/lib/mail/send.ts`). Order for switching it on:
+Email goes through Dentra's own mailbox at Hostinger over SMTP (`src/lib/mail/send.ts`; 100 messages
+a day on the free plan, which ends on 2028-01-01). Order for switching it on:
 
 1. apply migration 0052 to the live database;
-2. set `RESEND_API_KEY` and `DENTRA_MAIL_FROM` (a sender on a verified domain). Until both are set,
+2. set `DENTRA_MAIL_USER` (the mailbox's address) and `DENTRA_MAIL_PASSWORD`. Until both are set,
    "Forgot password?" tells people who can help them instead of promising an email;
 3. reset one real password to prove that email arrives;
 4. only then set `DENTRA_EMAIL_CONFIRMATION=enabled`.
